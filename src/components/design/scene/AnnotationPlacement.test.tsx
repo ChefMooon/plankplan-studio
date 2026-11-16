@@ -13,9 +13,7 @@ import { designVertices } from '../rectangle-plane';
 import { chooseDimensionMeasure } from '../annotation-dimension';
 import { resolveAnnotation } from '../annotation-anchor';
 import { formatDesignLength } from '@/lib/planner/design/format-length';
-// @ts-expect-error Node file access is limited to this CSS source-order regression test.
 import { readFileSync } from 'node:fs';
-// @ts-expect-error Node path resolution is limited to this CSS source-order regression test.
 import { resolve } from 'node:path';
 
 const state = vi.hoisted(() => ({ camera: undefined as unknown, gl: undefined as unknown, scene: undefined as unknown, size: { width: 800, height: 600 }, invalidate: vi.fn() }));
@@ -211,7 +209,6 @@ describe('AnnotationPlacement text tool', () => {
   });
 
   it('keeps the filled dimension pill rule after the later transparent label rule', () => {
-    // @ts-expect-error process is used only to locate source CSS for this regression check.
     const cssPath = resolve(process.cwd(), 'src/index.css');
     const css = readFileSync(cssPath, 'utf8');
     const transparentRule = css.lastIndexOf('.design-annotation-label { background: transparent; }');
