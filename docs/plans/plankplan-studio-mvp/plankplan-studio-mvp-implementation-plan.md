@@ -19,7 +19,7 @@ last_updated: 2026-10-22
 
 ### 1. Scope & Objective
 - **Source:** [`docs/plankplan-studio-product-spec.md`](../../plankplan-studio-product-spec.md), Draft v0.12.
-- **Visual source:** [`docs/DESIGN.md`](../../DESIGN.md); the current Stock Mix brand asset is `src/assets/plankplan-studio-stock-mix-v02.svg` (v01 is preserved).
+- **Visual source:** [`docs/DESIGN.md`](../../DESIGN.md); the current Stock Mix brand asset is `src/assets/brand/stock-mix-v02.svg` (v01 is preserved).
 - **Roadmap:** [`docs/plankplan-studio-roadmap.md`](../../plankplan-studio-roadmap.md) tracks post-MVP releases and future ideas separately.
 - **Goal:** Deliver a browser-based woodworking planner that produces cost-minimizing, validated cut plans and usable shop outputs.
 - **In-Scope:** MVP section 5.1 plus the basic 3D feature page foundation: local projects and parts, typed materials and manually entered stock prices, imperial/metric units, linear and sheet optimization, mixed-material results, warnings, cut/shopping lists, diagrams, offcuts, CSV/JSON/print exports, local storage, mobile-friendly results, a home page that exposes both product functions, and a navigable 3D workspace shell.

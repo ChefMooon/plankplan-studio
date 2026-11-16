@@ -20,7 +20,7 @@ This guide records the initial design direction and shared controls. The applica
 
 The Design workspace tool icon inventory and authoring rules are documented in [`design-tool-icons.md`](design-tool-icons.md).
 
-The initial app icon is the **Stock Mix** SVG, preserved as an editable, versioned source at [`src/assets/plankplan-studio-stock-mix-v02.svg`](../src/assets/plankplan-studio-stock-mix-v02.svg). It represents a sheet panel and two boards in a simple, flat geometric style. The original warm-color version remains preserved as [`v01`](../src/assets/plankplan-studio-stock-mix-v01.svg).
+The initial app icon is the **Stock Mix** SVG, preserved as an editable, versioned source at [`src/assets/brand/stock-mix-v02.svg`](../src/assets/brand/stock-mix-v02.svg). It represents a sheet panel and two boards in a simple, flat geometric style. The original warm-color version remains preserved as [`v01`](../src/assets/brand/stock-mix-v01.svg). Generated PNG exports, their sizes, and the regeneration command are documented in [`brand-assets.md`](brand-assets.md).
 
 - Use the mark in the app identity and browser favicon without adding a wordmark inside the artwork.
 - Keep clear space around it and preserve its aspect ratio; do not add shadows, gradients, outlines, or recolor individual shapes in the source asset.

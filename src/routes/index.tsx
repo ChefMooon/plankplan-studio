@@ -15,6 +15,7 @@ import { DeleteConfirmationDialog } from '@/components/DeleteConfirmationDialog'
 import { ThemeToggle } from '@/components/theme-toggle';
 import { HomeTableIllustration } from '@/components/HomeTableIllustration';
 import { ProjectInfoDialog, type ProjectInfoDraft } from '@/components/ProjectInfoDialog';
+import { brandLogoSrc } from '@/assets/brand';
 
 export const Route = createFileRoute('/')({ component: Home });
 function Home() {
@@ -134,7 +135,7 @@ function Home() {
     <DeleteConfirmationDialog deletion={deletionTarget ? { kind: 'project', id: deletionTarget.id, name: deletionTarget.name } : null} saving={deleting} onOpenChange={open => { if (!open) setPendingDeletionId(null); }} restoreFocus={() => deletionTrigger.current?.focus()} onConfirm={() => { void deleteProject(); }} />
     {infoProject && <ProjectInfoDialog open onOpenChange={open => { if (!open && !infoSaving) closeProjectInfo(); }} project={infoSnapshot?.project ?? infoProject} draft={infoDraft} onDraftChange={setInfoDraft} error={infoError} saving={infoSaving} loading={infoLoading} canSave={!!infoSnapshot} onSave={() => void saveProjectInfo()} />}
     <header className="topbar">
-      <div className="brand"><img src="/plankplan-studio-stock-mix-v02.svg" alt=""/><span>PlankPlan <b>Studio</b></span></div>
+      <div className="brand"><img src={brandLogoSrc} alt=""/><span>PlankPlan <b>Studio</b></span></div>
       <div className="topbar-tools">
         <span className="local-badge home-preview-label">Preview</span>
         <Popover.Root>

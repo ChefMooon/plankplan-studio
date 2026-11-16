@@ -40,7 +40,7 @@ The selected dashboard-plus-project-navigation structure combines the strengths 
 
 Use the blue **Stock Mix** icon with a blueprint-inspired interface palette under review. Keep clear drafting grids, cool neutral surfaces, and readable numbers. Keep cutlist and cost information visually crisp. The [design guide](DESIGN.md) is the shared visual reference; the [HTML concept mockup](mockups/plankplan-studio-dashboard-concept.html) is a historical exploration, not production UI.
 
-The current icon source is [`src/assets/plankplan-studio-stock-mix-v02.svg`](../src/assets/plankplan-studio-stock-mix-v02.svg). The original [`v01`](../src/assets/plankplan-studio-stock-mix-v01.svg) remains preserved; the browser favicon uses v02.
+The current icon source is [`src/assets/brand/stock-mix-v02.svg`](../src/assets/brand/stock-mix-v02.svg). The original [`v01`](../src/assets/brand/stock-mix-v01.svg) remains preserved; the browser favicon uses v02. See [brand assets](brand-assets.md) for the generated PNG exports.
 
 ## Document Register
 
