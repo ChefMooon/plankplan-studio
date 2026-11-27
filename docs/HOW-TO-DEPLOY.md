@@ -1,0 +1,56 @@
+# How to Deploy PlankPlan Studio
+
+PlankPlan Studio is a static single-page application (SPA). There is no backend. Releasing means pushing to `main`: Cloudflare Pages builds the site and deploys it automatically.
+
+## Release flow
+
+1. Merge or push the change to `main`.
+2. Cloudflare Pages detects the push, runs the build, and publishes `dist/`.
+3. The site is live at `https://plankplan-studio.pages.dev/`.
+
+There is no manual release step and no CI workflow in this repository. Cloudflare's Git integration is the only automation.
+
+## Before pushing to `main`
+
+Nothing blocks a bad push, so run the checks locally first:
+
+```
+npm run test
+npm run lint
+npm run build
+```
+
+`npm run preview` serves the production bundle locally if you want to inspect it.
+
+For a user-visible release, also update `CHANGELOG.md` (move `[Unreleased]` entries under a version heading).
+
+## Cloudflare Pages settings
+
+These settings live in the Cloudflare dashboard, not in the repository. If the project is ever recreated, set:
+
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Framework preset | None, or Vite |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Node.js version | A version Vite 8 supports (set `NODE_VERSION`; the repository does not pin one) |
+
+## SPA routing
+
+All routes are client-side (TanStack Router). `public/_redirects` contains `/* /index.html 200`, which Cloudflare Pages uses to serve `index.html` for any path, so deep links such as `/projects/<id>/cutlist` work on reload.
+
+## Rolling back
+
+In the Cloudflare Pages dashboard, open the project's Deployments list and roll back to an earlier successful deployment. To fix forward instead, revert the commit on `main` and push.
+
+## Preview deployments
+
+Cloudflare Pages can also build other branches and pull requests as preview deployments, depending on the project's branch deployment setting. Check the dashboard for the current configuration.
+
+## Known gaps
+
+- No CI runs tests, lint or the build before a deploy; a failing build only shows up in Cloudflare.
+- The Node version is not pinned in the repository (no `.nvmrc`, `.node-version` or `engines` field).
+- Cloudflare settings are not recorded as code; the table above must be kept in sync by hand.
+- PRIVACY.md notes that the hosting configuration is outside the repository, including any hosting logs.

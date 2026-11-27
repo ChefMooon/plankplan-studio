@@ -1,5 +1,7 @@
 # Repository Guidelines
 
+Before planning or implementing a change, read `VISION.md` (and `STRATEGY.md` if present) and check the change against its aligns and resist tests. If a change conflicts with them, stop and ask the owner. When this file changes, keep it consistent with `VISION.md`.
+
 ## Project Structure & Module Organization
 
 This React single-page app uses Vite and TypeScript. Startup is in `src/main.tsx`; global styles and Tailwind setup are in `src/index.css`. Add file-based routes under `src/routes/` (for example, `src/routes/projects.tsx` maps to `/projects`). Shared UI primitives belong in `src/components/ui/`, shared components in `src/components/`, and helpers in `src/lib/`. Static files go in `public/`; bundled assets belong in `src/assets/`. Product specifications live in `docs/`.
@@ -44,3 +46,13 @@ Git history currently contains only the initial commit, so no established commit
 ## Configuration Notes
 
 Install dependencies with npm and commit `package-lock.json` when dependency changes are intentional. Keep secrets and local environment values out of source control; no environment-variable scheme is currently documented.
+
+## Documentation
+
+- [Vision](VISION.md): what the product is and refuses; read before planning any change
+- [Strategy](STRATEGY.md): what is wanted now; read after the vision to see if a change is in the current bets
+- [README](README.md): setup, commands, contributing
+- [Changelog](CHANGELOG.md): released changes; follow its format when adding an entry
+- [Design](docs/DESIGN.md): UI patterns and shared controls
+- [Architecture](docs/ARCHITECTURE.md): how the app is built; read before structural changes
+- [Decisions](docs/decisions/): why things are built this way
