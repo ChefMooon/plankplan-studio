@@ -234,9 +234,9 @@ export function PartsEditor({
                     id="number-stepper-taxRate"
                     aria-label="Tax rate"
                     type="number"
-                    min="0"
-                    max="100"
-                    step="0.01"
+                    min={0}
+                    max={100}
+                    step={0.01}
                     value={project.taxRate ?? ''}
                     placeholder="None"
                     onChange={(e) =>
@@ -248,15 +248,7 @@ export function PartsEditor({
                             : Math.min(100, Math.max(0, Number(e.target.value))),
                       })
                     }
-                    onStep={(steps) =>
-                      update({
-                        ...project,
-                        taxRate: Math.min(
-                          100,
-                          Math.max(0, Math.round(((project.taxRate ?? 0) + steps * 0.01) * 100) / 100),
-                        ),
-                      })
-                    }
+                    onStep={(next) => update({ ...project, taxRate: next ?? undefined })}
                   />
                 </div>
               </div>
@@ -370,7 +362,8 @@ export function PartsEditor({
                         id={`number-stepper-part-quantity-${part.id}`}
                         aria-label="Part quantity"
                         type="number"
-                        min="1"
+                        min={1}
+                        step={1}
                         value={part.quantity}
                         onChange={(e) =>
                           update({
@@ -382,11 +375,11 @@ export function PartsEditor({
                             ),
                           })
                         }
-                        onStep={(steps) =>
+                        onStep={(next) =>
                           update({
                             ...project,
                             parts: project.parts.map((p) =>
-                              p.id === part.id ? { ...p, quantity: Math.max(1, part.quantity + steps) } : p,
+                              p.id === part.id ? { ...p, quantity: next ?? p.quantity } : p,
                             ),
                           })
                         }

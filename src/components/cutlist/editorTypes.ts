@@ -1,6 +1,6 @@
-import type { ComponentProps, Dispatch, DragEvent, ReactNode, RefObject, SetStateAction } from 'react';
+import type { Dispatch, DragEvent, ReactNode, RefObject, SetStateAction } from 'react';
 import type { Project } from '@/lib/planner/model';
-import type { NumberStepper } from '@/components/ui/number-stepper';
+import type { NumberStepperLegacyProps } from '@/components/ui/number-stepper';
 import type { QuickActionCallbacks } from './QuickActions';
 
 export type EditorKind = 'parts' | 'materials' | 'stocks';
@@ -12,7 +12,7 @@ export interface SharedEditorProps {
     um: number,
     setter: (um: number) => void,
     label: string,
-  ) => ComponentProps<typeof NumberStepper>;
+  ) => NumberStepperLegacyProps;
   dropProps: (
     kind: EditorKind,
     id: string,

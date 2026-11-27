@@ -376,9 +376,11 @@ export function MaterialsStockEditor({
                                 aria-required="true"
                                 placeholder="Required for purchase"
                                 type="number"
-                                min="0"
-                                step="0.01"
+                                min={0}
+                                step={0.01}
+                                emptyStepFrom={0}
                                 value={s.price ? (s.price.cents / 100).toFixed(2) : ''}
+                                // Typed onChange parsing stays in the caller.
                                 onChange={(e) =>
                                   updateStock(m.id, s.id, (x) => ({
                                     ...x,
@@ -388,15 +390,10 @@ export function MaterialsStockEditor({
                                         : { cents: Math.max(0, Math.round(Number(e.target.value) * 100)) },
                                   }))
                                 }
-                                onStep={(steps) =>
+                                onStep={(next) =>
                                   updateStock(m.id, s.id, (x) => ({
                                     ...x,
-                                    price:
-                                      x.price === undefined
-                                        ? steps < 0
-                                          ? undefined
-                                          : { cents: 0 }
-                                        : { cents: Math.max(0, x.price.cents + steps) },
+                                    price: next === null ? undefined : { cents: Math.round(next * 100) },
                                   }))
                                 }
                               />
@@ -407,18 +404,20 @@ export function MaterialsStockEditor({
                                 id={`number-stepper-owned-${s.id}`}
                                 aria-label="Owned stock quantity"
                                 type="number"
-                                min="0"
+                                min={0}
+                                step={1}
                                 value={s.ownedQuantity}
+                                // Typed onChange parsing stays in the caller.
                                 onChange={(e) =>
                                   updateStock(m.id, s.id, (x) => ({
                                     ...x,
                                     ownedQuantity: Math.max(0, Math.floor(Number(e.target.value) || 0)),
                                   }))
                                 }
-                                onStep={(steps) =>
+                                onStep={(next) =>
                                   updateStock(m.id, s.id, (x) => ({
                                     ...x,
-                                    ownedQuantity: Math.max(0, x.ownedQuantity + steps),
+                                    ownedQuantity: next ?? 0,
                                   }))
                                 }
                               />
@@ -429,9 +428,12 @@ export function MaterialsStockEditor({
                                 id={`number-stepper-limit-${s.id}`}
                                 aria-label="Stock purchase limit"
                                 type="number"
-                                min="0"
+                                min={0}
+                                step={1}
+                                emptyStepFrom={1}
                                 value={s.quantityLimit ?? ''}
                                 placeholder="No limit"
+                                // Typed onChange parsing stays in the caller.
                                 onChange={(e) =>
                                   updateStock(m.id, s.id, (x) => ({
                                     ...x,
@@ -441,13 +443,10 @@ export function MaterialsStockEditor({
                                         : Math.max(0, Math.floor(Number(e.target.value) || 0)),
                                   }))
                                 }
-                                onStep={(steps) =>
+                                onStep={(next) =>
                                   updateStock(m.id, s.id, (x) => ({
                                     ...x,
-                                    quantityLimit:
-                                      x.quantityLimit === undefined && steps < 0
-                                        ? undefined
-                                        : Math.max(0, (x.quantityLimit ?? 0) + steps),
+                                    quantityLimit: next ?? undefined,
                                   }))
                                 }
                               />

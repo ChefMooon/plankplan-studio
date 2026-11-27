@@ -25,6 +25,7 @@ State is plain React state and context. Each project route loads one project fro
 | `src/components/cutlist/` | Parts, materials and stock editors, cut plan and SVG cut diagrams | Run optimization itself (calls `lib`) |
 | `src/components/design/` | 3D design workspace UI and pure interaction helpers (`move-gesture`, `annotation-*`, `push-pull`) | Mutate a project except through design commands |
 | `src/components/design/scene/` | The React Three Fiber scene, gizmos, annotation overlays, `use*` gesture hooks, snapshot cache | Hold domain rules |
+| `src/lib/` | Shared pure utilities (`step-value.ts` for `NumberStepper` stepping/clamping/blank rules, `is-editable-target.ts`, `utils.ts`) | Import React or `@/components` |
 | `src/lib/planner/` | Domain model, validation, serialization, optimizers, exports, storage | Import React or `@/components` |
 | `src/lib/planner/design/` | Design schema, geometry, commands, undo history, projection into cutlist parts | Import React or three.js |
 | `src/test/setup.ts` | Shared test setup (jest-dom, fake-indexeddb, browser stubs) | |
