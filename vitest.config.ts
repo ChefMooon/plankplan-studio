@@ -18,5 +18,9 @@ export default defineConfig({
     clearMocks: true,
     restoreMocks: true,
     include: ['src/**/*.test.{ts,tsx}'],
+    // Each file starts its own jsdom, and the UI tests are heavy; an uncapped pool on a many-core
+    // machine makes them time out intermittently. Cap the pool and allow slow UI tests more time.
+    maxWorkers: 4,
+    testTimeout: 15_000,
   },
 })

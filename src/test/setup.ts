@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom/vitest'
 import 'fake-indexeddb/auto'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+
+// The default 1s waitFor/findBy window is too short for IndexedDB-backed screens when many jsdom workers run.
+configure({ asyncUtilTimeout: 5000 })
 
 const mediaListeners = new Set<(event: MediaQueryListEvent) => void>()
 Object.defineProperty(window, 'matchMedia', {
