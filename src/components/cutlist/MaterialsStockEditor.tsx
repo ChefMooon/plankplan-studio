@@ -391,7 +391,12 @@ export function MaterialsStockEditor({
                                 onStep={(steps) =>
                                   updateStock(m.id, s.id, (x) => ({
                                     ...x,
-                                    price: { cents: Math.max(0, (x.price?.cents ?? 0) + steps) },
+                                    price:
+                                      x.price === undefined
+                                        ? steps < 0
+                                          ? undefined
+                                          : { cents: 0 }
+                                        : { cents: Math.max(0, x.price.cents + steps) },
                                   }))
                                 }
                               />
@@ -439,7 +444,10 @@ export function MaterialsStockEditor({
                                 onStep={(steps) =>
                                   updateStock(m.id, s.id, (x) => ({
                                     ...x,
-                                    quantityLimit: Math.max(0, (x.quantityLimit ?? 0) + steps),
+                                    quantityLimit:
+                                      x.quantityLimit === undefined && steps < 0
+                                        ? undefined
+                                        : Math.max(0, (x.quantityLimit ?? 0) + steps),
                                   }))
                                 }
                               />
@@ -447,8 +455,7 @@ export function MaterialsStockEditor({
                           </div>
                           {(!s.price || s.price.cents === 0) && (
                             <small className="field-help">
-                              No purchase price entered. This stock can be planned only from owned quantity
-                              until a positive manual price is entered.
+                              No positive purchase price entered. This stock can be planned only from owned quantity.
                             </small>
                           )}
                         </div>

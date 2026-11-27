@@ -458,6 +458,35 @@ describe('local project workflow', () => {
     await waitFor(async () => expect((await savedProject('Stock workflow'))?.materials[0].stocks[0]).toMatchObject({ ownedQuantity: 1, quantityLimit: 0, price: { cents: 1250 } }));
   });
 
+  it('never invents a stock price or purchase limit when stepping a blank field', async () => {
+    const user = userEvent.setup(); await renderApp();
+    await startCutlistProject(user, 'Blank price steps');
+    await user.click(screen.getByRole('button', { name: /create material/i }));
+    const price = () => screen.getByRole('spinbutton', { name: 'Stock price' });
+    const limit = () => screen.getByRole('spinbutton', { name: 'Stock purchase limit' });
+    const noPrice = /No positive purchase price entered\. This stock can be planned only from owned quantity\./;
+    expect(price()).toHaveValue(null);
+    expect(screen.getByText(noPrice)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Decrease Stock price' }));
+    expect(price()).toHaveValue(null);
+    await user.click(screen.getByRole('button', { name: 'Decrease Stock purchase limit' }));
+    expect(limit()).toHaveValue(null);
+
+    await user.click(screen.getByRole('button', { name: 'Increase Stock price' }));
+    expect(price()).toHaveValue(0);
+    await user.click(screen.getByRole('button', { name: 'Increase Stock price' }));
+    expect(price()).toHaveValue(0.01);
+    await user.click(screen.getByRole('button', { name: 'Increase Stock purchase limit' }));
+    expect(limit()).toHaveValue(1);
+
+    fireEvent.change(price(), { target: { value: '0' } });
+    expect(price()).toHaveValue(0);
+    expect(screen.getByText(noPrice)).toBeInTheDocument();
+    fireEvent.change(price(), { target: { value: '12.50' } });
+    expect(screen.queryByText(noPrice)).not.toBeInTheDocument();
+  });
+
   it('exposes CSV export and opens the browser print flow from results', async () => {
     const user = userEvent.setup();
     const createObjectURL = vi.fn(() => 'blob:cutlist'); const revokeObjectURL = vi.fn();

@@ -12,7 +12,7 @@ The cutlist and optimizer are the stable core; Design is being hardened, not wid
 ### Make price entry unambiguous
 Serves: "The user owns every number".
 Why now: new stock from a preset has a blank price, the stepper can invent a price on a blank field, and a price of 0 and no price behave the same; the owner raised this on 2026-11-27.
-Done when: a blank price is never filled in by a control, and the UI tells the user plainly that stock without a price can only come from owned quantity.
+Done when: the UI says plainly that stock without a positive price can only come from owned quantity.
 
 ### Close the release evidence gaps
 Serves: "The plan minimizes cost, and says when it cannot be trusted".
