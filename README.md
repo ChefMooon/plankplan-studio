@@ -2,6 +2,8 @@
 
 PlankPlan Studio helps woodworkers plan projects, work out what stock to buy, and organize cuts. Create a cutlist directly or use the optional 3D Design workspace to model components and review their inclusion in a cutlist.
 
+> **AI disclosure:** This software was built with AI assistance under human design and review. Found a problem? Please report it.
+
 ## Features
 
 - **Projects:** Create, rename, duplicate, and delete local projects; organize parts, materials, and stock with imperial or metric measurements.
@@ -25,9 +27,9 @@ Projects are stored locally in the browser on this device. They do not automatic
 
 The 3D workspace is in beta: bugs and further improvements are expected as the core planning flow develops. It supports a bounded set of modeling operations rather than general-purpose CAD. Its accessibility, browser compatibility, and performance release checks are still incomplete; see the [3D workspace guide](docs/plankplan-studio-3d-workspace-guide.md) and [verification evidence](docs/plans/3d-workspace/phase-7-evidence.md).
 
-## Running locally
+## Development
 
-To run the application from source, install Node.js 22.22.2 or newer in the 22.x line, or Node.js 24.15 or newer, and npm. From the repository directory:
+Install Node.js 22.22.2 or newer in the 22.x line, or Node.js 24.15 or newer, and npm. From the repository directory:
 
 ```sh
 npm install
@@ -39,10 +41,15 @@ Open the local address printed by Vite. For development checks:
 ```sh
 npm run test
 npm run lint
+npx tsc -b
 npm run build
 ```
 
-The app is built with React, TypeScript, Vite, and TanStack Router. Repository conventions are in [AGENTS.md](AGENTS.md).
+`npx tsc -b` runs the TypeScript project checks; `npm run build` runs those checks and creates the production bundle. The app is built with React, TypeScript, Vite, and TanStack Router.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and follow [AGENTS.md](AGENTS.md), check changes against the [vision](VISION.md) and [strategy](STRATEGY.md), and update relevant [documentation](#documentation). Run the checks above before submitting changes.
 
 ## Documentation
 
@@ -50,7 +57,7 @@ The app is built with React, TypeScript, Vite, and TanStack Router. Repository c
 - [Roadmap](docs/plankplan-studio-roadmap.md) — current work and possible future features.
 - [Documentation register](docs/plankplan-studio-mvp.md#document-register) — product requirements, design guidance, contracts, and implementation plans. These include historical requirements and future proposals, not just delivered features.
 
-- [Contributing](CONTRIBUTING.md), [changelog](CHANGELOG.md), [security](SECURITY.md), and [privacy](PRIVACY.md).
+- [Contributing guidance](CONTRIBUTING.md), [changelog](CHANGELOG.md), [security](SECURITY.md), and [privacy](PRIVACY.md).
 
 ## License
 
