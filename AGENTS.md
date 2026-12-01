@@ -47,6 +47,13 @@ Git history currently contains only the initial commit, so no established commit
 
 Install dependencies with npm and commit `package-lock.json` when dependency changes are intentional. Keep secrets and local environment values out of source control; no environment-variable scheme is currently documented.
 
+## Deployment
+
+- Pushing to `main` triggers an automatic production deploy.
+- Never push, merge to `main`, or tag without the owner's explicit instruction.
+- Local commits on `main` are fine until pushed.
+- See the [deployment guide](docs/HOW-TO-DEPLOY.md).
+
 ## Documentation
 
 - [Vision](VISION.md): what the product is and refuses; read before planning any change
