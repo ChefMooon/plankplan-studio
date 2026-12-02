@@ -84,4 +84,7 @@ Coordinator check: `git diff` shows exactly the 3 deleted directive lines; `npx 
 ### 3. Wrap-up (2026-11-16)
 Review skipped by the user (trivial diff, already verified). Built: removed 3 unused `@ts-expect-error` directives in `AnnotationPlacement.test.tsx`. Checks: build, lint, and full test suite pass per the worker; `tsc -b` re-verified by the coordinator. Open issues: none. Follow-up noted in the plan's risks: Node types reach the app program only via `sharp`'s type reference.
 
+### 4. Completed (2026-11-16)
+Completion date recorded retrospectively on 2026-12-02 from the implementer report and wrap-up above.
+
 <!-- run-log-end -->

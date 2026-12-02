@@ -2,7 +2,7 @@
 
 **Status:** Directional; release dates are not committed.
 **Requirements source:** [`PlankPlan Studio Product Specification`](plankplan-studio-product-spec.md)
-**Execution plans:** [MVP](plans/plankplan-studio-mvp/plankplan-studio-mvp-implementation-plan.md) and [3D workspace](plans/3d-workspace/3d-workspace-plan.md)
+**Execution plans:** [MVP](archive/plans/plankplan-studio-mvp/plankplan-studio-mvp-implementation-plan.md) and [3D workspace](plans/3d-workspace/3d-workspace-plan.md)
 **MVP document register:** [`PlankPlan Studio MVP`](plankplan-studio-mvp.md)
 **MVP visual direction:** [`PlankPlan Studio Design Guide`](DESIGN.md)
 
@@ -10,7 +10,7 @@ This roadmap records product horizons beyond the MVP. The MVP plan is limited to
 
 ## Now: MVP
 
-Tracked and verified in the separate [MVP implementation plan](plans/plankplan-studio-mvp/plankplan-studio-mvp-implementation-plan.md).
+Tracked and verified in the separate [MVP implementation plan](archive/plans/plankplan-studio-mvp/plankplan-studio-mvp-implementation-plan.md).
 
 - Local projects, parts, materials, stock options, and manual pricing.
 - Imperial and metric inputs; linear, sheet, and mixed-material optimization.

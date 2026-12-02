@@ -55,7 +55,7 @@ The current icon source is [`src/assets/brand/stock-mix-v02.svg`](../src/assets/
 | [MVP UI/UX specification](plankplan-studio-mvp-ui-ux-spec.md) | Screen hierarchy, dashboard decision, project navigation, responsive behavior, accessibility, and 3D-shell states. | Draft |
 | [Dashboard HTML concept](mockups/plankplan-studio-dashboard-concept.html) | Clickable visual prototype of the dashboard and destination shells. | Historical concept |
 | [3D implementation plan](plans/3d-workspace/3d-workspace-plan.md) | Delivered workspace, implementation limits, and release verification evidence. | Partial verification |
-| [MVP implementation plan](plans/plankplan-studio-mvp/plankplan-studio-mvp-implementation-plan.md) | Phases, implementation tasks, scope boundaries, and phase evidence. This is the execution source of truth for MVP work. | Complete with gaps; 3/3 phases complete |
+| [MVP implementation plan](archive/plans/plankplan-studio-mvp/plankplan-studio-mvp-implementation-plan.md) | Phases, implementation tasks, scope boundaries, and phase evidence. This is the execution source of truth for MVP work. | Complete with gaps; 3/3 phases complete |
 | [Roadmap](plankplan-studio-roadmap.md) | 3D status, later cloud/billing horizons, post-MVP options, and future ideas. | Directional; no dates |
 
 ## Useful Supporting Documents to Add Later

@@ -2,7 +2,7 @@
 
 > Historical product requirements and planning targets: references to the MVP Design shell or future Phase 2 describe the original scope, not the current application. See the [README](../README.md) and [3D workspace guide](plankplan-studio-3d-workspace-guide.md) for delivered behavior and limits.
 
-**Status:** Draft | **Product specification:** [PlankPlan Studio Product Specification](plankplan-studio-product-spec.md) | **User stories:** [PlankPlan Studio MVP User Stories](plankplan-studio-mvp-user-stories.md) | **Implementation plan:** [PlankPlan Studio MVP Implementation Plan](plans/plankplan-studio-mvp/plankplan-studio-mvp-implementation-plan.md)
+**Status:** Draft | **Product specification:** [PlankPlan Studio Product Specification](plankplan-studio-product-spec.md) | **User stories:** [PlankPlan Studio MVP User Stories](plankplan-studio-mvp-user-stories.md) | **Implementation plan:** [PlankPlan Studio MVP Implementation Plan](archive/plans/plankplan-studio-mvp/plankplan-studio-mvp-implementation-plan.md)
 
 **Visual source:** [PlankPlan Studio Design Guide](DESIGN.md)
 
