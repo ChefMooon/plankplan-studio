@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "capture:readme-screenshots": "node scripts/capture-readme-screenshots.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -52,6 +53,7 @@
     "fake-indexeddb": "^6.2.6",
     "globals": "^17.6.0",
     "jsdom": "^30.1.3",
+    "playwright": "^1.65.2",
     "sharp": "^0.35.5",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",

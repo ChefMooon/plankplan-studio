@@ -4,6 +4,8 @@ PlankPlan Studio helps woodworkers plan projects, work out what stock to buy, an
 
 > **AI disclosure:** This software was built with AI assistance under human design and review. Found a problem? Please report it.
 
+![PlankPlan Studio home page](docs/images/home-light.png)
+
 ## Features
 
 - **Projects:** Create, rename, duplicate, and delete local projects; organize parts, materials, and stock with imperial or metric measurements.
