@@ -21,7 +21,7 @@ Done when: Phase 7 gates are recorded as passed or explicitly accepted as limits
 
 ### Keep Design usable and maintainable
 Serves: "The cutlist works without a model" and Scope ("grows only where modeling changes what to buy or cut").
-Why now: commits `4211eab` through `120f72a` rework tool rails, drawer, status bar and annotations; the hub Todo lists splitting the dense Design files.
+Why now: commits `4211eab` through `120f72a` rework tool rails, drawer, status bar and annotations; splitting the dense Design files remains outstanding.
 Done when: `DesignScene` and `DesignWorkspace` are split into focused modules, and no new Design tool is added until Phase 7 gates close.
 
 ## Not now
@@ -42,6 +42,3 @@ Done when: `DesignScene` and `DesignWorkspace` are split into focused modules, a
 - Pushing to `main` deploys to Cloudflare Pages (`docs/HOW-TO-DEPLOY.md`); no CI runs before a deploy.
 - All data is local to the browser; there are no accounts or cloud services.
 - Node 22.22.2 or newer in 22.x, or 24.15 or newer, is required for development.
-
-## Backlog
-The vault project note `PlankPlan Studio.md` holds the active todo list and `PlankPlan Studio Backlog.md` holds ideas (currently an empty template).
