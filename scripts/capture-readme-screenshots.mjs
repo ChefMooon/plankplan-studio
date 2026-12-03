@@ -1,13 +1,13 @@
 /**
- * Captures the empty, first-run Projects page in explicit light mode.
+ * Captures the empty, first-run Projects page in explicit light and dark modes.
  * Run: npm run capture:readme-screenshots
- * Output: docs/images/home-light.png
+ * Output: docs/images/home-light.png and docs/images/home-dark.png
  * Edit SHOWCASE below to change the route, viewport, or expected content.
  * Uses fresh browser storage; never reads existing projects or external services.
  */
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -20,7 +20,8 @@ const SHOWCASE = {
   heading: 'Make a plan. Make the cut.',
   emptyMessage: 'No projects yet',
 };
-const output = path.join(root, 'docs/images/home-light.png');
+const captures = new Map();
+let mainText;
 const started = performance.now();
 let server;
 let browser;
@@ -42,10 +43,11 @@ try {
   const origin = `http://127.0.0.1:${address.port}`;
   console.log(`Capture server: ${origin}; node PID: ${process.pid}`);
   browser = await chromium.launch({ channel: 'msedge', headless: true });
+  for (const theme of ['light', 'dark']) {
   const context = await browser.newContext({
     viewport: SHOWCASE.viewport,
     deviceScaleFactor: 1,
-    colorScheme: 'light',
+    colorScheme: theme,
     reducedMotion: 'reduce',
     locale: 'en-US',
     timezoneId: 'UTC',
@@ -67,12 +69,12 @@ try {
   await page.goto(`${origin}${SHOWCASE.route}`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('heading', { name: SHOWCASE.heading }).waitFor();
   await page.getByText(SHOWCASE.emptyMessage, { exact: true }).waitFor();
-  await page.getByRole('radio', { name: 'Light theme', exact: true }).click();
+  await page.getByRole('radio', { name: `${theme === 'light' ? 'Light' : 'Dark'} theme`, exact: true }).click();
   await page.mouse.move(0, 0);
-  await page.waitForFunction(() =>
-    !document.documentElement.classList.contains('dark') &&
-    document.documentElement.style.colorScheme === 'light' &&
-    localStorage.getItem('plankplan-studio-theme') === 'light');
+  await page.waitForFunction(theme =>
+    document.documentElement.classList.contains('dark') === (theme === 'dark') &&
+    document.documentElement.style.colorScheme === theme &&
+    localStorage.getItem('plankplan-studio-theme') === theme, theme);
   // Consent is currently absent; reject it through its control if introduced.
   const reject = page.getByRole('button', { name: /^Reject( all)?$/i });
   if (await reject.isVisible()) await reject.click();
@@ -86,9 +88,17 @@ try {
   assert.equal(await page.getByRole('dialog').count(), 0, 'Unexpected dialog');
   assert.equal(await page.getByRole('alert').count(), 0, 'Unexpected alert');
   assert.deepEqual(errors, [], 'Browser runtime errors');
-  await mkdir(path.dirname(output), { recursive: true });
-  await page.screenshot({ path: output, fullPage: false, animations: 'disabled' });
-  console.log(`Saved docs/images/home-light.png (${SHOWCASE.viewport.width}x${SHOWCASE.viewport.height}, ${(await stat(output)).size} bytes)`);
+  const text = await page.locator('main').innerText();
+  if (mainText === undefined) mainText = text;
+  else assert.equal(text, mainText, 'Visible main text differs between themes');
+  captures.set(theme, await page.screenshot({ fullPage: false, animations: 'disabled' }));
+  await context.close();
+  }
+  const light = captures.get('light');
+  const dark = captures.get('dark');
+  assert.equal(light.readUInt32BE(16), dark.readUInt32BE(16), 'PNG widths differ');
+  assert.equal(light.readUInt32BE(20), dark.readUInt32BE(20), 'PNG heights differ');
+  console.log(`Matching main text; PNG dimensions: ${light.readUInt32BE(16)}x${light.readUInt32BE(20)}`);
 } finally {
   try {
     await browser?.close();
@@ -96,4 +106,9 @@ try {
     await server?.close();
   }
   console.log(`Capture and cleanup: ${((performance.now() - started) / 1000).toFixed(1)}s`);
+}
+
+await mkdir(path.join(root, 'docs/images'), { recursive: true });
+for (const [theme, buffer] of captures) {
+  await writeFile(path.join(root, `docs/images/home-${theme}.png`), buffer);
 }

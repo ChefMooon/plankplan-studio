@@ -12,7 +12,7 @@ This React single-page app uses Vite and TypeScript. Startup is in `src/main.tsx
 
 - `npm install` installs dependencies from `package-lock.json`.
 - `npm run dev` starts the Vite development server with route generation.
-- `npm run capture:readme-screenshots` regenerates the README images; run it after a visible UI change.
+- `npm run capture:readme-screenshots` regenerates the light and dark pair used by the README picture block; run it after a visible UI change.
 - `npm run build` runs TypeScript project checks and creates the production bundle in `dist/`.
 - `npm run preview` serves the production bundle locally for inspection.
 - `npm run lint` runs ESLint across the repository.
