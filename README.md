@@ -20,10 +20,12 @@ PlankPlan Studio helps woodworkers plan projects, work out what stock to buy, an
 
 ## Getting started
 
-1. Open PlankPlan Studio and create a project from the dashboard, or import a JSON backup.
-2. In **Cutlist**, add parts, materials, and the stock options and prices available to you. Set your cutting and project preferences. The cut plan updates automatically as changes are applied; review the results and any warnings.
-3. Optionally open the project's **Design** area to model components and review changes before applying them to the cutlist.
-4. Export a JSON backup and use CSV or **Print / Save PDF** for your shop workflow.
+**To launch:** Open [PlankPlan Studio](https://plankplan-studio.pages.dev/); no account or installation is required. Create a project from the dashboard.
+
+1. In **Cutlist**, add parts, materials, and the stock options and prices available to you. Set your cutting and project preferences. The cut plan updates automatically as changes are applied; review the results and any warnings.
+2. Export a JSON backup and use CSV or **Print / Save PDF** for your shop workflow.
+
+**Optional setup:** Import a JSON backup, or open the project's **Design** area to model components and review changes before applying them to the cutlist.
 
 The standalone Design preview on the dashboard is illustrative and does not save a project. To save a model, open a project's Design area.
 
@@ -35,23 +37,17 @@ The 3D workspace is in beta: bugs and further improvements are expected as the c
 
 ## Development
 
-Install Node.js 22.22.2 or newer in the 22.x line, or Node.js 24.15 or newer, and npm. From the repository directory:
+Install Node.js 22.22.2 or newer in the 22.x line, or Node.js 24.15 or newer, and npm. Run `npm install` in the repository first. Open the local address printed by Vite.
 
-```sh
-npm install
-npm run dev
-```
+| Command | What it covers | When to run |
+| --- | --- | --- |
+| `npm run dev` | Starts the Vite development server | While developing |
+| `npm run test` | Runs the Vitest suite | Before submitting changes |
+| `npm run lint` | Runs ESLint | Before submitting changes |
+| `npm run build` | Runs TypeScript checks and creates the production bundle | Before submitting changes |
+| `npm run preview` | Serves the production bundle locally | To inspect the production build |
 
-Open the local address printed by Vite. For development checks:
-
-```sh
-npm run test
-npm run lint
-npx tsc -b
-npm run build
-```
-
-`npx tsc -b` runs the TypeScript project checks; `npm run build` runs those checks and creates the production bundle. The app is built with React, TypeScript, Vite, and TanStack Router.
+See [package.json](package.json) and [AGENTS.md](AGENTS.md) for the full script list. The app is built with React, TypeScript, Vite, and TanStack Router.
 
 ## Contributing
 
