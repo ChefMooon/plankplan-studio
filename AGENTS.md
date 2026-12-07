@@ -53,6 +53,7 @@ Install dependencies with npm and commit `package-lock.json` when dependency cha
 - Pushing to `main` triggers an automatic production deploy.
 - Never push, merge to `main`, or tag without the owner's explicit instruction.
 - Local commits on `main` are fine until pushed.
+- To release, follow the [release-site skill](.github/skills/release-site/SKILL.md); a release request covers pushing `dev`, never `main`.
 - See the [deployment guide](docs/HOW-TO-DEPLOY.md).
 
 ## Documentation

@@ -4,11 +4,13 @@ PlankPlan Studio is a static single-page application (SPA). There is no backend.
 
 ## Release flow
 
-1. Merge or push the change to `main`.
+To release, follow the [release-site skill](../.github/skills/release-site/SKILL.md): prepare on `dev`, check the dev preview, then fast-forward `main` after the owner's explicit yes.
+
+1. Push `main`.
 2. Cloudflare Pages detects the push, runs the build, and publishes `dist/`.
 3. The site is live at `https://plankplan-studio.pages.dev/`.
 
-There is no manual release step and no CI workflow in this repository. Cloudflare's Git integration is the only automation.
+There is no CI workflow in this repository. Cloudflare's Git integration is the only automation.
 
 ## Before pushing to `main`
 
@@ -22,7 +24,7 @@ npm run build
 
 `npm run preview` serves the production bundle locally if you want to inspect it.
 
-For a user-visible release, also update `CHANGELOG.md` (move `[Unreleased]` entries under a version heading).
+For a user-visible release, also update `CHANGELOG.md` (change the `## Unreleased` heading to a dated one; releases have no version numbers).
 
 ## Cloudflare Pages settings
 
