@@ -2,13 +2,13 @@
 
 Notable changes will be recorded here. Entries describe user-visible changes; the Git history contains implementation details. The project has no tagged release documented here yet.
 
-## Unreleased
+## 2026-12-08
 
 ### Added
 
 - Local project management, JSON backup and restore, and imperial or metric measurements.
-- Linear and sheet cut planning, mixed-material projects, stock and price settings, diagrams, shopping lists, costs, offcuts, CSV export, and browser print / Save as PDF.
-- A project-based 3D Design workspace with modeling tools, reusable components, and reviewed updates to Cutlist. **Design is beta:** bugs, limitations, and further improvements are expected.
+- Linear and sheet cut planning, multiple cutlists per project, mixed-material projects, stock and price settings, diagrams, shopping lists, costs, offcuts, CSV export, and browser print / Save as PDF.
+- A project-based 3D Design workspace with modeling tools, text and dimension annotations, reusable components, and reviewed updates to Cutlist. **Design is beta:** bugs, limitations, and further improvements are expected.
 - Light, dark, and system themes and responsive project and cutlist layouts.
 
 ### Known limitations
