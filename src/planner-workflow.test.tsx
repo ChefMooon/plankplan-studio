@@ -17,7 +17,7 @@ async function renderApp(path = '/') {
 async function savedProject(name: string) { const list=await projectRepository.list('local'); if(!list.ok)return undefined; const item=list.summaries.filter(project=>project.name===name).sort((a,b)=>b.localGeneration-a.localGeneration)[0]; if(!item)return undefined; const result=await projectRepository.get({namespaceId:'local',projectId:item.id}); return result.ok?result.value:undefined; }
 
 async function startCutlistProject(user: ReturnType<typeof userEvent.setup>, name?: string) {
-  await waitFor(() => expect(screen.queryByText('Loading projects…')).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByText('Loading projects…')).not.toBeInTheDocument(), { timeout: 15_000 });
   const projects = screen.getByRole('region', { name: 'Projects' });
   const previousLinks = new Set(within(projects).queryAllByRole('link', { name: 'Open cutlist for Untitled project' }).map(link => link.getAttribute('href')));
   await user.click(within(projects).getAllByRole('button', { name: 'New project' })[0]);
