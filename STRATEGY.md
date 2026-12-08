@@ -16,8 +16,8 @@ Done when: the UI says plainly that stock without a positive price can only come
 
 ### Close the release evidence gaps
 Serves: "The plan minimizes cost, and says when it cannot be trusted".
-Why now: `docs/plans/3d-workspace/phase-7-evidence.md` is partial (target browsers, assistive technology and performance are open); nothing is tagged or versioned past 0.1.0.
-Done when: Phase 7 gates are recorded as passed or explicitly accepted as limits, and `CHANGELOG.md` has a first version heading.
+Why now: `docs/plans/3d-workspace/phase-7-evidence.md` is partial (target browsers, assistive technology and performance are open); release information should remain dated rather than versioned.
+Done when: Phase 7 gates are recorded as passed or explicitly accepted as limits, and `CHANGELOG.md` has a dated `YYYY-MM-DD` release heading with no version number.
 
 ### Keep Design usable and maintainable
 Serves: "The cutlist works without a model" and Scope ("grows only where modeling changes what to buy or cut").
@@ -37,7 +37,7 @@ Done when: `DesignScene` and `DesignWorkspace` are split into focused modules, a
 - A target browser cannot run the Design workspace acceptably: reconsider keeping Design in the first release.
 
 ## Current facts
-- No release has been tagged; `package.json` is 0.1.0 and the changelog has only `[Unreleased]`.
+- No tags or GitHub releases are used; the changelog documents 2026-12-08 as a dated release heading and `package.json` remains 0.1.0.
 - The Design workspace is labeled beta in the README and changelog.
 - Pushing to `main` deploys to Cloudflare Pages (`docs/HOW-TO-DEPLOY.md`); no CI runs before a deploy.
 - All data is local to the browser; there are no accounts or cloud services.
