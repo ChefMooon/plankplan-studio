@@ -26,3 +26,7 @@ dist-ssr
 # Browser screenshots and Playwright CLI output
 screenshots/
 .playwright-cli/
+
+# Local pre-publish packages
+.local-packages/
+*.tgz

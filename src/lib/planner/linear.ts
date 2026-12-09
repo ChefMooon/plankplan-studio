@@ -1,5 +1,7 @@
+import { optimizeBoards, verifyBoardPlan } from '@chefmooon/cutlist-core';
 import type { LinearPlan, LinearResult, Material, Project, StockOption } from './model';
 import { boardFootCents } from './model';
+import { fromBoardPlan, mapBoardVerificationError, mapBoardWarning, toBoardPlan, toBoardProblem } from './core-adapter';
 
 type Unit = { id: string; lengthUm: number; crossSection?: { widthUm: number; thicknessUm: number } };
 const priceOf = (stock: StockOption): number | undefined => {
@@ -11,124 +13,29 @@ const fits = (cuts: Unit[], stock: StockOption, kerf: number, trim: number) => t
   const { widthUm, thicknessUm } = part.crossSection;
   return (widthUm <= stock.widthUm && thicknessUm <= stock.thicknessUm) || (thicknessUm <= stock.widthUm && widthUm <= stock.thicknessUm);
 });
-const usedLength = (cuts: Unit[], kerf: number, trim: number) => trim + cuts.reduce((n, p) => n + p.lengthUm, 0) + Math.max(0, cuts.length - 1) * kerf;
-function crossSectionFit(part: Project['parts'][number], stock: StockOption): 'fit' | 'unverified' | 'undersize' {
-  if (!part.crossSection) return 'fit'; // Legacy/manual parts retain length-only behavior.
-  if (stock.widthUm === undefined || stock.thicknessUm === undefined) return 'unverified';
-  const { width, thickness } = part.crossSection;
-  return (width.um <= stock.widthUm && thickness.um <= stock.thicknessUm) ||
-    (thickness.um <= stock.widthUm && width.um <= stock.thicknessUm) ? 'fit' : 'undersize';
-}
-const fitsPart = (part: Project['parts'][number], stock: StockOption, trim: number) =>
-  part.length.um + trim <= stock.length.um && crossSectionFit(part, stock) !== 'undersize';
 
-/** Independent verifier. Checks part/material accounting, stock capacity, limits, ownership and totals. */
+/** Independent verifier backed by cutlist-core's board-plan verifier. */
 export function validateLinearPlan(project: Project, materials: Material[], plans: LinearPlan[]): string[] {
+  const linearMaterials = materials.filter(material => material.type === 'linear');
+  const stockOwners = new Map(linearMaterials.flatMap(material => material.stocks.map(stock => [stock.id, material] as const)));
+  const plansByMaterial = new Map(linearMaterials.map(material => [material.id, [] as LinearPlan[]]));
   const errors: string[] = [];
-  const linearMaterialIds = new Set(materials.filter(m => m.type === 'linear').map(m => m.id));
-  const linearParts = project.parts.filter(p => linearMaterialIds.has(p.materialId));
-  const parts = new Map(linearParts.map(p => [p.id, p]));
-  const expected = new Map(linearParts.map(p => [p.id, p.quantity]));
-  const seen = new Map<string, number>();
-  const stocks = new Map(materials.flatMap(m => m.stocks.map(s => [s.id, { stock: s, materialId: m.id }] as const)));
-  const usage = new Map<string, { purchased: number; owned: number }>();
+
   for (const plan of plans) {
-    const record = stocks.get(plan.stockId);
-    if (!record || !Number.isInteger(plan.stockCount) || plan.stockCount < 1) { errors.push('Unknown stock or invalid stock count'); continue; }
-    const { stock, materialId } = record;
-    let used = project.trim.um;
-    for (const cut of plan.cuts) {
-      const part = parts.get(cut.partId);
-      if (!part || part.materialId !== materialId || cut.lengthUm !== part.length.um) errors.push(`Unexpected part cut: ${cut.partId}`);
-      else {
-        const fit = crossSectionFit(part, stock);
-        if (fit === 'undersize') errors.push(`Stock cross-section undersized: ${stock.name} for ${part.name}`);
-        if (fit === 'unverified') errors.push(`Stock cross-section unverified: ${stock.name} for ${part.name}`);
-        seen.set(cut.partId, (seen.get(cut.partId) ?? 0) + 1);
-      }
-      used += cut.lengthUm;
+    const material = stockOwners.get(plan.stockId);
+    if (!material) {
+      errors.push('Unknown stock or invalid stock count');
+      continue;
     }
-    used += Math.max(0, plan.cuts.length - 1) * project.kerf.um;
-    if (used > stock.length.um) errors.push(`Stock length exceeded: ${stock.name}`);
-    if (plan.usedUm !== used || plan.wasteUm !== stock.length.um - used) errors.push(`Length totals mismatch: ${stock.name}`);
-    if (!Number.isInteger(plan.ownedUsed) || plan.ownedUsed < 0 || plan.ownedUsed > plan.stockCount) errors.push(`Owned stock mismatch: ${stock.name}`);
-    const prior = usage.get(stock.id) ?? { purchased: 0, owned: 0 };
-    prior.purchased += plan.stockCount - plan.ownedUsed;
-    prior.owned += plan.ownedUsed;
-    usage.set(stock.id, prior);
-    const purchased = plan.stockCount - plan.ownedUsed;
-    const unitPrice = priceOf(stock);
-    if (purchased > 0 && unitPrice === undefined) errors.push(`Missing manual price: ${stock.name}`);
-    if (plan.costCents !== (unitPrice ?? 0) * purchased) errors.push(`Cost mismatch: ${stock.name}`);
+    plansByMaterial.get(material.id)?.push(plan);
   }
-  for (const [id, quantity] of expected) if ((seen.get(id) ?? 0) !== quantity) errors.push(`Part quantity mismatch: ${id}`);
-  for (const [id, used] of usage) {
-    const stock = stocks.get(id)?.stock;
-    if (!stock) continue;
-    if (used.owned > stock.ownedQuantity) errors.push(`Owned stock exceeded: ${stock.name}`);
-    if (stock.quantityLimit !== undefined && used.purchased > stock.quantityLimit) errors.push(`Stock limit exceeded: ${stock.name}`);
+
+  for (const material of linearMaterials) {
+    const corePlans = (plansByMaterial.get(material.id) ?? []).map(plan => toBoardPlan(plan, project.minOffcutLinear.um));
+    const verification = verifyBoardPlan(toBoardProblem(project, material), corePlans);
+    errors.push(...verification.errors.map(mapBoardVerificationError));
   }
   return errors;
-}
-
-function pack(parts: Unit[], stock: StockOption, kerf: number, trim: number): Unit[][] {
-  const bins: Unit[][] = [];
-  for (const part of [...parts].sort((a, b) => b.lengthUm - a.lengthUm || a.id.localeCompare(b.id))) {
-    const bin = bins.find(items => fits([...items, part], stock, kerf, trim));
-    if (bin) bin.push(part); else if (fits([part], stock, kerf, trim)) bins.push([part]);
-  }
-  return bins;
-}
-
-function permutations<T>(items: T[], limit = 720): T[][] {
-  if (items.length > 5) {
-    const bounded: T[][] = [];
-    items.forEach((first, i) => items.forEach((second, j) => {
-      if (i !== j) bounded.push([first, second, ...items.filter((_, k) => k !== i && k !== j)]);
-    }));
-    return bounded.slice(0, 720);
-  }
-  const result: T[][] = [];
-  const visit = (left: T[], built: T[]) => {
-    if (result.length >= limit) return;
-    if (!left.length) { result.push(built); return; }
-    left.forEach((item, i) => visit([...left.slice(0, i), ...left.slice(i + 1)], [...built, item]));
-  };
-  visit(items, []); return result;
-}
-
-function planForOrder(parts: Unit[], order: StockOption[], kerf: number, trim: number): LinearPlan[] | undefined {
-  let remaining = [...parts];
-  const plans: LinearPlan[] = [];
-  for (const stock of order) {
-    const unitPrice = priceOf(stock);
-    const purchaseAllowance = unitPrice === undefined ? 0 : (stock.quantityLimit ?? Number.MAX_SAFE_INTEGER);
-    const available = stock.ownedQuantity + purchaseAllowance;
-    const bins = pack(remaining, stock, kerf, trim).slice(0, available);
-    let ownedLeft = stock.ownedQuantity;
-    for (const bin of bins) {
-      const ownedUsed = ownedLeft > 0 ? 1 : 0;
-      ownedLeft -= ownedUsed;
-      const usedUm = usedLength(bin, kerf, trim);
-      plans.push({ cuts: bin.map(p => ({ partId: p.id, lengthUm: p.lengthUm })), stockId: stock.id, stockCount: 1, usedUm, wasteUm: stock.length.um - usedUm, costCents: ownedUsed ? 0 : (unitPrice ?? 0), ownedUsed });
-    }
-    const picked = new Set(bins.flatMap(bin => bin));
-    remaining = remaining.filter(p => !picked.has(p));
-    if (!remaining.length) return plans;
-  }
-  return undefined;
-}
-
-function selectStockMix(parts: Unit[], stocks: StockOption[], kerf: number, trim: number): LinearPlan[] | undefined {
-  let best: LinearPlan[] | undefined;
-  let bestCost = Number.POSITIVE_INFINITY;
-  for (const order of permutations(stocks)) {
-    const candidate = planForOrder(parts, order, kerf, trim);
-    if (!candidate) continue;
-    const cost = candidate.reduce((n, p) => n + p.costCents, 0);
-    if (cost < bestCost || (cost === bestCost && candidate.length < (best?.length ?? Infinity))) { best = candidate; bestCost = cost; }
-  }
-  return best;
 }
 
 /**
@@ -165,29 +72,13 @@ export function naiveLinearCostCents(parts: Unit[], stocks: StockOption[], trim:
 export function optimizeLinear(project: Project, materials: Material[]): LinearResult {
   const warnings: LinearResult['warnings'] = [];
   const plans: LinearPlan[] = [];
+  let allValid = true;
   for (const material of materials) {
-    if (material.type === 'sheet') {
-      continue;
-    }
-    const parts: Unit[] = project.parts.filter(p => p.materialId === material.id).flatMap(p => Array.from({ length: Math.max(0, p.quantity) }, () => ({ id: p.id, lengthUm: p.length.um, ...(p.crossSection ? { crossSection: { widthUm: p.crossSection.width.um, thicknessUm: p.crossSection.thickness.um } } : {}) })));
-    if (!parts.length) continue;
-    const stocks = material.stocks.filter(s => s.length.um > 0).sort((a, b) => a.id.localeCompare(b.id));
-    if (!stocks.length) { warnings.push({ code: 'no-stock', message: `No stock options for ${material.name}` }); continue; }
-    for (const part of project.parts.filter(p => p.materialId === material.id && !stocks.some(s => fitsPart(p, s, project.trim.um)))) warnings.push({ code: 'oversize', message: `${part.name} does not fit available stock length or cross-section`, partId: part.id });
-    if (warnings.some(w => w.code === 'oversize' && project.parts.find(p => p.id === w.partId)?.materialId === material.id)) continue;
-    const selected = selectStockMix(parts, stocks, project.kerf.um, project.trim.um);
-    if (!selected) {
-      if (stocks.some(s => priceOf(s) === undefined && (s.quantityLimit === undefined || s.quantityLimit > 0))) warnings.push({ code: 'missing-price', message: `${material.name} has stock without a positive manual price. Enter a price or provide enough owned quantity.` });
-      warnings.push({ code: 'capacity', message: `Available owned and limited stock quantities are insufficient for ${material.name}` }); continue;
-    }
-    const unknownStockIds = new Set(stocks.filter(stock => stock.widthUm === undefined || stock.thicknessUm === undefined).map(stock => stock.id));
-    const unverifiedPartIds = new Set(selected.filter(plan => unknownStockIds.has(plan.stockId)).flatMap(plan => plan.cuts.map(cut => cut.partId)));
-    for (const part of project.parts.filter(p => unverifiedPartIds.has(p.id) && p.crossSection))
-      warnings.push({ code: 'unverified-fit', message: `${part.name} length fits, but selected stock actual cross-section dimensions are missing; fit is unverified.`, partId: part.id });
-    plans.push(...selected);
+    if (material.type === 'sheet' || !project.parts.some(part => part.materialId === material.id && part.quantity > 0)) continue;
+    const result = optimizeBoards(toBoardProblem(project, material));
+    plans.push(...result.plans.map(fromBoardPlan));
+    warnings.push(...result.warnings.map(warning => mapBoardWarning(warning, material.name)));
+    allValid &&= result.verification.valid;
   }
-  const totalCostCents = plans.reduce((sum, p) => sum + p.costCents, 0);
-  const validation = validateLinearPlan(project, materials, plans);
-  for (const message of validation) if (!message.startsWith('Stock cross-section unverified:')) warnings.push({ code: 'invalid-plan', message });
-  return { plans, warnings, totalCostCents, valid: validation.length === 0 && !warnings.some(w => w.code === 'unverified-fit') };
+  return { plans, warnings, totalCostCents: plans.reduce((sum, plan) => sum + plan.costCents, 0), valid: allValid };
 }

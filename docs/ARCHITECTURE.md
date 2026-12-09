@@ -42,13 +42,13 @@ State is plain React state and context. Each project route loads one project fro
 2. `optimizeMixedProject` (`combined.ts`) prepares materials (`part-stock.ts`): parts pinned to a stock use `stock:<id>`, unspecified ones use `generic:*` stocks with a placeholder price that is zeroed afterward. It reserves pinned stock first, then runs `optimizeLinear` (`linear.ts`) or `optimizeSheets` (`sheet.ts`) per material.
 3. The result carries plans, subtotal, tax, total, and warnings (`no-stock`, `oversize`, `missing-price`, `capacity`, `unverified-fit`, `invalid-plan`, `missing-width`, `stock-needed`).
 
-Linear packing is first-fit-decreasing over stock orderings (capped at 720 permutations), so it is a heuristic, not provably optimal. Sheet packing tries `guillotine` and `strips` layouts and picks the lowest marginal cost per placed part, then the fewest cuts. Both results are re-checked by independent verifiers (`validateLinearPlan`, `validateSheetPlan`); a mismatch becomes an `invalid-plan` warning.
+`linear.ts` and `sheet.ts` delegate optimization and plan verification to `@chefmooon/cutlist-core` through `src/lib/planner/core-adapter.ts`. The adapter translates between the library's types and PlankPlan Studio's app-facing types. `part-stock.ts` and the stock reservation loop in `combined.ts` remain app-side; the library does not share stock inventory across materials. `combined.ts` also retains app-only tax and warning aggregation.
 
 **Render and print.** Cut diagrams are inline SVG (`LinearCutDiagram`, `SheetCutDiagram`, assembled by `CutPlan`). Printing uses `window.print()` with `@media print` rules in `src/index.css`; there is no generated PDF.
 
 **Design (3D) view.** A WebGL scene (three.js via `@react-three/fiber` and `drei`) with orbit controls and demand-driven rendering. Edits go through `applyDesignCommand` (`lib/planner/design/commands.ts`), a pure function over the whole project that returns a new project or an error. `history.ts` keeps undo and redo as before/after snapshots, limited to 100 entries. In-progress gestures live in a command session outside history until committed. `projection.ts` and `DesignProjectionReview` turn design geometry into cutlist parts, with staleness checks.
 
-**Import and export.** JSON export and import are `exportProject` and `importProject` (`model.ts`). A dashboard import gets a fresh id (`importProjectAsNew`). CSV export is `exportCutCsv` (`exports.ts`).
+**Import and export.** JSON export and import are `exportProject` and `importProject` (`model.ts`). A dashboard import gets a fresh id (`importProjectAsNew`). CSV export is `exportCutCsv` (`exports.ts`), which delegates core row formatting to `formatCutCsv` in `@chefmooon/cutlist-core` and adds app-specific unit suffixes, cutlist names, and generic-stock labels. JSON serialization and the surrounding CSV extensions stay app-side.
 
 ## 4. Data and storage
 
@@ -61,8 +61,6 @@ Linear packing is first-fit-decreasing over stock orderings (capped at 720 permu
 - **Planned, not built.** `docs/plankplan-studio-data-persistence-contract.md` describes accounts and cloud sync (Cloudflare Worker, D1, R2). Treat it as future requirements.
 
 ## 5. Boundaries and invariants
-
-Vision principles do not exist yet (`VISION.md` is missing); link each rule below to its principle once they do.
 
 - `src/lib/planner/` has no React or three.js dependency. It is not environment-free: `repository.indexeddb.ts`, `recovery.ts` and `design/view-preferences.ts` use browser storage APIs.
 - Arithmetic is integer end to end, with explicit rounding (`Math.round`, `roundSignedUm`). Validation requires safe integers.
@@ -82,6 +80,7 @@ Vision principles do not exist yet (`VISION.md` is missing); link each rule belo
 | `tailwindcss` v4, `tw-animate-css`, `class-variance-authority`, `clsx`, `tailwind-merge` | Styling |
 | `radix-ui` | Accessible dialogs, selects, tooltips |
 | `@phosphor-icons/react` | Icons (`lucide-react` appears once, in `CutPlan.tsx`) |
+| `@chefmooon/cutlist-core` | Linear and sheet optimization and verification, unit and board-foot math, and core CSV formatting; locally installed with `--no-save` from a packed tarball on `dev` until published |
 | `@fontsource-variable/inter` | Font |
 | `vitest`, `jsdom`, Testing Library, `fake-indexeddb` | Tests |
 | `sharp` | Brand PNG generation (`scripts/generate-brand-pngs.mjs`) |
@@ -99,11 +98,12 @@ See `docs/decisions/`:
 
 - [0001](decisions/0001-local-only-storage-no-backend.md): local-only storage, no backend
 - [0002](decisions/0002-static-spa-on-cloudflare-pages.md): static SPA deployed to Cloudflare Pages from `main`
+- [0003](decisions/0003-adopt-cutlist-core-library.md): adopt @chefmooon/cutlist-core behind an adapter and guard local pre-publish installs
 
 ## 9. Known gaps
 
 - No CI (`.github/` is absent) and no deploy configuration in the repo.
-- Only two ADRs so far; earlier decisions (3D design stack, schema versioning) are not recorded.
+- Earlier decisions (3D design stack, schema versioning) are not recorded as ADRs.
 - Persistence contract says schema v2 is current; the code is v3 (cutlists and planning groups).
 - `AGENTS.md` says history has only the initial commit; there are many commits.
 - Boundary rules are only partly followed: `three` is also imported by pure helpers outside `scene/` (`annotation-pick.ts`, `move-gesture.ts`, `rectangle-plane.ts`, `vertex-pick.ts`), and components touch `localStorage`/IndexedDB directly (`PlanningScopeControls.tsx`, `scene/snapshot-cache.ts`).

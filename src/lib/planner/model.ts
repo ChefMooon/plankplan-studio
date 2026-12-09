@@ -10,16 +10,14 @@ export type Cutlist = { id: string; name: string; editorOrder?: EditorOrder };
 export type PlanningGroup = { id: string; name: string; cutlistIds: string[] };
 import { validateDesignDocument, type DesignDocumentV1, type Issue } from './design/schema';
 import { MAX_PROJECT_BYTES, readBoundedProjectInput, serializeProjectDocument, utf8ByteLength } from './serialization';
+import { boardFootPrice, inchesFromUm, millimetersFromUm, umFromInches, umFromMillimeters, UM_PER_INCH } from '@chefmooon/cutlist-core';
+export { inchesFromUm, millimetersFromUm, umFromInches, umFromMillimeters };
 export type ProjectPreviewView = 'auto' | 'cutlist' | 'iso' | 'top' | 'front' | 'right';
 export type Project = { schemaVersion: 3; id: string; name: string; notes?: string; previewView?: ProjectPreviewView; unitSystem: UnitSystem; kerf: Dimension; trim: Dimension; minOffcutLinear: Dimension; minOffcutSheet: { shortSideUm: number; longSideUm: number }; sheetLayout?: 'cheapest' | 'simplestCuts'; currency: 'CAD' | 'USD' | 'EUR' | 'GBP'; taxRate?: number; cutlists: Cutlist[]; planningGroups: PlanningGroup[]; parts: Part[]; materials: Material[]; editorOrder?: EditorOrder; createdAt: string; updatedAt: string; design?: DesignDocumentV1 };
 export type LinearPlan = { cuts: { partId: string; lengthUm: number }[]; stockId: string; stockCount: number; usedUm: number; wasteUm: number; costCents: number; ownedUsed: number };
 export type PlanWarning = { code: string; message: string; partId?: string };
 export type LinearResult = { plans: LinearPlan[]; warnings: PlanWarning[]; totalCostCents: number; valid: boolean };
 
-export const umFromInches = (inches: number) => Math.round(inches * 25_400);
-export const umFromMillimeters = (mm: number) => Math.round(mm * 1_000);
-export const inchesFromUm = (um: number) => um / 25_400;
-export const millimetersFromUm = (um: number) => um / 1_000;
 export const centsFromDollars = (dollars: number) => Math.round(dollars * 100);
 export const dollarsFromCents = (cents: number) => cents / 100;
 
@@ -42,8 +40,7 @@ export function parseFractionalInches(input: string): number {
 export function boardFootCents(stock: Pick<StockOption, 'widthUm' | 'thicknessUm' | 'length' | 'price'>): number {
   if (!stock.widthUm || !stock.thicknessUm || stock.widthUm <= 0 || stock.thicknessUm <= 0 || stock.length.um <= 0) throw new Error('Board-foot pricing requires positive stock width, thickness, and length');
   if (!stock.price) throw new Error('Board-foot rate is required');
-  const boardFeet = (inchesFromUm(stock.widthUm) * inchesFromUm(stock.thicknessUm) * inchesFromUm(stock.length.um)) / 144;
-  return Math.round(stock.price.cents * boardFeet);
+  return boardFootPrice({ length: stock.length.um, width: stock.widthUm, thickness: stock.thicknessUm, price: stock.price.cents }, UM_PER_INCH);
 }
 
 export function validateProjectDocument(value: unknown): Issue[] {

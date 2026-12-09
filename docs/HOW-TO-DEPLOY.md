@@ -17,10 +17,13 @@ There is no CI workflow in this repository. Cloudflare's Git integration is the 
 Nothing blocks a bad push, so run the checks locally first:
 
 ```
+npm run check:deps
 npm run test
 npm run lint
 npm run build
 ```
+
+Before fast-forwarding `dev` to `main`, `@chefmooon/cutlist-core` must be a published registry semver range in `package.json`. Never merge a local link or tarball dependency; until the package is published, install it locally with `--no-save`.
 
 `npm run preview` serves the production bundle locally if you want to inspect it.
 

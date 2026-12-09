@@ -65,4 +65,15 @@ describe('sheet guillotine optimizer', () => {
     const tiny = { ...material, stocks: [{ ...material.stocks[0], widthUm: umFromInches(8), length: { um: umFromInches(8) } }] };
     expect(optimizeSheets(project, [tiny]).warnings.some(w => w.code === 'capacity')).toBe(true);
   });
+
+  it('reports a zero-quantity part missing width and still plans other parts', () => {
+    const withUnusedMissingWidth = { ...project, parts: [
+      ...project.parts,
+      { id: 'unused', name: 'Unused', materialId: 'm', cutlistId: 'default-cutlist', length: { um: umFromInches(10) }, width: undefined, quantity: 0 },
+    ] };
+    const result = optimizeSheets(withUnusedMissingWidth, [material]);
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: 'missing-width', partId: 'unused' }));
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].placements).toHaveLength(3);
+  });
 });

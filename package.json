@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "check:deps": "node scripts/check-no-local-deps.mjs",
     "capture:readme-screenshots": "node scripts/capture-readme-screenshots.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
