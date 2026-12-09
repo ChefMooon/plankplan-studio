@@ -11,6 +11,7 @@ import {
   mapSheetWarning,
   toBoardPlan,
   toBoardProblem,
+  toProjectProblem,
   toSheetCutTree,
   toSheetPlan,
   toSheetProblem,
@@ -48,6 +49,27 @@ const part = (id: string, materialId: string, width?: number): Part => ({
 const material = (id: string, type: Material['type'], stocks: Material['stocks'] = []): Material => ({ id, name: id, type, stocks });
 
 describe('cutlist core adapter', () => {
+  it('pools repeated real stock identities by kind, omits local limits, and leaves synthetic and distinct stock local', () => {
+    const shared = { id: 'shared', name: 'Shared', length: { um: 2000 }, ownedQuantity: 2 };
+    const limited = { ...shared, id: 'limited', quantityLimit: 4 };
+    const p = project([], [
+      material('first', 'linear', [shared, limited, { ...shared, id: 'generic:one' }, { ...shared, id: 'same-size-a' }]),
+      material('second', 'linear', [shared, limited, { ...shared, id: 'generic:one' }, { ...shared, id: 'same-size-b' }]),
+      material('sheet', 'sheet', [{ ...shared, id: 'shared', widthUm: 1000 }]),
+    ]);
+    const result = toProjectProblem(p);
+    expect(result.stockPools).toEqual([
+      { id: 'board:shared', kind: 'board', ownedQuantity: 2 },
+      { id: 'board:limited', kind: 'board', ownedQuantity: 2, quantityLimit: 4 },
+    ]);
+    expect(result.materials[0].problem.stock[0]).toMatchObject({ id: 'shared', poolId: 'board:shared' });
+    expect(result.materials[0].problem.stock[0]).not.toHaveProperty('ownedQuantity');
+    expect(result.materials[0].problem.stock[0]).not.toHaveProperty('quantityLimit');
+    expect(result.materials[0].problem.stock.find(stock => stock.id === 'generic:one')).toHaveProperty('ownedQuantity', 2);
+    expect(result.materials[2].problem.stock[0]).toMatchObject({ id: 'shared', ownedQuantity: 2 });
+    expect(result.materials[0].problem.stock.find(stock => stock.id === 'same-size-a')).toHaveProperty('ownedQuantity', 2);
+  });
+
   it('maps board inputs, filters parts and unusable stock, and uses micrometers per inch', () => {
     const p = project(
       [part('board-part', 'board'), part('other-part', 'other')],
@@ -78,7 +100,7 @@ describe('cutlist core adapter', () => {
     expect(toBoardPlan({ ...appPlan, wasteUm: 0 }, 0).offcuts).toEqual([]);
   });
 
-  it('separates widthless sheet parts and maps sheet settings and eligible stock', () => {
+  it('passes widthless sheet parts through and maps sheet settings and eligible stock', () => {
     const p = project(
       [part('sheet-part', 'sheet', 600), part('widthless', 'sheet'), part('other', 'other', 100)],
       [material('sheet', 'sheet', [
@@ -89,7 +111,10 @@ describe('cutlist core adapter', () => {
     );
     const result = toSheetProblem(p, p.materials[0]);
     expect(result.problem).toEqual({
-      parts: [{ id: 'sheet-part', name: 'sheet-part', length: 1000, width: 600, quantity: 1 }],
+      parts: [
+        { id: 'sheet-part', name: 'sheet-part', length: 1000, width: 600, quantity: 1 },
+        { id: 'widthless', name: 'widthless', length: 1000, width: 0, quantity: 1 },
+      ],
       stock: [{ id: 'usable', name: 'Usable', length: 2000, width: 1200, price: 300, ownedQuantity: 1 }],
       kerf: 100,
       trim: 200,
@@ -122,15 +147,20 @@ describe('cutlist core adapter', () => {
     expect(fromSheetPlan(toSheetPlan(appPlan))).toEqual(appPlan);
   });
 
-  it('preserves warning fields while adapting missing-price wording and verifier messages', () => {
+  it('preserves warning fields while adapting missing-price wording and keeps verifier wording opaque', () => {
     const boardMissingPrice: CorePlanWarning = { code: 'missing-price', message: 'core message', partId: 'part' };
     const otherWarning: CorePlanWarning = { code: 'oversize', message: 'Too long', partId: 'part' };
     expect(mapBoardWarning(boardMissingPrice, 'Pine')).toEqual({ code: 'missing-price', message: 'Pine has stock without a positive manual price. Enter a price or provide enough owned quantity.', partId: 'part' });
     expect(mapSheetWarning(boardMissingPrice, 'Plywood')).toEqual({ code: 'missing-price', message: 'Plywood has sheet stock without a positive manual price or remaining owned quantity.', partId: 'part' });
     expect(mapBoardWarning(otherWarning, 'Pine')).toEqual(otherWarning);
-    const undersize: VerificationError = { code: 'cross-section-undersize', message: 'Stock cross-section is undersized: stock for part', partId: 'part' };
-    const unverified: VerificationError = { code: 'cross-section-unverified', message: 'Stock cross-section is unverified: stock for part', partId: 'part' };
+    const undersize: VerificationError = { code: 'cross-section-undersize', message: 'Future wording for diagnostic A: stock for part', partId: 'part' };
+    const unverified: VerificationError = { code: 'cross-section-unverified', message: 'Future wording for diagnostic B: stock for part', partId: 'part' };
     expect(mapBoardVerificationError(undersize)).toBe('Stock cross-section undersized: stock for part');
     expect(mapBoardVerificationError(unverified)).toBe('Stock cross-section unverified: stock for part');
+    expect(mapSheetWarning({ code: 'missing-width', message: 'core wording', partId: 'part' }, 'Plywood', 'Shelf')).toEqual({
+      code: 'missing-width',
+      message: 'Shelf needs a width for sheet planning.',
+      partId: 'part',
+    });
   });
 });

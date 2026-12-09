@@ -39,16 +39,15 @@ State is plain React state and context. Each project route loads one project fro
 **Optimize.** All optimization is pure and lives in `lib/planner/`:
 
 1. `optimizePlanningScope` (`planning-scope.ts`) filters parts to the selected cutlist, group or combined scope.
-2. `optimizeMixedProject` (`combined.ts`) prepares materials (`part-stock.ts`): parts pinned to a stock use `stock:<id>`, unspecified ones use `generic:*` stocks with a placeholder price that is zeroed afterward. It reserves pinned stock first, then runs `optimizeLinear` (`linear.ts`) or `optimizeSheets` (`sheet.ts`) per material.
-3. The result carries plans, subtotal, tax, total, and warnings (`no-stock`, `oversize`, `missing-price`, `capacity`, `unverified-fit`, `invalid-plan`, `missing-width`, `stock-needed`).
-
-`linear.ts` and `sheet.ts` delegate optimization and plan verification to `@chefmooon/cutlist-core` through `src/lib/planner/core-adapter.ts`. The adapter translates between the library's types and PlankPlan Studio's app-facing types. `part-stock.ts` and the stock reservation loop in `combined.ts` remain app-side; the library does not share stock inventory across materials. `combined.ts` also retains app-only tax and warning aggregation.
+2. `optimizeMixedProject` (`combined.ts`) prepares materials (`part-stock.ts`): parts pinned to a stock use `stock:<id>`, unspecified ones use `generic:*` stocks with a placeholder price that is zeroed afterward. It builds a project problem through `core-adapter.ts`, identifies repeated real stock identities as shared pools, and orders pinned-stock materials first to preserve the app's allocation and result ordering.
+3. `@chefmooon/cutlist-core` optimizes all materials in one project operation and independently verifies shared-pool usage. The adapter translates between the library's project, plan, warning and verification types and PlankPlan Studio's app-facing types. `combined.ts` retains app presentation and aggregation: warning text, unresolved-stock handling, generic-stock zero pricing, plan grouping, subtotal, tax and total.
+4. The result carries plans, subtotal, tax, total, and warnings (`no-stock`, `oversize`, `missing-price`, `capacity`, `unverified-fit`, `invalid-plan`, `missing-width`, `stock-needed`).
 
 **Render and print.** Cut diagrams are inline SVG (`LinearCutDiagram`, `SheetCutDiagram`, assembled by `CutPlan`). Printing uses `window.print()` with `@media print` rules in `src/index.css`; there is no generated PDF.
 
 **Design (3D) view.** A WebGL scene (three.js via `@react-three/fiber` and `drei`) with orbit controls and demand-driven rendering. Edits go through `applyDesignCommand` (`lib/planner/design/commands.ts`), a pure function over the whole project that returns a new project or an error. `history.ts` keeps undo and redo as before/after snapshots, limited to 100 entries. In-progress gestures live in a command session outside history until committed. `projection.ts` and `DesignProjectionReview` turn design geometry into cutlist parts, with staleness checks.
 
-**Import and export.** JSON export and import are `exportProject` and `importProject` (`model.ts`). A dashboard import gets a fresh id (`importProjectAsNew`). CSV export is `exportCutCsv` (`exports.ts`), which delegates core row formatting to `formatCutCsv` in `@chefmooon/cutlist-core` and adds app-specific unit suffixes, cutlist names, and generic-stock labels. JSON serialization and the surrounding CSV extensions stay app-side.
+**Import and export.** JSON export and import are `exportProject` and `importProject` (`model.ts`); the app owns project serialization, validation and normalization. A dashboard import gets a fresh id (`importProjectAsNew`). Planner inputs and outputs cross the core boundary through explicit type translations in `core-adapter.ts`. CSV export is `exportCutCsv` (`exports.ts`): it asks `cutRows` from `@chefmooon/cutlist-core` to format each planned board or sheet row, then enriches those `CutRow` values with app-owned cutlist names and generic-stock labels before escaping them into CSV. The app owns the CSV header and file assembly.
 
 ## 4. Data and storage
 
@@ -80,7 +79,7 @@ State is plain React state and context. Each project route loads one project fro
 | `tailwindcss` v4, `tw-animate-css`, `class-variance-authority`, `clsx`, `tailwind-merge` | Styling |
 | `radix-ui` | Accessible dialogs, selects, tooltips |
 | `@phosphor-icons/react` | Icons (`lucide-react` appears once, in `CutPlan.tsx`) |
-| `@chefmooon/cutlist-core` | Linear and sheet optimization and verification, unit and board-foot math, and core CSV formatting; locally installed with `--no-save` from a packed tarball on `dev` until published |
+| `@chefmooon/cutlist-core` | Project-level linear and sheet optimization, shared-pool allocation and verification, unit and board-foot math, and plain cut-row formatting; locally installed with `--no-save` from a packed tarball on `dev` until published |
 | `@fontsource-variable/inter` | Font |
 | `vitest`, `jsdom`, Testing Library, `fake-indexeddb` | Tests |
 | `sharp` | Brand PNG generation (`scripts/generate-brand-pngs.mjs`) |
@@ -99,6 +98,7 @@ See `docs/decisions/`:
 - [0001](decisions/0001-local-only-storage-no-backend.md): local-only storage, no backend
 - [0002](decisions/0002-static-spa-on-cloudflare-pages.md): static SPA deployed to Cloudflare Pages from `main`
 - [0003](decisions/0003-adopt-cutlist-core-library.md): adopt @chefmooon/cutlist-core behind an adapter and guard local pre-publish installs
+- [0004](decisions/0004-adopt-core-stock-pools-and-output-rows.md): use core-owned shared stock pools and project-level verification, with app ordering and output enrichment
 
 ## 9. Known gaps
 

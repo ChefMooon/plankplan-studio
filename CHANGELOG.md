@@ -2,6 +2,13 @@
 
 Notable changes will be recorded here. Entries describe user-visible changes; the Git history contains implementation details. The project has no tagged release documented here yet.
 
+## 2026-12-09
+
+### Changed
+
+- Cut planning now accounts for shared owned stock and purchase limits across materials that use the same stock identity, and verifies pool usage at the project level.
+- CSV cut rows now come from the shared core formatter while retaining app-specific cutlist names and labels for unspecified generic stock.
+
 ## 2026-12-08
 
 ### Added

@@ -59,9 +59,12 @@ describe('sheet guillotine optimizer', () => {
   });
 
   it('warns when a sheet part lacks width or cannot fit the available stock', () => {
-    const result = optimizeSheets({ ...project, parts: [{ ...project.parts[0], width: undefined }] }, [material]);
+    const result = optimizeSheets({ ...project, parts: [{ ...project.parts[0], width: undefined }, project.parts[1]] }, [material]);
     expect(result.warnings.some(w => w.code === 'missing-width')).toBe(true);
     expect(result.warnings.some(w => w.code === 'invalid-plan' && w.message.includes('Part quantity mismatch'))).toBe(false);
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].placements.some(placement => placement.partId === 'b')).toBe(true);
+    expect(result.valid).toBe(false);
     const tiny = { ...material, stocks: [{ ...material.stocks[0], widthUm: umFromInches(8), length: { um: umFromInches(8) } }] };
     expect(optimizeSheets(project, [tiny]).warnings.some(w => w.code === 'capacity')).toBe(true);
   });
@@ -75,5 +78,22 @@ describe('sheet guillotine optimizer', () => {
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: 'missing-width', partId: 'unused' }));
     expect(result.plans).toHaveLength(1);
     expect(result.plans[0].placements).toHaveLength(3);
+    expect(result.valid).toBe(true);
+  });
+
+  it('propagates missing-length diagnostics and independent verifier errors', () => {
+    const missingLength = { ...project, parts: [{ ...project.parts[0], length: { um: 0 } }] };
+    const result = optimizeSheets(missingLength, [material]);
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: 'missing-length', partId: 'a' }));
+    expect(result.valid).toBe(false);
+
+    const validResult = optimizeSheets(project, [material]);
+    const grainLockedPlacement = validResult.plans[0].placements.find(placement => placement.partId === 'b');
+    expect(grainLockedPlacement).toBeDefined();
+    const invalidPlan = {
+      ...validResult.plans[0],
+      placements: validResult.plans[0].placements.map(placement => placement.partId === 'b' ? { ...placement, rotated: true } : placement),
+    };
+    expect(validateSheetPlan(project, material, [invalidPlan]).some(error => /grain[- ]lock/i.test(error))).toBe(true);
   });
 });

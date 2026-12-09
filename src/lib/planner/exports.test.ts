@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { exportCutCsv } from './exports';
 import type { LinearPlan, Project } from './model';
 import type { SheetPlan } from './sheet';
+import { createProject } from './storage';
+import { optimizeMixedProject } from './combined';
+
+const HEADER = '"Material","Stock","Stock count","Owned","Buy cost","Part","Length um","Width um","X um","Y um","Rotated","Cutlist"';
 
 const project: Project = { schemaVersion: 3, id: 'p', name: 'CSV', unitSystem: 'metric', kerf: { um: 3000 }, trim: { um: 0 }, minOffcutLinear: { um: 300000 }, minOffcutSheet: { shortSideUm: 150000, longSideUm: 300000 }, currency: 'CAD', cutlists: [{ id: 'default-cutlist', name: 'Default' }], planningGroups: [], createdAt: '', updatedAt: '', parts: [{ id: 'a', name: 'Panel, "wide"', materialId: 'm', cutlistId: 'default-cutlist', length: { um: 600000 }, width: { um: 300000 }, quantity: 1 }], materials: [{ id: 'm', name: 'Sheet', type: 'sheet', stocks: [{ id: 's', name: 'Stock', length: { um: 1200000 }, widthUm: 600000, ownedQuantity: 0 }] }] };
 const plan: SheetPlan = { stockId: 's', stockCount: 1, ownedUsed: 0, costCents: 0, usedAreaUm2: 180000000000, wasteAreaUm2: 540000000000, layout: 'strips', placements: [{ partId: 'a', rect: { x: 0, y: 0, width: 600000, height: 300000 }, rotated: false }], cutTree: { type: 'part', partId: 'a', rect: { x: 0, y: 0, width: 600000, height: 300000 }, rotated: false }, offcuts: [] };
@@ -9,16 +13,13 @@ const plan: SheetPlan = { stockId: 's', stockCount: 1, ownedUsed: 0, costCents: 
 describe('shop output exports', () => {
   it('exports a quoted CSV with material, orientation, and placement coordinates', () => {
     const csv = exportCutCsv(project, [], [plan]);
-    expect(csv).toContain('"Material","Stock"');
-    expect(csv).toContain('"Panel, ""wide"""');
-    expect(csv).toContain('"600000","300000","0","0","no"');
-    expect(csv).toContain('"no","Default"');
+    expect(csv).toBe(`${HEADER}\r\n"Sheet","Stock","1","0","0","Panel, ""wide""","600000","300000","0","0","no","Default"`);
   });
 
   it('identifies the originating cutlist for each combined plan row', () => {
     const combined = { ...project, cutlists: [...project.cutlists, { id: 'upper', name: 'Upper' }], parts: [{ ...project.parts[0], cutlistId: 'upper' }] };
     const csv = exportCutCsv(combined, [], [plan]);
-    expect(csv.split('\r\n')[1]).toContain('"no","Upper"');
+    expect(csv).toBe(`${HEADER}\r\n"Sheet","Stock","1","0","0","Panel, ""wide""","600000","300000","0","0","no","Upper"`);
   });
 
   it('preserves commas and quotes in material, stock, part, and cutlist names', () => {
@@ -30,9 +31,7 @@ describe('shop output exports', () => {
     };
     const csv = exportCutCsv(namedProject, [], [plan]);
 
-    expect(csv.split('\r\n')[1]).toContain('"Sheet, ""birch""","Stock, ""A"""');
-    expect(csv.split('\r\n')[1]).toContain('"Panel, ""wide"""');
-    expect(csv.split('\r\n')[1]).toContain('"no","Cutlist, ""A"""');
+    expect(csv).toBe(`${HEADER}\r\n"Sheet, ""birch""","Stock, ""A""","1","0","0","Panel, ""wide""","600000","300000","0","0","no","Cutlist, ""A"""`);
   });
 
   it('keeps CRLF inside a quoted cell as part of the name', () => {
@@ -52,9 +51,8 @@ describe('shop output exports', () => {
 
     const sheetCsv = exportCutCsv(project, [], [unknownSheetPlan]);
     const linearCsv = exportCutCsv(project, [linearPlan], []);
-
-    expect(sheetCsv).toContain('"","","1","0","0","Panel, ""wide""","600000","300000","0","0","no","Default"');
-    expect(linearCsv).toContain('"","","1","0","0","Panel, ""wide""","600000","","","","","Default"');
+    expect(sheetCsv).toBe(`${HEADER}\r\n"","","1","0","0","Panel, ""wide""","600000","300000","0","0","no","Default"`);
+    expect(linearCsv).toBe(`${HEADER}\r\n"","","1","0","0","Panel, ""wide""","600000","","","","","Default"`);
   });
 
   it('exports pinned linear parts when legacy parts share their stock', () => {
@@ -77,5 +75,30 @@ describe('shop output exports', () => {
     const csv = exportCutCsv(mixed, [], [pinnedPlan]);
     expect(csv).toContain('"Pinned"');
     expect(csv).not.toContain('"Legacy"');
+  });
+
+  it('emits only the quoted header for an empty project and never appends a record terminator', () => {
+    const csv = exportCutCsv({ ...project, parts: [] }, [], []);
+    expect(csv).toBe(HEADER);
+    expect(csv.endsWith('\r\n')).toBe(false);
+  });
+
+  it('preserves rotated sheet rows and exact CSV escaping for CRLF names', () => {
+    const multilineProject = { ...project, parts: [{ ...project.parts[0], name: 'Panel, "wide"\r\nsecond line' }] };
+    const rotatedPlan = { ...plan, placements: [{ ...plan.placements[0], rotated: true, rect: { ...plan.placements[0].rect, width: 300000, height: 600000 } }], cutTree: { type: 'part' as const, partId: 'a', rotated: true, rect: { ...plan.placements[0].rect, width: 300000, height: 600000 } } };
+    const csv = exportCutCsv(multilineProject, [], [rotatedPlan]);
+    expect(csv).toBe(`${HEADER}\r\n"Sheet","Stock","1","0","0","Panel, ""wide""\r\nsecond line","600000","300000","0","0","yes","Default"`);
+  });
+
+  it('orders multiple materials as linear rows then sheet rows and marks generic pricing unspecified', () => {
+    const generic = createProject();
+    generic.parts = [
+      { id: 'generic-board', name: 'Generic board', kind: 'linear', materialId: '', cutlistId: generic.cutlists[0].id, length: { um: 600000 }, quantity: 1 },
+      { id: 'sheet-part', name: 'Assigned panel', materialId: 'sheet-material', cutlistId: generic.cutlists[0].id, length: { um: 600000 }, width: { um: 300000 }, quantity: 1 },
+    ];
+    generic.materials = [{ id: 'sheet-material', name: 'Plywood', type: 'sheet', stocks: [{ id: 'sheet-stock', name: 'Panel stock', length: { um: 1200000 }, widthUm: 600000, price: { cents: 2500 }, ownedQuantity: 0 }] }];
+    const result = optimizeMixedProject(generic);
+    const csv = exportCutCsv(generic, result.linear.plans, result.sheets.plans);
+    expect(csv).toBe(`${HEADER}\r\n"Generic linear · unspecified size","Generic linear · unspecified size · 96″ · price unspecified","1","0","Unspecified","Generic board","600000","","","","","Default"\r\n"Plywood","Panel stock","1","0","2500","Assigned panel","600000","300000","0","0","no","Default"`);
   });
 });

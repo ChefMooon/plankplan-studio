@@ -36,15 +36,14 @@ export function optimizeSheets(project: Project, materials = project.materials):
   let allValid = true;
   for (const material of materials.filter(item => item.type === 'sheet')) {
     const { problem, missingWidthParts } = toSheetProblem(project, material);
-    if (missingWidthParts.length > 0) {
-      if (missingWidthParts.some(part => part.quantity > 0)) warnings.push({ code: 'missing-width', message: `${material.name} has parts without a width.` });
-      warnings.push(...missingWidthParts.map(part => ({ code: 'missing-width' as const, message: `${part.name} needs a width for sheet planning.`, partId: part.id })));
-      if (missingWidthParts.some(part => part.quantity > 0)) continue;
-    }
+    const partsById = new Map(missingWidthParts.map(part => [part.id, part]));
+    warnings.push(...missingWidthParts
+      .filter(part => part.quantity === 0)
+      .map(part => mapSheetWarning({ code: 'missing-width', message: '', partId: part.id }, material.name, part.name)));
     if (problem.parts.every(part => part.quantity === 0)) continue;
     const result = coreOptimizeSheets(problem);
     plans.push(...result.plans.map(fromSheetPlan));
-    warnings.push(...result.warnings.map(warning => mapSheetWarning(warning, material.name)));
+    warnings.push(...result.warnings.map(warning => mapSheetWarning(warning, material.name, partsById.get(warning.partId ?? '')?.name)));
     allValid &&= result.verification.valid;
   }
   return { plans, warnings, totalCostCents: plans.reduce((sum, plan) => sum + plan.costCents, 0), valid: allValid };

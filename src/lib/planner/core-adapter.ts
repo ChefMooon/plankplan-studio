@@ -7,6 +7,7 @@ import type {
   SheetPlan as CoreSheetPlan,
   SheetProblem,
   VerificationError,
+  ProjectProblem,
 } from '@chefmooon/cutlist-core';
 import type { LinearPlan, Material, Part, PlanWarning, Project } from './model';
 import type { SheetCutTree, SheetPlan } from './sheet';
@@ -71,11 +72,10 @@ export function toBoardPlan(plan: LinearPlan, minOffcutUm: number): CoreBoardPla
 
 export function toSheetProblem(project: Project, material: Material): { problem: SheetProblem; missingWidthParts: Part[] } {
   const materialParts = project.parts.filter(part => part.materialId === material.id);
-  const validParts = materialParts.filter(part => (part.width?.um ?? 0) > 0);
   const missingWidthParts = materialParts.filter(part => (part.width?.um ?? 0) <= 0);
   return {
     problem: {
-      parts: validParts.map(part => ({
+      parts: materialParts.map(part => ({
         id: part.id,
         name: part.name,
         length: part.length.um,
@@ -104,6 +104,51 @@ export function toSheetProblem(project: Project, material: Material): { problem:
       layout: project.sheetLayout,
     },
     missingWidthParts,
+  };
+}
+
+/** Builds one core project problem and pools repeated real stock identities across materials. */
+export function toProjectProblem(project: Project): ProjectProblem {
+  const actualStockIds = new Set(project.materials.flatMap(material => material.stocks.map(stock => stock.id)));
+  const occurrences = new Map<string, { kind: 'board' | 'sheet'; stock: Material['stocks'][number]; count: number }>();
+  for (const material of project.materials) for (const stock of material.stocks) {
+    const kind = material.type === 'linear' ? 'board' : 'sheet';
+    const key = `${kind}:${stock.id}`;
+    const current = occurrences.get(key);
+    if (current) current.count += 1;
+    else occurrences.set(key, { kind, stock, count: 1 });
+  }
+  const pools = [...occurrences.entries()]
+    .filter(([, value]) => value.count > 1 && actualStockIds.has(value.stock.id) && !value.stock.id.startsWith('generic:'))
+    .map(([key, value]) => ({ id: key, kind: value.kind, ownedQuantity: value.stock.ownedQuantity, ...(value.stock.quantityLimit !== undefined ? { quantityLimit: value.stock.quantityLimit } : {}) }));
+  const pooledIds = new Set(pools.map(pool => pool.id));
+  return {
+    materials: project.materials.map(material => {
+      if (material.type === 'linear') {
+        const base = toBoardProblem(project, material);
+        const stock = base.stock.map(item => {
+          const poolId = `board:${item.id}`;
+          if (!pooledIds.has(poolId)) return item;
+          const pooled = { ...item, poolId };
+          delete pooled.ownedQuantity;
+          delete pooled.quantityLimit;
+          return pooled;
+        });
+        return { id: material.id, name: material.name, kind: 'board' as const, problem: { ...base, stock } };
+      }
+
+      const base = toSheetProblem(project, material).problem;
+      const stock = base.stock.map(item => {
+        const poolId = `sheet:${item.id}`;
+        if (!pooledIds.has(poolId)) return item;
+        const pooled = { ...item, poolId };
+        delete pooled.ownedQuantity;
+        delete pooled.quantityLimit;
+        return pooled;
+      });
+      return { id: material.id, name: material.name, kind: 'sheet' as const, problem: { ...base, stock } };
+    }),
+    ...(pools.length ? { stockPools: pools } : {}),
   };
 }
 
@@ -172,14 +217,31 @@ export function mapBoardWarning(warning: CorePlanWarning, materialName: string):
 }
 
 export function mapBoardVerificationError(error: VerificationError): string {
-  return error.message.replace('Stock cross-section is ', 'Stock cross-section ');
+  const prefix = error.code === 'cross-section-undersize'
+    ? 'Stock cross-section undersized:'
+    : error.code === 'cross-section-unverified'
+      ? 'Stock cross-section unverified:'
+      : undefined;
+  if (prefix) {
+    const detailSeparator = error.message.indexOf(':');
+    if (detailSeparator >= 0) return `${prefix}${error.message.slice(detailSeparator + 1)}`;
+  }
+  // Callers should use `code` when they need to make a decision; message text
+  // is presentation only.
+  return error.message;
 }
 
-export function mapSheetWarning(warning: CorePlanWarning, materialName: string): PlanWarning {
+export function mapSheetWarning(warning: CorePlanWarning, materialName: string, partName?: string): PlanWarning {
   if (warning.code === 'missing-price') {
     return {
       ...warning,
       message: `${materialName} has sheet stock without a positive manual price or remaining owned quantity.`,
+    };
+  }
+  if (warning.code === 'missing-width') {
+    return {
+      ...warning,
+      message: `${partName ?? warning.partId ?? materialName} needs a width for sheet planning.`,
     };
   }
   return { ...warning };

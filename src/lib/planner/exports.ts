@@ -1,5 +1,5 @@
-import { formatCutCsv } from '@chefmooon/cutlist-core';
-import type { BoardProblem, SheetProblem } from '@chefmooon/cutlist-core';
+import { cutRows } from '@chefmooon/cutlist-core';
+import type { BoardProblem, CutRow, SheetProblem } from '@chefmooon/cutlist-core';
 import { preparePlanningProject } from './part-stock';
 import { toBoardPlan, toSheetPlan } from './core-adapter';
 import type { Project, LinearPlan } from './model';
@@ -9,52 +9,8 @@ const CSV_HEADER = [
   'Material', 'Stock', 'Stock count', 'Owned', 'Buy cost', 'Part', 'Length um', 'Width um', 'X um', 'Y um', 'Rotated', 'Cutlist',
 ];
 
-function parseQuotedCsv(csv: string): string[][] {
-  const rows: string[][] = [];
-  let cells: string[] = [];
-  let cell = '';
-  let quoted = false;
-
-  for (let index = 0; index < csv.length; index += 1) {
-    const character = csv[index];
-    if (quoted) {
-      if (character === '"' && csv[index + 1] === '"') {
-        cell += '"';
-        index += 1;
-      } else if (character === '"') {
-        quoted = false;
-      } else {
-        cell += character;
-      }
-    } else if (character === '"') {
-      quoted = true;
-    } else if (character === ',') {
-      cells.push(cell);
-      cell = '';
-    } else if (character === '\r' && csv[index + 1] === '\n') {
-      cells.push(cell);
-      rows.push(cells);
-      cells = [];
-      cell = '';
-      index += 1;
-    } else {
-      cell += character;
-    }
-  }
-
-  if (cell || cells.length) {
-    cells.push(cell);
-    rows.push(cells);
-  }
-  return rows;
-}
-
 function escapeCsvCell(value: string | number): string {
   return `"${String(value).replaceAll('"', '""')}"`;
-}
-
-function dataRows(csv: string): string[][] {
-  return parseQuotedCsv(csv).slice(1);
 }
 
 function exportBoardRows(
@@ -75,16 +31,9 @@ function exportBoardRows(
     kerf: project.kerf.um, trim: project.trim.um, minOffcut: project.minOffcutLinear.um,
   };
 
-  return dataRows(formatCutCsv({
-    kind: 'board',
-    problem,
-    plans: [toBoardPlan(plan, project.minOffcutLinear.um)],
-    materialName: material?.name ?? '',
-  })).map((row, index) => {
+  return cutRows({ kind: 'board', problem, plans: [toBoardPlan(plan, project.minOffcutLinear.um)], materialName: material?.name ?? '' }).map((row, index) => {
     const partId = plan.cuts[index]?.partId;
-    if (genericStockIds.has(plan.stockId)) row[4] = 'Unspecified';
-    row.push(cutlistNames.get(project.parts.find(part => part.id === partId)?.cutlistId ?? '') ?? '');
-    return row;
+    return rowToCsv(row, genericStockIds.has(plan.stockId), cutlistNames.get(project.parts.find(part => part.id === partId)?.cutlistId ?? '') ?? '');
   });
 }
 
@@ -105,17 +54,15 @@ function exportSheetRows(
     layout: project.sheetLayout,
   };
 
-  return dataRows(formatCutCsv({
-    kind: 'sheet',
-    problem,
-    plans: [toSheetPlan(plan)],
-    materialName: material?.name ?? '',
-  })).map((row, index) => {
+  return cutRows({ kind: 'sheet', problem, plans: [toSheetPlan(plan)], materialName: material?.name ?? '' }).map((row, index) => {
     const partId = plan.placements[index]?.partId;
-    if (genericStockIds.has(plan.stockId)) row[4] = 'Unspecified';
-    row.push(cutlistNames.get(project.parts.find(part => part.id === partId)?.cutlistId ?? '') ?? '');
-    return row;
+    return rowToCsv(row, genericStockIds.has(plan.stockId), cutlistNames.get(project.parts.find(part => part.id === partId)?.cutlistId ?? '') ?? '');
   });
+}
+
+function rowToCsv(row: CutRow, genericStock: boolean, cutlist: string): string[] {
+  return [row.material, row.stock, row.stockCount, row.owned, genericStock ? 'Unspecified' : row.buyCost,
+    row.part, row.length, row.width, row.x, row.y, row.rotated === '' ? '' : row.rotated ? 'yes' : 'no', cutlist].map(String);
 }
 
 export function exportCutCsv(project: Project, linearPlans: LinearPlan[], sheetPlans: SheetPlan[]): string {
