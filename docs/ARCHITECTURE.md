@@ -79,7 +79,7 @@ State is plain React state and context. Each project route loads one project fro
 | `tailwindcss` v4, `tw-animate-css`, `class-variance-authority`, `clsx`, `tailwind-merge` | Styling |
 | `radix-ui` | Accessible dialogs, selects, tooltips |
 | `@phosphor-icons/react` | Icons (`lucide-react` appears once, in `CutPlan.tsx`) |
-| `@chefmooon/cutlist-core` | Project-level linear and sheet optimization, shared-pool allocation and verification, unit and board-foot math, and plain cut-row formatting; locally installed with `--no-save` from a packed tarball on `dev` until published |
+| `@chefmooon/cutlist-core` | Registry dependency for project-level linear and sheet optimization, shared-pool allocation and verification, unit and board-foot math, and plain cut-row formatting |
 | `@fontsource-variable/inter` | Font |
 | `vitest`, `jsdom`, Testing Library, `fake-indexeddb` | Tests |
 | `sharp` | Brand PNG generation (`scripts/generate-brand-pngs.mjs`) |

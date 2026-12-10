@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Update (2026-12-10):** `@chefmooon/cutlist-core` 0.1.0 is now published and installed from the npm registry. The pre-publish install steps and clean-install limitation below are historical; the app now installs with `npm ci`.
+
 ## Context
 
 PlankPlan Studio had its own linear and sheet optimizers, plan verifiers, unit and board-foot calculations, and core CSV formatting. These responsibilities are now provided by `@chefmooon/cutlist-core`. The app still needs its existing UI-facing plan types and app-specific behavior, including stock reservation across materials, cutlists, tax, persistence, and JSON project export. Before the library's first npm publish, the app needs to use and verify its built package without recording a local path dependency that could break Cloudflare Pages deployment from `main`.

@@ -66,7 +66,51 @@ describe('sheet guillotine optimizer', () => {
     expect(result.plans[0].placements.some(placement => placement.partId === 'b')).toBe(true);
     expect(result.valid).toBe(false);
     const tiny = { ...material, stocks: [{ ...material.stocks[0], widthUm: umFromInches(8), length: { um: umFromInches(8) } }] };
-    expect(optimizeSheets(project, [tiny]).warnings.some(w => w.code === 'capacity')).toBe(true);
+    const oversizeOnly = optimizeSheets(project, [tiny]);
+    expect(oversizeOnly.warnings.some(w => w.code === 'oversize')).toBe(true);
+    expect(oversizeOnly.warnings.some(w => w.code === 'capacity')).toBe(false);
+  });
+
+  it('reports capacity only for fitting unplaced sheets and reports empty stock without oversize', () => {
+    const repeatedPanel = { ...project, parts: [{ ...project.parts[0], quantity: 2 }] };
+    const limited = { ...material, stocks: [{ ...material.stocks[0], length: { um: umFromInches(30) }, widthUm: umFromInches(18), quantityLimit: 1 }] };
+    const capacity = optimizeSheets(repeatedPanel, [limited]);
+    expect(capacity.plans).toHaveLength(1);
+    expect(capacity.plans[0].placements.map(placement => placement.partId)).toEqual(['a']);
+    expect(capacity.warnings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'capacity' }),
+      expect.objectContaining({ code: 'invalid-plan', partId: 'a' }),
+    ]));
+    expect(capacity.valid).toBe(false);
+
+    const noStock = optimizeSheets(project, [{ ...material, stocks: [] }]);
+    expect(noStock.plans).toEqual([]);
+    expect(noStock.warnings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'no-stock' }),
+      expect.objectContaining({ code: 'invalid-plan' }),
+    ]));
+    expect(noStock.warnings.some(warning => warning.code === 'oversize')).toBe(false);
+    expect(noStock.valid).toBe(false);
+  });
+
+  it('keeps a kerf-narrow guillotine edge valid under independent verification', () => {
+    const narrowRemainder = { ...project, kerf: { um: 2 }, parts: [
+      { ...project.parts[0], id: 'large', length: { um: 60 }, width: { um: 60 }, quantity: 1 },
+      { ...project.parts[0], id: 'narrow-edge', length: { um: 37 }, width: { um: 59 }, quantity: 1, grainLocked: true },
+    ] };
+    const stock = { ...material, stocks: [{ ...material.stocks[0], length: { um: 100 }, widthUm: 100 }] };
+    const result = optimizeSheets(narrowRemainder, [stock]);
+
+    expect(result.plans).toHaveLength(1);
+    expect(result.plans[0].layout).toBe('guillotine');
+    expect(result.valid).toBe(true);
+    expect(validateSheetPlan(narrowRemainder, stock, result.plans)).toEqual([]);
+    const offcutLeaves = (node: typeof result.plans[number]['cutTree']): { width: number; height: number }[] => {
+      if (node.type === 'offcut') return [node.rect];
+      if (node.type === 'part') return [];
+      return [...offcutLeaves(node.before), ...offcutLeaves(node.after)];
+    };
+    expect(offcutLeaves(result.plans[0].cutTree).some(rect => rect.width === 0 || rect.height === 0)).toBe(true);
   });
 
   it('reports a zero-quantity part missing width and still plans other parts', () => {

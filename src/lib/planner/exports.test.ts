@@ -101,4 +101,19 @@ describe('shop output exports', () => {
     const csv = exportCutCsv(generic, result.linear.plans, result.sheets.plans);
     expect(csv).toBe(`${HEADER}\r\n"Generic linear · unspecified size","Generic linear · unspecified size · 96″ · price unspecified","1","0","Unspecified","Generic board","600000","","","","","Default"\r\n"Plywood","Panel stock","1","0","2500","Assigned panel","600000","300000","0","0","no","Default"`);
   });
+
+  it('exports the placed rows from a partial board result without implying unplanned parts were cut', () => {
+    const boards = createProject();
+    boards.materials = [{ id: 'pine', name: 'Pine', type: 'linear', stocks: [{ id: 'board', name: '8 ft board', length: { um: 96 * 25_400 }, price: { cents: 1_000 }, ownedQuantity: 0 }] }];
+    boards.parts = [
+      { id: 'fits', name: 'Fitting rail', kind: 'linear', materialId: 'pine', stockId: 'board', cutlistId: boards.cutlists[0].id, length: { um: 24 * 25_400 }, quantity: 1 },
+      { id: 'oversize', name: 'Oversize rail', kind: 'linear', materialId: 'pine', stockId: 'board', cutlistId: boards.cutlists[0].id, length: { um: 100 * 25_400 }, quantity: 1 },
+    ];
+    const result = optimizeMixedProject(boards);
+    const csv = exportCutCsv(boards, result.linear.plans, result.sheets.plans);
+
+    expect(result.linear.valid).toBe(false);
+    expect(csv).toContain('"Fitting rail"');
+    expect(csv).not.toContain('"Oversize rail"');
+  });
 });

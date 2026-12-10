@@ -2,6 +2,12 @@
 
 Notable changes will be recorded here. Entries describe user-visible changes; the Git history contains implementation details. The project has no tagged release documented here yet.
 
+## Unreleased
+
+### Changed
+
+- Linear and sheet cut planning now use published `@chefmooon/cutlist-core` 0.1.0 for optimization and independent plan verification. Clean checkouts install the package with `npm ci`.
+
 ## 2026-12-09
 
 ### Changed

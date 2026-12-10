@@ -16,6 +16,33 @@ describe('linear optimizer contracts', () => {
     expect(result.valid).toBe(false);
     expect(validateLinearPlan(oversized, [material], result.plans)).toContain('Part quantity mismatch: a');
   });
+  it('keeps fitting board plans when another requested part is oversize and marks verification invalid', () => {
+    const partial = { ...project, parts: [
+      { ...project.parts[0], id: 'fits', length: { um: umFromInches(24) }, quantity: 1 },
+      { ...project.parts[0], id: 'oversize', length: { um: umFromInches(100) }, quantity: 1 },
+    ] };
+    const result = optimizeLinear(partial, [material]);
+
+    expect(result.plans.flatMap(plan => plan.cuts.map(cut => cut.partId))).toEqual(['fits']);
+    expect(result.warnings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'oversize', partId: 'oversize' }),
+      expect.objectContaining({ code: 'invalid-plan', partId: 'oversize' }),
+    ]));
+    expect(result.valid).toBe(false);
+    expect(validateLinearPlan(partial, [material], result.plans)).toContain('Part quantity mismatch: oversize');
+  });
+  it('reports capacity when a fitting board is left unplaced by a stock limit', () => {
+    const repeated = { ...project, parts: [{ ...project.parts[0], quantity: 2 }] };
+    const limited = { ...material, stocks: [{ ...material.stocks[0], quantityLimit: 1 }] };
+    const result = optimizeLinear(repeated, [limited]);
+
+    expect(result.plans.flatMap(plan => plan.cuts.map(cut => cut.partId))).toEqual(['a']);
+    expect(result.warnings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'capacity' }),
+      expect.objectContaining({ code: 'invalid-plan', partId: 'a' }),
+    ]));
+    expect(result.valid).toBe(false);
+  });
   it('accounts for owned boards before purchased boards', () => {
     const owned = { ...material, stocks: [{ ...material.stocks[0], ownedQuantity: 1 }] };
     expect(optimizeLinear({ ...project, parts: [{ ...project.parts[0], quantity: 1 }] }, [owned]).totalCostCents).toBe(0);

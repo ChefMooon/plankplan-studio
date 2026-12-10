@@ -16,6 +16,7 @@
     "brand:check": "node scripts/generate-brand-pngs.mjs --check"
   },
   "dependencies": {
+    "@chefmooon/cutlist-core": "^0.1.0",
     "@fontsource-variable/inter": "^5.2.8",
     "@phosphor-icons/react": "^2.1.10",
     "@react-three/drei": "^10.7.9",

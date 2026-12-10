@@ -23,7 +23,7 @@ npm run lint
 npm run build
 ```
 
-Before fast-forwarding `dev` to `main`, `@chefmooon/cutlist-core` must be a published registry semver range in `package.json`. Never merge a local link or tarball dependency; until the package is published, install it locally with `--no-save`.
+`@chefmooon/cutlist-core` is installed from the npm registry using the version range in `package.json`. A fresh checkout needs only `npm ci` before running the checks above.
 
 `npm run preview` serves the production bundle locally if you want to inspect it.
 

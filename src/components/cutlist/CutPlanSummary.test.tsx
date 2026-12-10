@@ -175,6 +175,35 @@ it('omits the sheet-layout heading when the plan only has linear boards', () => 
   expect(screen.queryByRole('heading', { name: 'Sheet layouts · cut order' })).not.toBeInTheDocument();
 });
 
+it('labels a partial board result and limits its shopping total to planned stock', () => {
+  const project = createProject();
+  project.materials = [{
+    id: 'pine',
+    name: 'Pine',
+    type: 'linear',
+    stocks: [{ id: 'board', name: '8 ft board', length: { um: 96 * 25_400 }, price: { cents: 1_000 }, ownedQuantity: 0 }],
+  }];
+  project.parts = [
+    { id: 'fits', name: 'Fitting rail', kind: 'linear', materialId: 'pine', stockId: 'board', cutlistId: project.cutlists[0].id, length: { um: 24 * 25_400 }, quantity: 1 },
+    { id: 'oversize', name: 'Oversize rail', kind: 'linear', materialId: 'pine', stockId: 'board', cutlistId: project.cutlists[0].id, length: { um: 100 * 25_400 }, quantity: 1 },
+  ];
+  const result = optimizeMixedProject(project);
+  const { container } = render(
+    <CutPlan project={project} mixedResult={result} expanded={false} onExpandedChange={() => {}} />,
+  );
+
+  expect(result.linear.plans.flatMap(plan => plan.cuts.map(cut => cut.partId))).toEqual(['fits']);
+  expect(result.linear.valid).toBe(false);
+  expect(screen.getByText(/Partial plan only/)).toBeInTheDocument();
+  expect(container).toHaveTextContent('Oversize rail does not fit available stock');
+  expect(container.querySelector('.plan-cost')).toHaveTextContent('Partial purchase subtotal');
+  expect(container.querySelector('.plan-cost')).toHaveTextContent('Estimated total · partial plan');
+  expect(container.querySelector('.plan-cost')).toHaveTextContent('Parts without a stock plan are not included.');
+
+  fireEvent.click(screen.getByRole('tab', { name: 'Shopping' }));
+  expect(container.querySelector('.plan-shopping')).toHaveTextContent('1 boards · 0 owned · 1 to buy');
+});
+
 it('shows only the sheet-layout heading when the plan only has panels', () => {
   const project = createProject();
   project.parts = [
