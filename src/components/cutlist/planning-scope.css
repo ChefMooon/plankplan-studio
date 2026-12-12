@@ -24,6 +24,20 @@
 .planning-scope-warning ul { margin: 7px 0 0; padding-left: 19px; }
 .planning-scope-output { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 12px 0 0; padding: 9px 11px; border: 1px solid var(--pp-border); border-radius: 7px; background: var(--pp-raised); color: var(--pp-text); font-size: 11px; }
 .planning-scope-output span { color: var(--pp-muted); }
-@media print { .planning-scope-output { display: flex!important; break-after: avoid; border-color: #777; background: white; color: black; } .planning-scope-output span { color: #333; } }
+.print-plan-metadata { display: none; }
+@media print {
+  .planning-scope { display: none; }
+  .planning-scope-output {
+    display: flex !important;
+    break-inside: avoid;
+    break-after: avoid;
+    overflow-wrap: anywhere;
+    border-color: #777;
+    background: white;
+    color: black;
+  }
+  .planning-scope-output span { color: #333; }
+  .print-plan-metadata { display: block; }
+}
 @media (prefers-reduced-motion: reduce) { .planning-scope-inner { transition: none; } }
 @media(max-width:650px) { .planning-scope-mode { min-width: 0!important; } .planning-scope-controls > label { max-width: none; } }

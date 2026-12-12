@@ -161,7 +161,7 @@ button,a,input,select { outline-offset:3px; }
 @media(max-width:760px){.workspace-actions{width:100%;flex-wrap:wrap}.workspace-actions>.compact{flex:1}.sheet-diagram{max-height:340px}.part-row label{min-width:42%}}
 @media(min-width:761px) and (max-width:1000px){.workspace-head{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:12px}.workspace-head>div:first-child{min-width:0}.workspace-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:8px}.workspace-actions>.compact{min-width:0;justify-content:center;padding-inline:8px;white-space:nowrap}.workspace-actions>.tabs{grid-column:1/-1;min-width:0;width:100%}}
 @media(min-width:761px) and (max-width:900px){.workspace-grid{grid-template-columns:minmax(0,1fr)}.result-panel{position:static}}
-@media print{body{background:white;color:#172b37}.app-shell{max-width:none;min-height:0;padding:0}.topbar,.editor-column,.workspace-actions,.back-link,.tabs,.local-badge,.workspace-head .notes-field,.plan-actions{display:none!important}.workspace-head{padding:0 0 12px;border-bottom:1px solid #687b86}.workspace-head>div:first-child{width:100%}.project-name{width:100%;font-size:22px}.workspace-grid{display:block;padding:0}.result-panel{position:static;border:0;padding:0}.panel{background:white;break-inside:avoid;border-color:#aebbc1}.plan-card,.shopping-row,.cost-total{break-inside:avoid}.sheet-diagram,.cut-diagram{max-width:100%;print-color-adjust:exact;-webkit-print-color-adjust:exact}.warning{border:1px solid #936326;background:white;color:#49350f}.muted{color:#405560!important}a{color:inherit;text-decoration:none}@page{margin:14mm}}
+@media print{body{background:white;color:#172b37}.app-shell{max-width:none;min-height:0;padding:0}.topbar,.editor-column,.workspace-actions,.back-link,.tabs,.local-badge,.workspace-head .notes-field,.plan-actions{display:none!important}.workspace-head{padding:0 0 12px;border-bottom:1px solid #687b86}.workspace-head>div:first-child{width:100%}.project-name{width:100%;font-size:22px}.workspace-grid{display:block;padding:0}.result-panel{position:static;border:0;padding:0}.panel{background:white;break-inside:avoid;border-color:#aebbc1}.shopping-row,.cost-total{break-inside:avoid}.sheet-diagram,.cut-diagram{max-width:100%;print-color-adjust:exact;-webkit-print-color-adjust:exact}.warning{border:1px solid #936326;background:white;color:#49350f}.muted{color:#405560!important}a{color:inherit;text-decoration:none}@page{margin:14mm}}
 
 /* Blueprint action language: small registration marks add drafting character without changing button geometry. */
 .primary,
@@ -1225,6 +1225,11 @@ button,a,input,select { outline-offset:3px; }
   .cut-plan-part-enter,.cut-plan-part-exit,.cut-plan-diagram-crossfade,.cut-plan-stock-enter,.cut-plan-stock-exit,.cut-plan-stock-enter .cut-diagram > g:first-of-type,.cut-plan-stock-enter .sheet-diagram > g:first-of-type { animation: none !important; }
 }
 @media print {
+  .cutlist-workspace-head, .cutlist-manager-actions, .cutlist-manager-name-form { display: none !important; }
+  .project-navigation-title, .cutlist-page .result-panel, .planning-scope-warning { overflow-wrap: anywhere; }
+  .cut-plan-heading, .result-panel h3, .plan-row, .sheet-cut-toggle { break-after: avoid; }
+  .plan-row, .sheet-diagram, .cut-diagram, .sheet-cut-order li,
+  .linear-cut-details > span, .result-panel .warning { break-inside: avoid; }
   .cut-plan-part-enter,.cut-plan-part-exit,.cut-plan-diagram-crossfade,.cut-plan-stock-enter,.cut-plan-stock-exit,.cut-plan-stock-enter .cut-diagram > g:first-of-type,.cut-plan-stock-enter .sheet-diagram > g:first-of-type { animation: none !important; transform: none !important; }
   .cut-plan-part-exit,.cut-plan-exit-layer { display: none !important; }
 }

@@ -74,6 +74,13 @@ function Cutlist() {
     return projectRepository.subscribe('local',changed=>{if(changed.some(key=>key.projectId===projectId))void load();});
   },[projectId]);
   const project = all.find(p => p.id === projectId);
+  const projectName = project?.name;
+  useEffect(() => {
+    if (!projectName) return;
+    const previousTitle = document.title;
+    document.title = `${projectName} - Cutlist`;
+    return () => { document.title = previousTitle; };
+  }, [projectName]);
   useEffect(() => {
     if (project) setShellProject(project.name, saveStatus || 'Saved locally', () => { setProjectInfoDraft({ name: project.name, notes: project.notes ?? '', unitSystem: project.unitSystem, previewView: project.previewView ?? 'auto' }); setProjectInfoError(''); setProjectInfoOpen(true); });
     else if (loadStatus.startsWith('Project not found') || loadStatus.startsWith('Project could not')) setShellStatus(loadStatus);
@@ -430,7 +437,11 @@ function Cutlist() {
       <div className="workspace-actions cutlist-action-row"><div className="cutlist-export-actions"><button className="secondary compact" onClick={downloadBackup}>Export JSON</button><label className="secondary compact import-backup">Replace from JSON<input id="replace-project-json" type="file" accept="application/json,.json" aria-label="Replace project from JSON" onChange={e => { void importBackup(e.target.files?.[0]); e.currentTarget.value = ''; }}/></label><button className="secondary compact" onClick={downloadCsv}>Export CSV</button><button className="secondary compact" onClick={() => window.print()}>Print / Save PDF</button></div></div>
     </div>
     {importError && <p className="warning" role="alert">{importError}</p>}
-    <div className="planning-scope-output"><strong>Cut plan for {scopedPlanning?.scope.cutlists.map(list => list.name).join(' + ') ?? 'selected cutlists'}</strong><span>{scopedPlanning?.scope.cutlists.length ?? 0} cutlists · shared stock optimized together</span></div>
+    <div className="planning-scope-output">
+      <strong>Cut plan for {scopedPlanning?.scope.cutlists.map(list => list.name).join(' + ') ?? 'selected cutlists'}</strong>
+      <span>{scopedPlanning?.scope.cutlists.length ?? 0} cutlists · shared stock optimized together</span>
+      <span className="print-plan-metadata">Updated {project.updatedAt.slice(0, 10)} · {project.unitSystem === 'imperial' ? 'Inches' : 'Millimetres'}</span>
+    </div>
     <div className={`workspace-grid ${planExpanded ? 'plan-expanded' : ''}`}><section className="editor-column">
       <PartsEditor project={project} update={update} dimensionProps={dimensionProps} dropProps={dropProps} dragHandle={dragHandle} quickActions={quickActions} moveItem={moveItem} announceMove={announceMove} setOrderAnnouncement={setOrderAnnouncement} deletionTriggerId={deletionTriggerId} setPendingDeletion={setPendingDeletion} projectSettingsExpanded={projectSettingsExpanded} toggleProjectSettings={toggleProjectSettings} newPartMaterialId={newPartMaterialId} setNewPartMaterialId={setNewPartMaterialId} stockOptions={stockOptions} addPart={addPart} settingsTab={settingsTab} setSettingsTab={setSettingsTab} setDimensionDrafts={setDimensionDrafts} orderedParts={orderedParts} orderAnnouncement={orderAnnouncement} />
       <MaterialsStockEditor project={project} update={update} dimensionProps={dimensionProps} dropProps={dropProps} dragHandle={dragHandle} quickActions={quickActions} moveItem={moveItem} announceMove={announceMove} setOrderAnnouncement={setOrderAnnouncement} deletionTriggerId={deletionTriggerId} setPendingDeletion={setPendingDeletion} materialFormOpen={materialFormOpen} setMaterialFormOpen={setMaterialFormOpen} closeMaterialForm={closeMaterialForm} orderedMaterials={orderedMaterials} orderedStocks={orderedStocks} collapsedMaterialIds={collapsedMaterialIds} setCollapsedMaterialIds={setCollapsedMaterialIds} collapsedStockIds={collapsedStockIds} setCollapsedStockIds={setCollapsedStockIds} stockFormMaterialId={stockFormMaterialId} setStockFormMaterialId={setStockFormMaterialId} updateMaterial={updateMaterial} updateStock={updateStock} />

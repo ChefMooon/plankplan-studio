@@ -491,16 +491,30 @@ describe('local project workflow', () => {
     const user = userEvent.setup();
     const createObjectURL = vi.fn(() => 'blob:cutlist'); const revokeObjectURL = vi.fn();
     const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    const print = vi.fn();
+    const titlesAtPrint: string[] = [];
+    const print = vi.fn(() => { titlesAtPrint.push(document.title); });
     vi.stubGlobal('URL', { createObjectURL, revokeObjectURL }); vi.stubGlobal('print', print);
     try {
       await renderApp();
+      const previousTitle = document.title;
       await startCutlistProject(user);
       await user.click(await screen.findByRole('button', { name: /add part/i }));
       await user.click(screen.getByRole('button', { name: /export csv/i }));
       expect(createObjectURL).toHaveBeenCalledOnce(); expect(anchorClick).toHaveBeenCalled();
-      await user.click(screen.getByRole('button', { name: /print \/ save pdf/i }));
+      const output = document.querySelector('.planning-scope-output');
+      expect(output).not.toBeNull();
+      expect(output).toHaveTextContent(/Updated \d{4}-\d{2}-\d{2} · (Inches|Millimetres)/);
+      const printButton = screen.getByRole('button', { name: /print \/ save pdf/i });
+      expect(printButton.tagName).toBe('BUTTON');
+      await user.click(printButton);
       expect(print).toHaveBeenCalledOnce();
+      expect(printButton).toHaveFocus();
+      await user.keyboard('{Enter}');
+      expect(print).toHaveBeenCalledTimes(2);
+      expect(printButton).toHaveFocus();
+      expect(titlesAtPrint).toEqual(['Untitled project - Cutlist', 'Untitled project - Cutlist']);
+      await user.click(screen.getByRole('link', { name: /all projects/i }));
+      await waitFor(() => expect(document.title).toBe(previousTitle));
     } finally { vi.unstubAllGlobals(); anchorClick.mockRestore(); }
   });
 
