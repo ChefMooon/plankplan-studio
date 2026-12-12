@@ -1,7 +1,7 @@
 ---
 name: design-workspace-edit-safety
 type: orc-plan
-status: DRAFT
+status: APPROVED
 source_brainstorm: docs/plans/design-workspace-edit-safety/design-workspace-edit-safety-orc-brainstorm.md
 planner: sonnet/medium
 implementer: none
@@ -80,9 +80,9 @@ At 320 px and 375 px wide, open Entity Info with an instance selected: the copy 
 - A command-level lock check would change shared-definition editing behaviour.
 - Remounting on name change could in theory affect focus (covered by the ripple tests).
 
-### Open questions
-1. Should `set-primitive-dimensions` itself reject when any copy is locked? Recommendation: no, UI guard only ("no behaviour change beyond the fixes").
-2. Final copy wording; "Edits the shared definition: 2 copies" is proposed.
+### Open questions (resolved: recommended defaults accepted)
+1. Should `set-primitive-dimensions` itself reject when any copy is locked? Resolved: no, UI guard only ("no behaviour change beyond the fixes").
+2. Final copy wording. Resolved: "Edits the shared definition: 2 copies".
 
 ### Assumptions to confirm
 - Copy count uses `definitionId` matching, including hidden and locked copies.

@@ -1,7 +1,7 @@
 ---
 name: design-review-matching-perf
 type: orc-plan
-status: DRAFT
+status: APPROVED
 source_brainstorm: docs/plans/design-review-matching-perf/design-review-matching-perf-orc-brainstorm.md
 planner: sonnet/medium
 implementer: none

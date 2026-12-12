@@ -1,7 +1,7 @@
 ---
 name: design-review-data-safety
 type: orc-plan
-status: DRAFT
+status: APPROVED
 source_brainstorm: docs/plans/design-review-data-safety/design-review-data-safety-orc-brainstorm.md
 planner: sonnet/medium
 implementer: none
@@ -26,7 +26,7 @@ fix_roots: {}
 
 ## Plan (approved)
 
-> Saved as DRAFT, not yet approved. Coordinator note: the planner listed P5 as parallel_safe but also said it shares `DesignProjectionReview.tsx` with P2/P4; it is treated as sequential (parallel_safe 0), chain P1 → P2 → P3 → P4 → P5 → P6.
+> Approved by the owner. Coordinator note: the planner listed P5 as parallel_safe but also said it shares `DesignProjectionReview.tsx` with P2/P4; it is treated as sequential (parallel_safe 0), chain P1 → P2 → P3 → P4 → P5 → P6.
 
 ### Summary
 All four fixes are scoped to the Design projection review. D1 is a pure change to `createApplyIntent` in `projection.ts`. D5 and D4 change `createProjectionPreview` and the review UI. D3 moves the sheet-fit check into a pure helper that deducts 2 x trim on both axes. Order: D1, D5, D4, D3, with D3 split out as its own phase.
@@ -140,8 +140,8 @@ Aligned and in strategy: serves "The cutlist works without a model", "Projects b
 - `docs/DESIGN.md` documents `--color-*` tokens but the CSS uses `--pp-*`; the UI spec uses `--pp-*`.
 - `projection.ts` is dense one-line code; P1 tests are the safety net.
 - Unverified: test names/filters in `DesignWorkspace.test.tsx`; whether any test uses "Keep manual values"; whether `normalizeProjectDocument` accepts an `undefined` retained field (checked in P3); rendering at 320x480.
-- Open question: default for a manual-only difference is "Use design" (back-compatible); alternative is "Keep manual" so nothing is overwritten unless the user opts in (one change in `createApplyIntent` and the UI default).
-- Open question: whether the D5 no-op guard should also live in the workspace; this plan guards in the review component only.
+- Resolved (approved default): the default for a manual-only difference is "Use design" (back-compatible); the rejected alternative is "Keep manual" so nothing is overwritten unless the user opts in (one change in `createApplyIntent` and the UI default).
+- Resolved (approved default): the D5 no-op guard lives in the review component only.
 
 ### ADR candidates
 None.
