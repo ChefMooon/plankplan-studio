@@ -136,3 +136,7 @@ describe('stepValue', () => {
     });
   });
 });
+
+it('adds fine tax increments off grid without rounding to the base step', () => {
+  expect(stepValue({ value: '7.1255', step: 0.001, steps: 3 })).toBe(7.1285);
+});

@@ -348,6 +348,8 @@ function Cutlist() {
   const dimFromValue = (value: string) => project.unitSystem === 'imperial' ? parseFractionalInches(value) : umFromMillimeters(Number(value));
   const dimensionProps = (key: string, um: number, setter: (um: number) => void, label: string) => ({
     id: `number-stepper-${key}`,
+    // 0.005 in is exactly 127 µm and fits the three-decimal display.
+    fineStep: project.unitSystem === 'imperial' ? 0.005 * 16 : 0.1,
     value: dimensionDrafts[key] ?? dimValue(um),
     onChange: (event: ChangeEvent<HTMLInputElement>) => setDimensionDrafts(drafts => ({ ...drafts, [key]: event.target.value })),
     onStep: (steps: number) => {

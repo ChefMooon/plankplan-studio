@@ -378,6 +378,7 @@ export function MaterialsStockEditor({
                                 type="number"
                                 min={0}
                                 step={0.01}
+                                fineStep={0.01}
                                 emptyStepFrom={0}
                                 value={s.price ? (s.price.cents / 100).toFixed(2) : ''}
                                 // Typed onChange parsing stays in the caller.
@@ -406,6 +407,7 @@ export function MaterialsStockEditor({
                                 type="number"
                                 min={0}
                                 step={1}
+                                fineStep={1}
                                 value={s.ownedQuantity}
                                 // Typed onChange parsing stays in the caller.
                                 onChange={(e) =>
@@ -430,6 +432,7 @@ export function MaterialsStockEditor({
                                 type="number"
                                 min={0}
                                 step={1}
+                                fineStep={1}
                                 emptyStepFrom={1}
                                 value={s.quantityLimit ?? ''}
                                 placeholder="No limit"

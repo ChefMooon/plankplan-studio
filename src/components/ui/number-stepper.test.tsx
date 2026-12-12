@@ -6,12 +6,14 @@ import { NumberStepper } from './number-stepper';
 function SteppedHarness({
   initial = '2',
   step = 1,
+  fineStep,
   min = 0,
   max,
   emptyStepFrom,
 }: {
   initial?: string;
   step?: number;
+  fineStep?: number;
   min?: number;
   max?: number;
   emptyStepFrom?: number;
@@ -22,6 +24,7 @@ function SteppedHarness({
       aria-label="Quantity"
       type="number"
       step={step}
+      fineStep={fineStep}
       min={min}
       max={max}
       emptyStepFrom={emptyStepFrom}
@@ -33,7 +36,7 @@ function SteppedHarness({
 }
 
 describe('NumberStepper', () => {
-  it('steps with buttons and arrow keys and respects min and max without modifier acceleration', () => {
+  it('steps with buttons and arrow keys and respects min and max at the bounds', () => {
     render(<SteppedHarness initial="1" min={1} max={3} />);
     const input = screen.getByRole('spinbutton', { name: 'Quantity' });
     const increase = screen.getByRole('button', { name: 'Increase Quantity' });
@@ -202,4 +205,87 @@ describe('NumberStepper', () => {
     fireEvent.change(input, { target: { value: '1.5' } });
     expect(input).toHaveValue('1.5');
   });
+});
+
+describe('step modifiers', () => {
+  it.each([
+    ['shiftKey', 5],
+    ['altKey', 0.05],
+    ['ctrlKey', 0.05],
+    ['metaKey', 0.05],
+  ] as const)('uses %s for both directions across keys, clicks and drag', (key, amount) => {
+    render(<SteppedHarness initial="23.938" step={0.5} />);
+    const input = screen.getByRole('spinbutton');
+    const modifier = { [key]: true };
+    const raised = Number((23.938 + amount).toFixed(3));
+    fireEvent.keyDown(input, { key: 'ArrowUp', ...modifier });
+    expect(input).toHaveValue(raised);
+    fireEvent.keyDown(input, { key: 'ArrowDown', ...modifier });
+    expect(input).toHaveValue(23.938);
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Quantity' }), modifier);
+    expect(input).toHaveValue(raised);
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease Quantity' }), modifier);
+    expect(input).toHaveValue(23.938);
+
+    const grip = screen.getByRole('button', { name: 'Drag to adjust Quantity' });
+    const pointer = { pointerId: 1, ...modifier };
+    fireEvent.pointerDown(grip, { ...pointer, button: 0, clientY: 100 });
+    fireEvent.pointerMove(grip, { ...pointer, clientY: 92 });
+    expect(input).toHaveValue(raised);
+    fireEvent.pointerMove(grip, { ...pointer, clientY: 100 });
+    expect(input).toHaveValue(23.938);
+  });
+
+  it('restarts the threshold on a mode change and keeps the held value', () => {
+    const onStep = vi.fn();
+    render(<NumberStepper step={0.5} value={2} onChange={() => {}} onStep={onStep} />);
+    const grip = screen.getByRole('button', { name: 'Drag to adjust Value' });
+    fireEvent.pointerDown(grip, { pointerId: 1, button: 0, clientY: 100 });
+    fireEvent.pointerMove(grip, { pointerId: 1, clientY: 81 });
+    fireEvent.pointerMove(grip, { pointerId: 1, clientY: 74, shiftKey: true });
+    fireEvent.pointerMove(grip, { pointerId: 1, clientY: 67, shiftKey: true });
+    fireEvent.pointerMove(grip, { pointerId: 1, clientY: 66, shiftKey: true });
+    fireEvent.pointerMove(grip, { pointerId: 1, clientY: 65, altKey: true });
+    fireEvent.pointerMove(grip, { pointerId: 1, clientY: 73, altKey: true });
+    expect(onStep.mock.calls).toEqual([[3], [8], [7.95]]);
+  });
+
+  it('initializes blank only once, pages by ten and clamps modified steps', () => {
+    render(<SteppedHarness initial="" step={0.01} fineStep={0.01} emptyStepFrom={0} max={0.15} />);
+    const input = screen.getByRole('spinbutton');
+    const press = (key: string) => fireEvent.keyDown(input, { key, shiftKey: true });
+    press('ArrowDown');
+    expect(input).toHaveValue(null);
+    press('ArrowUp');
+    expect(input).toHaveValue(0);
+    fireEvent.keyDown(input, { key: 'ArrowUp', altKey: true });
+    expect(input).toHaveValue(0.01);
+    press('PageUp');
+    expect(input).toHaveValue(0.11);
+    press('ArrowUp');
+    expect(input).toHaveValue(0.15);
+    fireEvent.keyDown(input, { key: 'PageDown' });
+    expect(input).toHaveValue(0.05);
+    press('ArrowDown');
+    expect(input).toHaveValue(0);
+  });
+
+  it.each([[1, 1], [0.125, 0.01]])('respects field precision for step %s', (step, fineStep) => {
+    render(<SteppedHarness step={step} fineStep={fineStep} />);
+    fireEvent.keyDown(screen.getByRole('spinbutton'), { key: 'ArrowUp', ctrlKey: true });
+    expect(screen.getByRole('spinbutton')).toHaveValue(2 + fineStep);
+  });
+
+  it.each([[25400 / 16, 0.005 * 16, 127], [1000, 0.1, 100]])(
+    'keeps fine legacy steps reversible in integer micrometres for base %s', (increment, fineStep, change) => {
+      let um = 608025;
+      render(<NumberStepper value="23.938" fineStep={fineStep} onChange={() => {}}
+        onStep={steps => { um = Math.max(1, Math.round(um + increment * steps)); }} />);
+      const input = screen.getByRole('textbox');
+      fireEvent.keyDown(input, { key: 'ArrowUp', altKey: true });
+      expect(um).toBe(608025 + change);
+      fireEvent.keyDown(input, { key: 'ArrowDown', metaKey: true });
+      expect(um).toBe(608025);
+    },
+  );
 });

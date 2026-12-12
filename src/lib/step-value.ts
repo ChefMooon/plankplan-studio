@@ -8,7 +8,7 @@ export interface StepValueOptions {
   emptyStepFrom?: number;
 }
 
-function parseNumericValue(value: number | string | null | undefined): number | null {
+export function parseNumericValue(value: number | string | null | undefined): number | null {
   if (value === null || value === undefined) {
     return null;
   }

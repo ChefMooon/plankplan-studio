@@ -364,6 +364,7 @@ export function PartsEditor({
                         type="number"
                         min={1}
                         step={1}
+                        fineStep={1}
                         value={part.quantity}
                         onChange={(e) =>
                           update({
