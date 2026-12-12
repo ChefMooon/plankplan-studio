@@ -1,10 +1,10 @@
 ---
 name: design-review-data-safety
 type: brainstorm
-status: DRAFT
+status: PLANNED
 ready_for_planning: yes
 created: 2026-12-12
-plans: []
+plans: [docs/plans/design-review-data-safety/design-review-data-safety-orc-plan.md]
 ---
 
 # Brainstorm Scope: design-review-data-safety
