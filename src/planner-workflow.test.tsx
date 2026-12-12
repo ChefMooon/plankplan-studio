@@ -503,7 +503,17 @@ describe('local project workflow', () => {
       expect(createObjectURL).toHaveBeenCalledOnce(); expect(anchorClick).toHaveBeenCalled();
       const output = document.querySelector('.planning-scope-output');
       expect(output).not.toBeNull();
+      expect(output).toHaveTextContent('1 cutlist');
+      expect(output).not.toHaveTextContent('shared stock optimized together');
       expect(output).toHaveTextContent(/Updated \d{4}-\d{2}-\d{2} · (Inches|Millimetres)/);
+      await user.click(screen.getByRole('button', { name: 'Manage' }));
+      await user.click(screen.getByRole('button', { name: 'New cutlist' }));
+      await user.type(screen.getByRole('textbox', { name: 'List name' }), 'Second');
+      await user.click(screen.getByRole('button', { name: 'Create list' }));
+      await user.click(screen.getByRole('combobox', { name: 'Planning scope' }));
+      await user.click(await screen.findByRole('option', { name: 'Choose cutlists' }));
+      await user.click(screen.getByRole('checkbox', { name: 'Default' }));
+      expect(output).toHaveTextContent('2 cutlists · shared stock optimized together');
       const printButton = screen.getByRole('button', { name: /print \/ save pdf/i });
       expect(printButton.tagName).toBe('BUTTON');
       await user.click(printButton);

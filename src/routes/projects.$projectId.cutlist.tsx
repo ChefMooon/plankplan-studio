@@ -438,8 +438,10 @@ function Cutlist() {
     </div>
     {importError && <p className="warning" role="alert">{importError}</p>}
     <div className="planning-scope-output">
-      <strong>Cut plan for {scopedPlanning?.scope.cutlists.map(list => list.name).join(' + ') ?? 'selected cutlists'}</strong>
-      <span>{scopedPlanning?.scope.cutlists.length ?? 0} cutlists · shared stock optimized together</span>
+      <div className="planning-scope-output-title">
+        <strong>Cut plan for {scopedPlanning?.scope.cutlists.map(list => list.name).join(' + ') ?? 'selected cutlists'}</strong>
+        <span className="planning-scope-output-count">{scopedPlanning?.scope.cutlists.length ?? 0} cutlist{(scopedPlanning?.scope.cutlists.length ?? 0) === 1 ? '' : 's'}{(scopedPlanning?.scope.cutlists.length ?? 0) > 1 ? ' · shared stock optimized together' : ''}</span>
+      </div>
       <span className="print-plan-metadata">Updated {project.updatedAt.slice(0, 10)} · {project.unitSystem === 'imperial' ? 'Inches' : 'Millimetres'}</span>
     </div>
     <div className={`workspace-grid ${planExpanded ? 'plan-expanded' : ''}`}><section className="editor-column">

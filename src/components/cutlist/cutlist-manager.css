@@ -51,6 +51,27 @@
 .cutlist-move-conflict { display: grid; gap: 0.45rem; padding: 0.6rem; border-radius: 0.4rem; background: var(--color-surface-raised); }
 .cutlist-move-conflict label { display: flex; align-items: start; gap: 0.5rem; }
 
+@media print {
+  .cutlist-manager {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .cutlist-manager-main { display: block; }
+  .cutlist-manager-main > label,
+  .cutlist-manager-main > .cutlist-manager-select,
+  .cutlist-manager-main > button,
+  .cutlist-manager-details,
+  .cutlist-manager-main > .projection-review { display: none !important; }
+  .cutlist-manager-main > .design-projection-message {
+    margin: 0 0 8px;
+    color: #333;
+  }
+}
+
 @media (max-width: 560px) {
   .cutlist-manager-main { flex-wrap: wrap; }
   .cutlist-manager-main label { flex: 0 0 auto; }
