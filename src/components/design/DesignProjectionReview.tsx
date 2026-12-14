@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select } from '@/components/ui/select';
-import { inchesFromUm, millimetersFromUm, type Project } from '@/lib/planner/model';
-import { createApplyIntent, createProjectionPreview, type ProjectionPreview, type ProjectionRow, type RowDecision } from '@/lib/planner/design/projection';
+import type { Project } from '@/lib/planner/model';
+import { createApplyIntent, createProjectionPreview, deepEqual, type ProjectionPreview, type ProjectionRow, type RowDecision } from '@/lib/planner/design/projection';
+import { sheetFits } from '@/lib/planner/design/stock-fit';
+import { describeChange, formatLength } from './projection-fields';
 
 type PreviewOrigin = { project: Project; cutlistId: string; editSequence: number; localGeneration: number };
-const formatLength = (project: Project, um: number) => project.unitSystem === 'imperial' ? `${inchesFromUm(um).toFixed(3)} in` : `${millimetersFromUm(um).toFixed(1)} mm`;
 
 function previewStockFit(project: Project, row: ProjectionRow): { message: string; unverified: boolean } {
   const material = project.materials.find(item => item.id === row.fields.materialId);
@@ -19,9 +21,14 @@ function previewStockFit(project: Project, row: ProjectionRow): { message: strin
   }
   const lengthFits = material.stocks.some(stock => {
     if (stock.widthUm === undefined || row.fields.width === undefined) return false;
-    const direct = stock.length.um >= row.fields.length.um + project.trim.um && stock.widthUm >= row.fields.width.um;
-    const turned = !row.fields.grainLocked && stock.length.um >= row.fields.width.um + project.trim.um && stock.widthUm >= row.fields.length.um;
-    return direct || turned;
+    return sheetFits({
+      stockLengthUm: stock.length.um,
+      stockWidthUm: stock.widthUm,
+      trimUm: project.trim.um,
+      lengthUm: row.fields.length.um,
+      widthUm: row.fields.width.um,
+      grainLocked: !!row.fields.grainLocked,
+    });
   });
   const missingWidth = material.stocks.some(stock => stock.widthUm === undefined);
   const thicknessText = `Panel thickness (${formatLength(project, row.designThicknessUm)}) compatibility is unverified by 2D sheet planning.`;
@@ -45,7 +52,13 @@ export function DesignProjectionReview({ project, cutlistId, editSequence, local
   const [decisions, setDecisions] = useState<Record<string, RowDecision>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const reviewId = useId();
   const stale = !!preview && (!origin || origin.project !== project || origin.cutlistId !== cutlistId || origin.editSequence !== editSequence || origin.localGeneration !== localGeneration);
+  const unresolvedConflictCount = preview?.changes.reduce(
+    (sum, change) => sum + change.conflicts.filter(field => !decisions[change.rowKey]?.fieldChoices?.[field]).length,
+    0,
+  ) ?? 0;
+  const unresolved = !!preview?.changes.some(change => !decisions[change.rowKey]?.disposition) || unresolvedConflictCount > 0;
   const startReview = () => {
     if (saveStatus.startsWith('Conflict')) { setMessage('Reload this project before creating a current review.'); return; }
     if (saveStatus.startsWith('Saving')) { setMessage('Wait for the current project save before creating a review.'); return; }
@@ -64,6 +77,9 @@ export function DesignProjectionReview({ project, cutlistId, editSequence, local
     if (stale) { setMessage('This review is out of date. Create a new review before applying it.'); return; }
     try {
       const intent = createApplyIntent(project, preview, decisions, { editSequence, localGeneration });
+      if (deepEqual(intent.parts, project.parts) && deepEqual(intent.design, project.design)) {
+        setPreview(undefined); setOrigin(undefined); setDecisions({}); setMessage('Nothing to save.'); return;
+      }
       setBusy(true); onBusyChange?.(true);
       const result = await onApply({ ...project, parts: intent.parts, design: intent.design, updatedAt: new Date().toISOString() });
       if (result === false) { setMessage('The cutlist update was not saved. Resolve the save issue and try again.'); return; }
@@ -73,6 +89,23 @@ export function DesignProjectionReview({ project, cutlistId, editSequence, local
   };
   const eligibleIds = new Set(preview?.rows.flatMap(row => row.sources.instanceIds) ?? []);
   const assigned = project.design?.instances.filter(instance => (instance.projectionCutlistIds ?? [project.cutlists[0]?.id ?? 'default-cutlist']).includes(cutlistId) && !instance.projectionExcludedCutlistIds?.includes(cutlistId) && !(instance.projectionExcluded && cutlistId === (project.cutlists[0]?.id ?? 'default-cutlist'))) ?? [];
+  const describedChanges = (preview?.changes ?? []).map(change => {
+    const row = preview?.rows.find(candidate => candidate.key === change.rowKey);
+    return { change, row, described: describeChange(project, change, row) };
+  });
+  const titleCounts = new Map<string, number>();
+  for (const item of describedChanges) {
+    titleCounts.set(item.described.title, (titleCounts.get(item.described.title) ?? 0) + 1);
+  }
+  const titleSeen = new Map<string, number>();
+  const reviewItems = describedChanges.map(item => {
+    const baseTitle = item.described.title;
+    const total = titleCounts.get(baseTitle) ?? 1;
+    if (total <= 1) return { ...item, title: baseTitle };
+    const nextIndex = (titleSeen.get(baseTitle) ?? 0) + 1;
+    titleSeen.set(baseTitle, nextIndex);
+    return { ...item, title: `${baseTitle} (${nextIndex})` };
+  });
 
   return <>
     <button type="button" className="secondary compact" onClick={startReview} disabled={busy || saveStatus.startsWith('Conflict') || saveStatus.startsWith('Saving') || !project.design}>{label}</button>
@@ -81,20 +114,59 @@ export function DesignProjectionReview({ project, cutlistId, editSequence, local
       <h4>{label} · {project.cutlists.find(list => list.id === cutlistId)?.name ?? 'Cutlist'}</h4>
       {assigned.some(instance => !eligibleIds.has(instance.id)) && <p className="design-empty-hint">{assigned.filter(instance => !eligibleIds.has(instance.id)).length} assigned component(s) are not included because dimensions need confirmation or the material is missing or incompatible.</p>}
       {stale && <p className="warning" role="alert">This preview is stale because the model or saved project changed. Create a new review.</p>}
-      {preview.changes.map(change => {
-        const row = preview.rows.find(candidate => candidate.key === change.rowKey);
-        const title = row?.fields.name ?? change.partId ?? 'Cutlist row';
+      {reviewItems.map(({ change, row, described, title }, rowIndex) => {
         const decision = decisions[change.rowKey];
         return <article className="projection-review-row" key={change.rowKey}>
           <strong>{change.kind}: {title}</strong>
           <p>{row ? `${row.fields.quantity} part(s) · ${formatLength(project, row.fields.length.um)} long` : 'This linked cutlist row no longer has a matching modeled component.'}</p>
           {row && (() => { const fit = previewStockFit(project, row); return <p className={fit.unverified ? 'warning' : 'design-empty-hint'}>{fit.message}</p>; })()}
-          <label>Decision<Select aria-label={`Decision for ${title}`} value={decision?.disposition ?? ''} onValueChange={value => updateDecision(change.rowKey, { disposition: value as NonNullable<RowDecision['disposition']> })} options={change.kind === 'remove' ? [{value:'',label:'Choose…'},{value:'keep',label:'Keep manual row'},{value:'detach',label:'Detach from model'},{value:'remove',label:'Remove cutlist row'}] : [{value:'',label:'Choose…'},{value:'apply',label:'Apply design values'},{value:'keep',label:'Keep manual values'},{value:'detach',label:'Detach and keep independent'},{value:'remove',label:'Remove cutlist row'}]} /></label>
-          {change.conflicts.map(field => <label key={field}>Conflict · {field}<Select aria-label={`${field} choice for ${title}`} value={decision?.fieldChoices?.[field] ?? ''} onValueChange={value => updateDecision(change.rowKey, { fieldChoices: { [field]: value as 'manual' | 'design' } })} options={[{value:'',label:'Choose…'},{value:'manual',label:'Keep manual'},{value:'design',label:'Use design'}]} /></label>)}
+          <label>Decision<Select aria-label={`Decision for ${title}`} value={decision?.disposition ?? ''} onValueChange={value => updateDecision(change.rowKey, { disposition: value as NonNullable<RowDecision['disposition']> })} options={change.kind === 'remove' ? [{value:'',label:'Choose…'},{value:'keep',label:'Keep manual row'},{value:'detach',label:'Detach from model'},{value:'remove',label:'Remove cutlist row'}] : [{value:'',label:'Choose…'},{value:'apply',label:'Apply design values'},{value:'keep',label:'Keep row unchanged'},{value:'detach',label:'Detach and keep independent'},{value:'remove',label:'Remove cutlist row'}]} /></label>
+          {change.kind !== 'remove' && decision?.disposition === 'keep' && <p className="design-empty-hint">Applies no design values, including renames. To keep one field, apply and choose per field.</p>}
+          {described.fields.length > 0 && <dl className="projection-field-list">
+            {described.fields.map(item => {
+              const fieldChoice = decision?.fieldChoices?.[item.field];
+              const selectedChoice = (item.isConflict ? (fieldChoice ?? '') : (fieldChoice ?? 'design')) as 'manual' | 'design' | '';
+              const hintId = `${reviewId}-${rowIndex}-${item.field}-hint`;
+              return <div className="projection-field-item" key={item.field}>
+                <dt className="projection-field-label">
+                  <span>{item.label}</span>
+                  {item.isConflict && <span className="projection-field-badge">Conflict</span>}
+                </dt>
+                <dd className="projection-field-detail">
+                  <div className="projection-field-line">
+                    <span className="projection-field-tag">Current</span>
+                    <span className="projection-field-value">{item.currentText}</span>
+                  </div>
+                  <div className="projection-field-line">
+                    <span className="projection-field-tag">Proposed</span>
+                    <span className="projection-field-value">{item.proposedText}</span>
+                  </div>
+                  {item.isManual && <div className="projection-field-control">
+                    <SegmentedControl<'manual' | 'design' | ''>
+                      aria-label={`${item.label} choice for ${title}`}
+                      aria-describedby={item.isConflict && !fieldChoice ? hintId : undefined}
+                      value={selectedChoice}
+                      onValueChange={value => {
+                        if (value === 'manual' || value === 'design') {
+                          updateDecision(change.rowKey, { fieldChoices: { [item.field]: value } });
+                        }
+                      }}
+                      options={[
+                        { value: 'manual', label: 'Keep manual' },
+                        { value: 'design', label: 'Use design' },
+                      ]}
+                    />
+                    {item.isConflict && !fieldChoice && <p className="warning projection-field-hint" id={hintId}>Choose one</p>}
+                  </div>}
+                </dd>
+              </div>;
+            })}
+          </dl>}
         </article>;
       })}
       {!preview.changes.length && <p>No changes are needed.</p>}
-      <button type="button" className="primary compact" onClick={() => void apply()} disabled={busy || stale || !preview.changes.length || saveStatus.startsWith('Conflict') || saveStatus.startsWith('Saving')}>{busy ? 'Saving…' : 'Apply reviewed changes'}</button>
+      {unresolvedConflictCount > 0 && <p className="warning" role="status">{unresolvedConflictCount} unresolved {unresolvedConflictCount === 1 ? 'conflict' : 'conflicts'} require a choice before applying.</p>}
+      <button type="button" className="primary compact" onClick={() => void apply()} disabled={busy || stale || !preview.changes.length || unresolved || saveStatus.startsWith('Conflict') || saveStatus.startsWith('Saving')}>{busy ? 'Saving…' : 'Apply reviewed changes'}</button>
       <button type="button" className="secondary compact" onClick={() => { setPreview(undefined); setOrigin(undefined); setDecisions({}); }} disabled={busy}>Close review</button>
     </section>}
   </>;

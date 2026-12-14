@@ -4,7 +4,7 @@ import { applyDesignCommand as executeDesignCommand, type DesignCommand } from '
 import { beginCommandSession, commitCommandSession, commitSessionCommand, createDesignHistory, redoSession, undoSession, updateCommandSession } from './history';
 import { createApplyIntent, createProjectionPreview, projectEligibleRows } from './projection';
 import type { Project } from '../model';
-import { copyProjectDocument, exportProject, importProject } from '../model';
+import { copyProjectDocument, exportProject, importProject, normalizeProjectDocument } from '../model';
 
 const empty:Project={schemaVersion:3,id:'p',name:'Project',unitSystem:'metric',kerf:{um:0},trim:{um:0},minOffcutLinear:{um:0},minOffcutSheet:{shortSideUm:0,longSideUm:0},currency:'CAD',cutlists:[{id:'default-cutlist',name:'Default'}],planningGroups:[],parts:[],materials:[{id:'wood',name:'Wood',type:'linear',stocks:[]}],createdAt:'2026-01-01T00:00:00.000Z',updatedAt:'2026-01-01T00:00:00.000Z',design:{schemaVersion:1,definitions:[],instances:[],looseObjects:[],partLinks:{}}};
 const applyDesignCommand=(project:Project,command:DesignCommand)=>{
@@ -226,6 +226,107 @@ describe('pure projection preview and atomic intent',()=>{
     const merged=createApplyIntent(project,merge,Object.fromEntries(merge.changes.map(c=>[c.rowKey,{disposition:c.requiresDisposition?'apply' as const:undefined,fieldChoices:Object.fromEntries(c.conflicts.map(f=>[f,'design' as const]))}])),{editSequence:3,localGeneration:1});
     expect(merged.parts).toHaveLength(1);
   });
+  it('keeps retained split child part and link when removing sibling, while merge remove still deletes both prior parts',()=>{
+    const buildSplitCase=()=>{
+      let project=empty;
+      const created=applyDesignCommand(project,{type:'create-board',id:'i1',definitionId:'d',name:'Board',materialId:'wood',lengthUm:100,widthUm:20,thicknessUm:10});if(!created.ok)throw Error(created.message);project=created.project;
+      const dup=applyDesignCommand(project,{type:'duplicate-instance',sourceId:'i1',id:'i2'});if(!dup.ok)throw Error(dup.message);project=dup.project;
+      const initial=createProjectionPreview(project,1,1,()=> 'part-a');const applied=applyReviewed(project,initial,1,1);
+      project={...project,parts:applied.parts.map(p=>p.id==='part-a'?{...p,notes:'Original notes'}:p),design:applied.design};
+      const scaled=applyDesignCommand(project,{type:'set-instance-transform',instanceId:'i2',scalePpm:[2_000_000,1_000_000,1_000_000],reason:'instance-scaled'});if(!scaled.ok)throw Error(scaled.message);
+      const preview=createProjectionPreview(scaled.project,2,1,()=> 'part-b');
+      const first=preview.changes.find(c=>c.kind==='split'&&c.partId==='part-a')!;
+      const second=preview.changes.find(c=>c.kind==='split'&&!c.partId)!;
+      expect(first).toBeDefined();expect(second).toBeDefined();expect(preview.changes).toHaveLength(2);
+      return {project:scaled.project,preview,first,second};
+    };
+    const assertNoIncludedWithoutPart=(result:ReturnType<typeof createApplyIntent>)=>{
+      const partIds=new Set(result.parts.map(p=>p.id));
+      const linkedInstances=new Set(Object.entries(result.design.partLinks).filter(([id])=>partIds.has(id)).flatMap(([,link])=>(link.current??link.lastApplied.sources).instanceIds));
+      for(const instance of result.design.instances){
+        if(!instance.projectionExcludedCutlistIds?.includes('default-cutlist'))expect(linkedInstances.has(instance.id)).toBe(true);
+      }
+    };
+
+    // Apply first + Remove second
+    {
+      const {project,preview,first,second}=buildSplitCase();
+      const result=createApplyIntent(project,preview,{[first.rowKey]:{disposition:'apply'},[second.rowKey]:{disposition:'remove'}},{editSequence:2,localGeneration:1});
+      expect(result.parts).toHaveLength(1);
+      expect(result.parts[0]).toMatchObject({id:'part-a',notes:'Original notes',length:{um:100},quantity:1});
+      expect(result.design.partLinks['part-a']).toMatchObject({state:'active',current:{definitionId:'d',instanceIds:['i1']}});
+      expect(result.design.instances.find(i=>i.id==='i1')?.projectionExcludedCutlistIds).toBeUndefined();
+      expect(result.design.instances.find(i=>i.id==='i2')?.projectionExcludedCutlistIds).toEqual(['default-cutlist']);
+      assertNoIncludedWithoutPart(result);
+    }
+
+    // Keep first + Remove second
+    {
+      const {project,preview,first,second}=buildSplitCase();
+      const result=createApplyIntent(project,preview,{[first.rowKey]:{disposition:'keep'},[second.rowKey]:{disposition:'remove'}},{editSequence:2,localGeneration:1});
+      expect(result.parts).toHaveLength(1);
+      expect(result.parts[0]).toMatchObject({id:'part-a',notes:'Original notes'});
+      expect(result.design.partLinks['part-a']).toMatchObject({current:{definitionId:'d',instanceIds:['i1']}});
+      expect(result.design.instances.find(i=>i.id==='i1')?.projectionExcludedCutlistIds).toBeUndefined();
+      expect(result.design.instances.find(i=>i.id==='i2')?.projectionExcludedCutlistIds).toEqual(['default-cutlist']);
+      assertNoIncludedWithoutPart(result);
+    }
+
+    // Remove first + Apply second
+    {
+      const {project,preview,first,second}=buildSplitCase();
+      const result=createApplyIntent(project,preview,{[first.rowKey]:{disposition:'remove'},[second.rowKey]:{disposition:'apply'}},{editSequence:2,localGeneration:1});
+      expect(result.parts).toHaveLength(1);
+      expect(result.parts[0]).toMatchObject({id:'part-b',length:{um:200},quantity:1});
+      expect(result.design.partLinks['part-a']).toBeUndefined();
+      expect(result.design.partLinks['part-b']).toMatchObject({state:'active',current:{definitionId:'d',instanceIds:['i2']}});
+      expect(result.design.instances.find(i=>i.id==='i1')?.projectionExcludedCutlistIds).toEqual(['default-cutlist']);
+      expect(result.design.instances.find(i=>i.id==='i2')?.projectionExcludedCutlistIds).toBeUndefined();
+      assertNoIncludedWithoutPart(result);
+    }
+
+    // Remove first + Keep second
+    {
+      const {project,preview,first,second}=buildSplitCase();
+      const result=createApplyIntent(project,preview,{[first.rowKey]:{disposition:'remove'},[second.rowKey]:{disposition:'keep'}},{editSequence:2,localGeneration:1});
+      expect(result.parts).toHaveLength(0);
+      expect(result.design.partLinks).toEqual({});
+      expect(result.design.instances.find(i=>i.id==='i1')?.projectionExcludedCutlistIds).toEqual(['default-cutlist']);
+      expect(result.design.instances.find(i=>i.id==='i2')?.projectionExcludedCutlistIds).toEqual(['default-cutlist']);
+      assertNoIncludedWithoutPart(result);
+    }
+
+    // Merge Remove still deletes both prior parts
+    {
+      const {project,preview,first,second}=buildSplitCase();
+      const bothApplied=createApplyIntent(project,preview,{[first.rowKey]:{disposition:'apply'},[second.rowKey]:{disposition:'apply'}},{editSequence:2,localGeneration:1});
+      const restored=applyDesignCommand({...project,parts:bothApplied.parts,design:bothApplied.design},{type:'set-instance-transform',instanceId:'i2',scalePpm:[1_000_000,1_000_000,1_000_000],reason:'instance-scaled'});if(!restored.ok)throw Error(restored.message);
+      const merge=createProjectionPreview(restored.project,3,1,()=> 'part-c');
+      const mergeChange=merge.changes.find(c=>c.kind==='merge')!;
+      expect(mergeChange.relatedPartIds?.slice().sort()).toEqual(['part-a','part-b']);
+      const removed=createApplyIntent(restored.project,merge,{[mergeChange.rowKey]:{disposition:'remove'}},{editSequence:3,localGeneration:1});
+      expect(removed.parts).toHaveLength(0);
+      expect(removed.design.partLinks).toEqual({});
+      expect(removed.design.instances.find(i=>i.id==='i1')?.projectionExcludedCutlistIds).toEqual(['default-cutlist']);
+      expect(removed.design.instances.find(i=>i.id==='i2')?.projectionExcludedCutlistIds).toEqual(['default-cutlist']);
+      assertNoIncludedWithoutPart(removed);
+    }
+
+    // Mixed data: project saved before the fix behaves identically after import
+    {
+      const {project}=buildSplitCase();
+      const reopened=importProject(exportProject(project));
+      const preview=createProjectionPreview(reopened,2,1,()=> 'part-b');
+      const first=preview.changes.find(c=>c.kind==='split'&&c.partId==='part-a')!;
+      const second=preview.changes.find(c=>c.kind==='split'&&!c.partId)!;
+      const result=createApplyIntent(reopened,preview,{[first.rowKey]:{disposition:'apply'},[second.rowKey]:{disposition:'remove'}},{editSequence:2,localGeneration:1});
+      expect(result.parts).toHaveLength(1);
+      expect(result.parts[0]).toMatchObject({id:'part-a',notes:'Original notes'});
+      expect(result.design.partLinks['part-a']).toMatchObject({state:'active',current:{definitionId:'d',instanceIds:['i1']}});
+      expect(result.design.instances.find(i=>i.id==='i2')?.projectionExcludedCutlistIds).toEqual(['default-cutlist']);
+      assertNoIncludedWithoutPart(result);
+    }
+  });
   it('requires field decisions on a three-way conflict and keeps the manual field on choice',()=>{
     const created=applyDesignCommand(empty,{type:'create-board',id:'i',definitionId:'d',name:'Board',materialId:'wood',lengthUm:100,widthUm:20,thicknessUm:10});if(!created.ok)throw Error(created.message);
     const initial=createProjectionPreview(created.project,1,1,()=> 'part');const first=applyReviewed(created.project,initial,1,1);
@@ -283,5 +384,140 @@ describe('pure projection preview and atomic intent',()=>{
     const rows=projectEligibleRows(duplicate.project);expect(rows).toHaveLength(1);expect(rows[0].fields).toMatchObject({length:{um:40},width:{um:100},grainLocked:true,quantity:2});
     const unique=applyDesignCommand(duplicate.project,{type:'set-instance-transform',instanceId:'i2',scalePpm:[2_000_000,1_000_000,1_000_000]});if(!unique.ok)throw Error(unique.message);
     expect(projectEligibleRows(unique.project)).toHaveLength(2);
+  });
+  it('skips unchanged active links after save across 50 parts while preserving mixed changes',()=>{
+    let project=empty;
+    for(let i=0;i<50;i++){
+      const created=applyDesignCommand(project,{type:'create-board',id:`i-${i}`,definitionId:`d-${i}`,name:`Board ${i}`,materialId:'wood',lengthUm:100+i,widthUm:20,thicknessUm:10});
+      if(!created.ok)throw Error(created.message);
+      project=created.project;
+    }
+    let nextId=0;
+    const initial=createProjectionPreview(project,1,1,()=>`part-${nextId++}`);
+    expect(initial.changes).toHaveLength(50);
+    const applied=applyReviewed(project,initial,1,1);
+    const saved={...project,parts:applied.parts,design:applied.design};
+    const repeated=createProjectionPreview(saved,2,1,()=>`unused-${nextId++}`);
+    expect(repeated.rows).toHaveLength(50);
+    expect(repeated.changes).toEqual([]);
+    expect(repeated.reservedIds).toEqual({});
+
+    const edited=applyDesignCommand(saved,{type:'rename',target:'definition',id:'d-0',name:'Board 0 updated'});
+    if(!edited.ok)throw Error(edited.message);
+    const mixed=createProjectionPreview(edited.project,3,1,()=>`unused-${nextId++}`);
+    expect(mixed.rows).toHaveLength(50);
+    expect(mixed.changes).toHaveLength(1);
+    expect(mixed.changes[0]).toMatchObject({kind:'update',partId:'part-0',changedFields:['name']});
+  });
+  it('does not skip links with pending state, undefined cutlistId, differing lastApplied, or structural changes',()=>{
+    const created=applyDesignCommand(empty,{type:'create-board',id:'i',definitionId:'d',name:'Board',materialId:'wood',lengthUm:100,widthUm:20,thicknessUm:10});
+    if(!created.ok)throw Error(created.message);
+    const initial=createProjectionPreview(created.project,1,1,()=>'part-1');
+    const applied=applyReviewed(created.project,initial,1,1);
+    const linked:Project={...created.project,parts:applied.parts,design:applied.design};
+
+    // Undefined cutlistId (legacy link repair)
+    const withoutCutlistId={...linked.design!.partLinks['part-1']};
+    delete withoutCutlistId.cutlistId;
+    const legacyProject:Project={...linked,design:{...linked.design!,partLinks:{'part-1':withoutCutlistId}}};
+    expect(createProjectionPreview(legacyProject,2,1,()=>'unused').changes).toHaveLength(1);
+
+    // Pending state (pending-reconcile and pending-removal)
+    const pendingReconcile=applyDesignCommand(linked,{type:'set-geometry',definitionId:'d',geometry:linked.design!.definitions[0].geometry});
+    if(!pendingReconcile.ok)throw Error(pendingReconcile.message);
+    expect(createProjectionPreview(pendingReconcile.project,2,1,()=>'unused').changes).toHaveLength(1);
+    const pendingRemoval:Project={...linked,design:{...linked.design!,instances:[],partLinks:{'part-1':{state:'pending-removal',cutlistId:'default-cutlist',reasons:['source-deleted'],lastApplied:linked.design!.partLinks['part-1'].lastApplied}}}};
+    expect(createProjectionPreview(pendingRemoval,2,1,()=>'unused').changes[0]).toMatchObject({kind:'remove',partId:'part-1',requiresDisposition:true});
+
+    // Differing lastApplied.fields even when part matches row.fields
+    const staleLastApplied:Project={...linked,design:{...linked.design!,partLinks:{'part-1':{...linked.design!.partLinks['part-1'],lastApplied:{...linked.design!.partLinks['part-1'].lastApplied,fields:{...linked.design!.partLinks['part-1'].lastApplied.fields,name:'Old name'}}}}}};
+    expect(createProjectionPreview(staleLastApplied,2,1,()=>'unused').changes).toHaveLength(1);
+
+    // Differing lastApplied.sources even when current and row.sources match
+    const dup=applyDesignCommand(linked,{type:'duplicate-instance',sourceId:'i',id:'i2'});
+    if(!dup.ok)throw Error(dup.message);
+    const staleSources:Project={...dup.project,parts:dup.project.parts.map(p=>({...p,quantity:2})),design:{...dup.project.design!,partLinks:{'part-1':{state:'active',cutlistId:'default-cutlist',current:{definitionId:'d',instanceIds:['i','i2']},lastApplied:{sources:{definitionId:'d',instanceIds:['i']},fields:{...linked.design!.partLinks['part-1'].lastApplied.fields,quantity:2}}}}}};
+    expect(createProjectionPreview(staleSources,2,1,()=>'unused').changes).toHaveLength(1);
+  });
+  it('exposes manualFields for manual-only edits, keeps add/remove empty, preserves manual values on choice, and defaults to design',()=>{
+    const withSheet={...empty,materials:[...empty.materials,{id:'sheet',name:'Sheet',type:'sheet' as const,stocks:[]}]};
+    const created=applyDesignCommand(withSheet,{type:'create-panel',id:'i',definitionId:'d',name:'Panel',materialId:'sheet',lengthUm:1000,widthUm:800,thicknessUm:18,grainAxis:'length'});if(!created.ok)throw Error(created.message);
+    const initial=createProjectionPreview(created.project,1,1,()=>'part');
+    expect(initial.changes[0].manualFields).toEqual([]);
+    const applied=applyReviewed(created.project,initial,1,1);
+
+    // Manual 750 / snapshot 800 / model 800 with design rename
+    const manualPart={...applied.parts[0],width:{um:750}};
+    const renamed=applyDesignCommand({...created.project,parts:[manualPart],design:applied.design},{type:'rename',target:'definition',id:'d',name:'Renamed panel'});if(!renamed.ok)throw Error(renamed.message);
+    const preview=createProjectionPreview(renamed.project,2,1,()=>'unused');
+    expect(preview.changes).toHaveLength(1);
+    const change=preview.changes[0];
+    expect(change.manualFields).toEqual(['width']);
+    expect(change.conflicts).toEqual([]);
+    expect(change.changedFields).toEqual(['name','width']);
+
+    // Mixed old data: re-imported project without manualFields stored produces identical preview
+    const reopened=importProject(exportProject(renamed.project));
+    const reopenedPreview=createProjectionPreview(reopened,2,1,()=>'unused');
+    expect(reopenedPreview.changes[0].manualFields).toEqual(['width']);
+    expect(reopenedPreview.changes[0].conflicts).toEqual([]);
+
+    // Choice 'manual' retains manual width while applying rename and recording design value in lastApplied
+    const keptManual=createApplyIntent(renamed.project,preview,{[change.rowKey]:{disposition:'apply',fieldChoices:{width:'manual'}}},{editSequence:2,localGeneration:1});
+    expect(keptManual.parts[0]).toMatchObject({name:'Renamed panel',width:{um:750}});
+    expect(keptManual.design.partLinks.part.lastApplied.fields).toMatchObject({name:'Renamed panel',width:{um:800}});
+
+    // Absent field choice defaults to design value and does not throw
+    const defaulted=applyReviewed(renamed.project,preview,2,1);
+    expect(defaulted.parts[0]).toMatchObject({name:'Renamed panel',width:{um:800}});
+    expect(defaulted.design.partLinks.part.lastApplied.fields).toMatchObject({name:'Renamed panel',width:{um:800}});
+
+    // Remove rows have empty manualFields
+    const deleted=applyDesignCommand(renamed.project,{type:'delete-instance',instanceId:'i'});if(!deleted.ok)throw Error(deleted.message);
+    const removalPreview=createProjectionPreview(deleted.project,3,1,()=>'unused');
+    expect(removalPreview.changes[0]).toMatchObject({kind:'remove',manualFields:[],conflicts:[]});
+  });
+  it('treats manualFields as a superset of conflicts for both-changed and part === row !== lastApplied',()=>{
+    const withSheet={...empty,materials:[...empty.materials,{id:'sheet',name:'Sheet',type:'sheet' as const,stocks:[]}]};
+    const created=applyDesignCommand(withSheet,{type:'create-panel',id:'i',definitionId:'d',name:'Panel',materialId:'sheet',lengthUm:1000,widthUm:800,thicknessUm:18,grainAxis:'length'});if(!created.ok)throw Error(created.message);
+    const initial=createProjectionPreview(created.project,1,1,()=>'part');
+    const applied=applyReviewed(created.project,initial,1,1);
+
+    // Both-changed: manual 750, snapshot 800, model 900
+    const manualEdited={...created.project,parts:[{...applied.parts[0],width:{um:750}}],design:applied.design};
+    const resized=applyDesignCommand(manualEdited,{type:'set-primitive-dimensions',definitionId:'d',lengthUm:1000,widthUm:900,thicknessUm:18});if(!resized.ok)throw Error(resized.message);
+    const conflictPreview=createProjectionPreview(resized.project,2,1,()=>'unused');
+    expect(conflictPreview.changes[0].conflicts).toContain('width');
+    expect(conflictPreview.changes[0].manualFields).toContain('width');
+    expect(()=>createApplyIntent(resized.project,conflictPreview,{[conflictPreview.changes[0].rowKey]:{disposition:'apply'}},{editSequence:2,localGeneration:1})).toThrow('unresolved-projection-conflict');
+
+    // part === row !== lastApplied: manual 900, snapshot 800, model 900
+    const matchedBoth={...resized.project,parts:[{...applied.parts[0],width:{um:900}}]};
+    const matchedPreview=createProjectionPreview(matchedBoth,3,1,()=>'unused');
+    expect(matchedPreview.changes[0].conflicts).toContain('width');
+    expect(matchedPreview.changes[0].manualFields).toContain('width');
+  });
+  it('accepts grainLocked undefined on part when keeping manual through normalizeProjectDocument',()=>{
+    const withSheet={...empty,materials:[...empty.materials,{id:'sheet',name:'Sheet',type:'sheet' as const,stocks:[]}]};
+    const created=applyDesignCommand(withSheet,{type:'create-panel',id:'i',definitionId:'d',name:'Panel',materialId:'sheet',lengthUm:1000,widthUm:800,thicknessUm:18,grainAxis:'length'});if(!created.ok)throw Error(created.message);
+    const initial=createProjectionPreview(created.project,1,1,()=>'part');
+    const applied=applyReviewed(created.project,initial,1,1);
+    const clearedGrain={...applied.parts[0],grainLocked:undefined};
+    const manualCleared={...created.project,parts:[clearedGrain],design:applied.design};
+    const preview=createProjectionPreview(manualCleared,2,1,()=>'unused');
+    expect(preview.changes[0].manualFields).toContain('grainLocked');
+    const intent=createApplyIntent(manualCleared,preview,{[preview.changes[0].rowKey]:{disposition:'apply',fieldChoices:{grainLocked:'manual'}}},{editSequence:2,localGeneration:1});
+    expect(intent.parts[0].grainLocked).toBeUndefined();
+    expect(intent.design.partLinks.part.lastApplied.fields.grainLocked).toBe(true);
+    const normalized=normalizeProjectDocument({...manualCleared,parts:intent.parts,design:intent.design});
+    expect(normalized.parts[0].grainLocked).toBeUndefined();
+
+    // Omitted grainLocked on existing part with 'manual' must not synthesize an undefined property
+    const omittedPart={...applied.parts[0]};
+    delete omittedPart.grainLocked;
+    const manualOmitted={...created.project,parts:[omittedPart],design:applied.design};
+    const omittedPreview=createProjectionPreview(manualOmitted,3,1,()=>'unused');
+    const omittedIntent=createApplyIntent(manualOmitted,omittedPreview,{[omittedPreview.changes[0].rowKey]:{disposition:'apply',fieldChoices:{grainLocked:'manual'}}},{editSequence:3,localGeneration:1});
+    expect(Object.prototype.hasOwnProperty.call(omittedIntent.parts[0],'grainLocked')).toBe(false);
   });
 });

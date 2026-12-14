@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Project } from '@/lib/planner/model';
 import { DesignWorkspace } from './DesignWorkspace';
 import { rectangleGeometry } from '@/lib/planner/design/geometry';
+import { createApplyIntent, createProjectionPreview } from '@/lib/planner/design/projection';
 import { readDesignViewPreferences } from '@/lib/planner/design/view-preferences';
 import userEvent from '@testing-library/user-event';
 
@@ -607,5 +608,35 @@ describe('DesignWorkspace', () => {
     expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Entity Info' }));
     expect(screen.getByRole('spinbutton', { name: /Length/ })).toBeInTheDocument();
+  });
+
+  it('preserves design undo history when a reviewed apply produces no changes', async () => {
+    const withMaterial: Project = {
+      ...project,
+      materials: [{ id: 'sheet-material', name: 'Birch plywood', type: 'sheet', stocks: [{ id: 'sheet-stock', name: '4 × 8', length: { um: 2_438_400 }, widthUm: 1_219_200, price: { cents: 5000 }, ownedQuantity: 0 }] }],
+      design: { ...project.design!, definitions: project.design!.definitions.map(definition => ({ ...definition, materialId: 'sheet-material' })) },
+    };
+    const initial = createProjectionPreview(withMaterial, 0, 1, () => 'part-1');
+    const applied = createApplyIntent(withMaterial, initial, { [initial.changes[0].rowKey]: { disposition: 'apply' } }, { editSequence: 0, localGeneration: 1 });
+    const fixture: Project = { ...withMaterial, parts: applied.parts.map(p => ({ ...p, name: 'Custom side' })), design: applied.design };
+    const onCommit = vi.fn().mockResolvedValue(true);
+    render(<DesignWorkspace project={fixture} onCommit={onCommit} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Components' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add board' }));
+    expect(onCommit).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Model Info' }));
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Update cutlist from design' }));
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Decision for Side panel' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Keep row unchanged' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply reviewed changes' }));
+
+    expect(await screen.findByText('Nothing to save.')).toBeInTheDocument();
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onCommit).toHaveBeenCalledTimes(2);
+    expect((onCommit.mock.calls[1][0] as Project).design?.instances).toHaveLength(1);
   });
 });

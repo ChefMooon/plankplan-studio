@@ -8,6 +8,13 @@ Notable changes will be recorded here. Entries describe user-visible changes; th
 
 - Linear and sheet cut planning now use published `@chefmooon/cutlist-core` 0.1.0 for optimization and independent plan verification. Clean checkouts install the package with `npm ci`.
 
+### Fixed
+
+- Removing one child row of a split component in the Design projection review no longer deletes the sibling's retained cutlist part or excludes its instances.
+- Repeat Design projection reviews skip unchanged active links, and redundant no-op applies no longer overwrite project history (showing `"Nothing to save."` instead).
+- Design projection review now shows current and proposed values for every changed field, lets users keep or apply individual manual differences per field (defaulting manual-only differences to `"Use design"`), and relabels `"Keep manual values"` to `"Keep row unchanged"` with helper text.
+- Sheet stock-fit previews in the Design projection review now deduct `2 × trim` from both stock length and width (matching the optimizer's four-sided trim rule).
+
 ## 2026-12-09
 
 ### Changed

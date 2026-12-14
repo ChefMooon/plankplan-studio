@@ -27,7 +27,7 @@ State is plain React state and context. Each project route loads one project fro
 | `src/components/design/scene/` | The React Three Fiber scene, gizmos, annotation overlays, `use*` gesture hooks, snapshot cache | Hold domain rules |
 | `src/lib/` | Shared pure utilities (`step-value.ts` for `NumberStepper` stepping/clamping/blank rules, `is-editable-target.ts`, `utils.ts`) | Import React or `@/components` |
 | `src/lib/planner/` | Domain model, validation, serialization, optimizers, exports, storage | Import React or `@/components` |
-| `src/lib/planner/design/` | Design schema, geometry, commands, undo history, projection into cutlist parts | Import React or three.js |
+| `src/lib/planner/design/` | Design schema, geometry, commands, undo history, projection into cutlist parts, sheet stock-fit check (`stock-fit.ts`) | Import React or three.js |
 | `src/test/setup.ts` | Shared test setup (jest-dom, fake-indexeddb, browser stubs) | |
 
 `@/` aliases `src/`. There is no `src/hooks/`; hooks live next to their components.
@@ -45,7 +45,7 @@ State is plain React state and context. Each project route loads one project fro
 
 **Render and print.** Cut diagrams are inline SVG (`LinearCutDiagram`, `SheetCutDiagram`, assembled by `CutPlan`). Printing uses `window.print()` with `@media print` rules in `src/index.css`; there is no generated PDF.
 
-**Design (3D) view.** A WebGL scene (three.js via `@react-three/fiber` and `drei`) with orbit controls and demand-driven rendering. Edits go through `applyDesignCommand` (`lib/planner/design/commands.ts`), a pure function over the whole project that returns a new project or an error. `history.ts` keeps undo and redo as before/after snapshots, limited to 100 entries. In-progress gestures live in a command session outside history until committed. `projection.ts` and `DesignProjectionReview` turn design geometry into cutlist parts, with staleness checks.
+**Design (3D) view.** A WebGL scene (three.js via `@react-three/fiber` and `drei`) with orbit controls and demand-driven rendering. Edits go through `applyDesignCommand` (`lib/planner/design/commands.ts`), a pure function over the whole project that returns a new project or an error. `history.ts` keeps undo and redo as before/after snapshots, limited to 100 entries. In-progress gestures live in a command session outside history until committed. `projection.ts` and `DesignProjectionReview` turn design geometry into cutlist parts, with staleness checks, hiding unchanged active links, guarding against empty applies, and showing current and proposed values with per-field retention for manual differences.
 
 **Import and export.** JSON export and import are `exportProject` and `importProject` (`model.ts`); the app owns project serialization, validation and normalization. A dashboard import gets a fresh id (`importProjectAsNew`). Planner inputs and outputs cross the core boundary through explicit type translations in `core-adapter.ts`. CSV export is `exportCutCsv` (`exports.ts`): it asks `cutRows` from `@chefmooon/cutlist-core` to format each planned board or sheet row, then enriches those `CutRow` values with app-owned cutlist names and generic-stock labels before escaping them into CSV. The app owns the CSV header and file assembly.
 

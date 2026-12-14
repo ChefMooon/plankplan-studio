@@ -102,7 +102,12 @@ export function normalizeProjectDocument(input: unknown): Project {
     value.planningGroups = [];
     if (Array.isArray(value.parts)) value.parts = value.parts.map(p => p && typeof p === 'object' && !Array.isArray(p) ? { ...p as object, cutlistId: id } : p);
   }
-  if (Array.isArray(value.parts)) value.parts = value.parts.map(p => p && typeof p === 'object' && !Array.isArray(p) ? { ...p as object, ...(Object.prototype.hasOwnProperty.call(p, 'crossSection') ? {} : {}) } : p);
+  if (Array.isArray(value.parts)) value.parts = value.parts.map(p => {
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return p;
+    const next = { ...(p as Record<string, unknown>) };
+    if (next.grainLocked === undefined) delete next.grainLocked;
+    return next;
+  });
   const issues = validateProjectDocument(value);
   if (issues.length) throw new Error(`${issues[0].code} at ${issues[0].path}`);
   if (utf8ByteLength(serializeProjectDocument(value)) > MAX_PROJECT_BYTES) throw new Error('Project document exceeds byte limit');

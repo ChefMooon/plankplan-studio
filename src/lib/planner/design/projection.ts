@@ -4,11 +4,24 @@ import { scaleDimensionUm } from './geometry';
 
 export type ProjectionRow = { key: string; cutlistId: string; sources: Sources; fields: Omit<Part,'id'|'group'|'notes'|'cutlistId'> & { cutlistId: string; crossSection?: Part['crossSection'] }; designThicknessUm: number };
 export type FieldName = 'name'|'materialId'|'length'|'width'|'crossSection'|'grainLocked'|'quantity';
-export type RowChange = { kind:'add'|'update'|'remove'|'split'|'merge'; rowKey:string; partId?:string; relatedPartIds?:string[]; sources?:Sources; fields?:ProjectionRow['fields']; conflicts: FieldName[]; changedFields: FieldName[]; requiresDisposition:boolean };
+export type RowChange = { kind:'add'|'update'|'remove'|'split'|'merge'; rowKey:string; partId?:string; relatedPartIds?:string[]; sources?:Sources; fields?:ProjectionRow['fields']; conflicts: FieldName[]; manualFields: FieldName[]; changedFields: FieldName[]; requiresDisposition:boolean };
 export type ProjectionPreview = { cutlistId:string; editSequence:number; localGeneration:number; rows:ProjectionRow[]; changes:RowChange[]; reservedIds:Record<string,string> };
 export type RowDecision = { fieldChoices?: Partial<Record<FieldName,'manual'|'design'>>; disposition?: 'apply'|'keep'|'detach'|'remove'; partId?:string };
 const fields: FieldName[]=['name','materialId','length','width','crossSection','grainLocked','quantity'];
-const eq=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+export function deepEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => deepEqual(v, b[i]));
+  }
+  const aRecord = a as Record<string, unknown>;
+  const bRecord = b as Record<string, unknown>;
+  const aKeys = Object.keys(aRecord).filter(k => aRecord[k] !== undefined);
+  const bKeys = Object.keys(bRecord).filter(k => bRecord[k] !== undefined);
+  if (aKeys.length !== bKeys.length) return false;
+  return aKeys.every(k => Object.prototype.hasOwnProperty.call(bRecord, k) && bRecord[k] !== undefined && deepEqual(aRecord[k], bRecord[k]));
+}
+const eq=deepEqual;
 const srcKey=(s:Sources)=>`${s.definitionId}:${[...s.instanceIds].sort().join(',')}`;
 const cmp=(a:string,b:string)=>a<b?-1:a>b?1:0;
 
@@ -58,11 +71,11 @@ export function createProjectionPreview(project:Project,editSequence:number,loca
     deletedIds.forEach(id=>reused.add(id));
     const kind:RowChange['kind']=merging?'merge':splitFrom.length?'split':exact||related.length?'update':'add';
     if(!partId&&!related.length)partId=undefined;
-    if(partId){const linked=tracked.find(([id])=>id===partId)?.[1],part=parts.get(partId);const changedFields=fields.filter(f=>!eq(valueFor(part,f),valueFor(row.fields as Part,f)));const conflicts=linked?fields.filter(f=>!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(part,f))&&!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(row.fields as Part,f))):[];changes.push({kind,rowKey:row.key,partId,...(related.length?{relatedPartIds:related}:{}),sources:row.sources,fields:row.fields,changedFields,conflicts,requiresDisposition:true});
-    }else{const fresh=reserveId(row);reservedIds[row.key]=fresh;changes.push({kind,rowKey:row.key,...(related.length||deletedIds.length?{relatedPartIds:[...new Set([...related,...deletedIds])]}:{}),sources:row.sources,fields:row.fields,conflicts:[],changedFields:fields,requiresDisposition:true});}
+    if(partId){const linked=tracked.find(([id])=>id===partId)?.[1],part=parts.get(partId);const changedFields=fields.filter(f=>!eq(valueFor(part,f),valueFor(row.fields as Part,f)));const rowSrc=srcKey(row.sources);const unchangedExact=Boolean(exact)&&linked?.state==='active'&&linked.cutlistId!==undefined&&srcKey(linked.current)===rowSrc&&srcKey(linked.lastApplied.sources)===rowSrc&&fields.every(f=>eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(row.fields as Part,f)))&&Boolean(part)&&changedFields.length===0&&!related.some(id=>id!==partId)&&deletedIds.length===0&&kind==='update';if(unchangedExact)return;const conflicts=linked?fields.filter(f=>!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(part,f))&&!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(row.fields as Part,f))):[];const manualFields=linked?fields.filter(f=>!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(part,f))&&(!eq(valueFor(part,f),valueFor(row.fields as Part,f))||!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(row.fields as Part,f)))):[];changes.push({kind,rowKey:row.key,partId,...(related.length?{relatedPartIds:related}:{}),sources:row.sources,fields:row.fields,changedFields,conflicts,manualFields,requiresDisposition:true});
+    }else{const fresh=reserveId(row);reservedIds[row.key]=fresh;changes.push({kind,rowKey:row.key,...(related.length||deletedIds.length?{relatedPartIds:[...new Set([...related,...deletedIds])]}:{}),sources:row.sources,fields:row.fields,conflicts:[],manualFields:[],changedFields:fields,requiresDisposition:true});}
   });
   const mergedAway=new Set(changes.filter(change=>change.kind==='merge').flatMap(change=>(change.relatedPartIds??[]).filter(id=>id!==change.partId)));
-  for(const [id,,sources] of tracked)if(!reused.has(id)&&!mergedAway.has(id))changes.push({kind:'remove',rowKey:`removed:${id}`,partId:id,sources,conflicts:[],changedFields:[],requiresDisposition:true});
+  for(const [id,,sources] of tracked)if(!reused.has(id)&&!mergedAway.has(id))changes.push({kind:'remove',rowKey:`removed:${id}`,partId:id,sources,conflicts:[],manualFields:[],changedFields:[],requiresDisposition:true});
   return {cutlistId,editSequence,localGeneration,rows,changes,reservedIds};
 }
 
@@ -89,7 +102,7 @@ export function createApplyIntent(project:Project,preview:ProjectionPreview,deci
       if(change.partId)delete links[change.partId];else for(const id of change.sources?.instanceIds??[])excluded.add(id);
       if(change.kind==='merge')for(const priorId of change.relatedPartIds??[])delete links[priorId];continue;
     }
-    if(decision.disposition==='remove'){for(const id of [...(change.sources?.instanceIds??[]),...(change.partId?links[change.partId]?.lastApplied.sources.instanceIds??[]:[])])excluded.add(id);if(change.partId){nextParts=nextParts.filter(p=>p.id!==change.partId);delete links[change.partId];}for(const priorId of change.relatedPartIds??[])if(links[priorId]){nextParts=nextParts.filter(p=>p.id!==priorId);delete links[priorId];}continue;}
+    if(decision.disposition==='remove'){for(const id of [...(change.sources?.instanceIds??[]),...(change.kind!=='split'&&change.partId?links[change.partId]?.lastApplied.sources.instanceIds??[]:[])])excluded.add(id);if(change.partId){nextParts=nextParts.filter(p=>p.id!==change.partId);delete links[change.partId];}if(change.kind==='merge')for(const priorId of change.relatedPartIds??[])if(links[priorId]){nextParts=nextParts.filter(p=>p.id!==priorId);delete links[priorId];}continue;}
     if(!row)continue; const id=change.partId??preview.reservedIds[row.key]; if(!id)throw new Error('missing-reserved-part-id');
     if(change.kind==='merge'&&decision.disposition!=='apply')throw new Error('merge-disposition-required');
     const existing=nextParts.find(p=>p.id===id); let next={...(existing??{}),...structuredClone(row.fields),id} as Part;
@@ -100,7 +113,7 @@ export function createApplyIntent(project:Project,preview:ProjectionPreview,deci
     if(change.kind==='merge')for(const priorId of change.relatedPartIds??[])if(priorId!==id){nextParts=nextParts.filter(p=>p.id!==priorId);delete links[priorId];}
     for(const priorId of change.relatedPartIds??[])if(links[priorId]?.state==='pending-part-deletion')delete links[priorId];
   }
-  for(const change of preview.changes)if(['detach','remove'].includes(decisions[change.rowKey]?.disposition??''))for(const id of [...(change.sources?.instanceIds??[]),...(change.partId?base.design.partLinks[change.partId]?.lastApplied.sources.instanceIds??[]:[])])excluded.add(id);
+  for(const change of preview.changes)if(['detach','remove'].includes(decisions[change.rowKey]?.disposition??''))for(const id of [...(change.sources?.instanceIds??[]),...(change.kind!=='split'&&change.partId?base.design.partLinks[change.partId]?.lastApplied.sources.instanceIds??[]:[])])excluded.add(id);
   const excludedListIds=new Set(base.design.instances.filter(instance=>excluded.has(instance.id)&&!included.has(instance.id)).map(i=>i.id));
   const instances=base.design.instances.map(instance=>{
     const excludedIds=new Set(instance.projectionExcludedCutlistIds??[]);
