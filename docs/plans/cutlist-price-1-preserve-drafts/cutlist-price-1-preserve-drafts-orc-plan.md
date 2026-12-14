@@ -1,0 +1,115 @@
+---
+name: cutlist-price-1-preserve-drafts
+type: orc-plan
+status: APPROVED
+source_brainstorm: docs/plans/cutlist-price-1-preserve-drafts/cutlist-price-1-preserve-drafts-orc-brainstorm.md
+planner: gpt-6.3-astra/low
+implementer: none
+dispatch: none
+created: 2026-12-14
+phases: 0/2
+size: M
+files: 4
+plan_time: n/a
+plan_usage: '+17% session, +2% weekly (Codex, approximate across sessions through approval)'
+review: none
+reviewer: n/a
+review_rounds: 0
+findings: 0
+fixed: 0
+dropped: 0
+fix_cats: {}
+fix_roots: {}
+---
+
+# Plan: cutlist-price-1-preserve-drafts
+
+## Plan (approved)
+
+### Scope
+
+Work Queue 17, [brainstorm](cutlist-price-1-preserve-drafts-orc-brainstorm.md) and [review F1/P1](../cutlist-price-review/cutlist-price-review-review-plan.md). No prerequisites. Keep the current cutlist working copy and its last successful generation together when a competing tab saves. Only the user can discard a dirty snapshot. No merge, forced write, new storage, schema change, Design implementation, general navigation protection, print, deployment or F2–F7 work. Preserve manual editing, explicit projection review and local schema 3 projects.
+
+Aligned, not in current strategy. This protects “Projects belong to the user” and supports the stable cutlist core. Persistence first is the review sequence, separate from the named strategy bets.
+
+### Overview
+
+| ID | Goal | Files | Steps | parallel_safe | Effort | Size |
+| --- | --- | ---: | ---: | --- | --- | --- |
+| P1 | Guard project reads and serialize snapshot writes | 3 | 4 | no | medium | M |
+| P2 | Recover explicitly from a competing save | 4 | 4 | no | medium | M |
+
+Size M · 2 phases · 4 files · 0 parallel_safe · longest chain P1 → P2 · risk high (a stale completion can discard edits or authorize a stale overwrite)
+
+### Evidence and file ownership
+
+At dev 2a77d77, R = `src/routes/projects.$projectId.cutlist.tsx`, T = `src/test/cutlist-route.test.tsx`, A = `docs/ARCHITECTURE.md`, H = `CHANGELOG.md`. Recheck anchors before editing.
+
+- R lines 72–76 unconditionally adopt subscription reads. Retry at 233 separately sets the token. Both write paths at 88–120 read a mutable token at execution. Reviewed saves additionally install the returned document.
+- `src/lib/planner/repository.indexeddb.ts` 25–30, 46–55 sends changed keys to other tabs, checks expected generation atomically and increments on success. A notification carries no usable token. Leave this contract intact.
+- R passes status to the shell and DesignProjectionReview. The latter tests prefixes Saving and Conflict before review and apply. Preserve those prefixes separately from the inline explanation. Export JSON already calls exportProject on the displayed project.
+
+### P1 · Protect the working copy
+
+depends_on: none · parallel_safe: no · effort hint: medium · ui: no
+
+Modify R and A. Create T.
+docs: A §4 Persistence, document cutlist read invalidation, deferred notifications, dirty revisions and token ownership separately from Design.
+
+1. In T follow `src/cutlist-drag.test.tsx` for routeTree, ThemeProvider and memory history at `/projects/p/cutlist`. Use createProject with id p, a named part in its real cutlist, saved revisions A and B with distinct generations, and project q. Control get/save promises and capture the synchronous subscribe listener and unsubscribe. Restore spies after each case. Drive the real part name input with user-event. Demonstrate the stale-read failure before fixing it.
+2. Give each project mount a distinct session, including p → q → p. Own its token, queue, pending count, local and persisted revisions, read epoch and deferred-change flag there. Unsubscribe and invalidate reads on cleanup. Isolate previously accepted writes to their original key and queue so navigation cannot redirect them or publish stale state. Route initial load, Retry and refresh through one guarded read. Check session, key, latest epoch, unchanged revision and clean idle state before automatic adoption, including after await. Ignore stale failures too. Install document, active cutlist fallback, token and localGeneration together.
+3. Share a typed queue in R. Capture key, immutable snapshot, sequence and session at enqueue, count queued work immediately and invalidate outstanding reads. Ordinary edits publish immediately and increment local revision. Reviewed changes stay staged until successful and resolve their existing boolean promise on every exit. Track staged attempts separately so a failed review alone cannot dirty an unchanged document. Chain expected tokens from the session baseline and preceding successful writes only. A success acknowledges only its captured revision. Never replace a later edit with an earlier reviewed result or let an old status mask newer work. Cover a manual edit during a reviewed save with a controlled completion test. Keep the later working snapshot intact and avoid introducing automatic merging.
+4. Filter unrelated keys. Coalesce notifications while writes are outstanding and reconsider once the queue drains. Recheck a refresh interrupted by an edit after settlement. Refresh only clean idle state. On quota/storage failure retain the working copy, last successful token and existing feedback. On conflict or a dirty external change freeze writes, including queued retries, retain later edits locally and expose Conflict status. Settle skipped reviews false. Always release pending counts, including error exits.
+
+**Acceptance and checks.** In T prove reversed reads, Retry after failure, an edit during get, late get/save after project switch, unrelated keys, clean refresh and deferred notification after success versus quota. Two rapid edits starting at generation 4 must send 4 then 5, keep the second text during the first completion and stay dirty if the second fails. A conflict on the first suppresses the second save. Exercise reviewed success and failure through the review controls using the existing projection test fixture pattern. Verify stale results cannot replace a newer snapshot. Run each command sequentially. Ripple tests cover real schema 3 reopening, stale save/delete rejection and review guards.
+
+~~~sh
+npx vitest run --maxWorkers=2 src/test/cutlist-route.test.tsx
+npx vitest run --maxWorkers=2 src/lib/planner/repository.test.ts
+npx vitest run --maxWorkers=2 src/components/design/DesignProjectionReview.test.tsx
+~~~
+
+### P2 · Make discard explicit
+
+depends_on: P1 · parallel_safe: no · effort hint: medium · ui: yes
+
+Modify R, T, A and H.
+docs: A §4 describe confirmed replacement and failed reload. H Unreleased record the visible recovery flow. Existing DESIGN.md independent action patterns suffice.
+
+1. **UI spec.** Show one inline role=alert message near CutlistManager in the normal content flow, “Newer saved copy available. Export your edits before reloading.” Keep Export JSON reachable. Place a secondary compact “Reload saved copy” button next to the message. Use existing button styles, theme colors, visible focus, a stable message ID and aria-describedby. Allow text and actions to wrap. No modal, portal, sticky position or new layer.
+2. Reveal inline “Discard local edits” and “Cancel” actions on request. Explain that discard replaces this tab’s edits. Focus Cancel first, support Tab and Enter/Space, and return focus to Reload on cancellation. Cancel performs no read or write and keeps the warning, token, export and edits. New edits invalidate earlier confirmation.
+3. On explicit discard only, run a fresh read while idle, disabling repeat submission. Allow this read to replace the confirmed dirty revision only. Recheck session, request epoch, revision and intervening notifications after await. A stale, missing or failed result retains the draft and conflict, with accessible failure feedback and retry. On valid success adopt B atomically, clear obsolete dimension drafts and stale selection/review state, reset dirty and conflict flags, restore normal saving and move focus to a stable cutlist control.
+4. Extend T with quota → broadcast, direct conflict, cancel, confirmation, failed reload and typing during reload. Assert the displayed input and exported JSON still contain A before discard, no automatic write uses B’s token, and the next edit after successful discard uses B’s generation. Verify keyboard order and that the warning clears only on success.
+
+**Acceptance and checks.** Run sequentially. Existing workflow and drag tests cover normal editing, backup and reorder persistence. No existing assertions should be retired.
+
+~~~sh
+npx vitest run --maxWorkers=2 src/test/cutlist-route.test.tsx
+npx vitest run --maxWorkers=2 src/planner-workflow.test.tsx
+npx vitest run --maxWorkers=2 src/cutlist-drag.test.tsx
+~~~
+
+During implementation run `npm run dev` and inspect the warning, confirmation, cancellation and recovery at 320×480 and 1280×800 in light and dark themes. Use a disposable long-name project and two tabs, pausing delivery to one tab in browser debugging tools until the other saves, then editing the stale copy before refresh. Check wrapping, reachable export/help, unclipped controls and unobscured keyboard focus. Record actual results. Run `npm run capture:readme-screenshots` per repository guidance and report any generated differences separately from the four owned files.
+
+### Overall acceptance and checks
+
+A dirty snapshot survives competing writes and failed recovery until explicit successful discard. Clean tabs still refresh. No stale completion changes another project, acknowledges a later revision or borrows a competing token. Run `npm run test -- --maxWorkers=2`, `npm run lint`, `npm run build` and `git diff --check` sequentially. Require passing tests, clean lint, successful typecheck/bundle and no whitespace errors. Inspect the final diff for scope and generated churn.
+
+### Manual checks (owner)
+
+None required. The browser checks belong to P2.
+
+### Risks and open questions
+
+- No unresolved owner decisions in the ledger. Keep recovery limited to the mounted project snapshot. Existing optional-field serialization failures remain F2, so use valid exportable fixtures for F1.
+- Notifications can also signal deletion. A missing saved copy must leave the dirty local document available. Test real repository rejection separately from mocked route timing.
+- ADR candidates: none. The existing local optimistic concurrency contract remains unchanged.
+
+## Run log
+
+### 1. Planned (2026-12-14)
+- Planner: gpt-6.3-astra/low (Codex worker). Scouts: none.
+- plan_time: n/a
+- plan_usage: +17% session, +2% weekly (Codex, approximate across sessions through approval)
+
+<!-- run-log-end -->

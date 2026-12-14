@@ -1,10 +1,11 @@
 ---
 name: cutlist-price-1-preserve-drafts
 type: brainstorm
-status: DRAFT
+status: PLANNED
 ready_for_planning: yes
 created: 2026-12-13
-plans: []
+plans:
+  - docs/plans/cutlist-price-1-preserve-drafts/cutlist-price-1-preserve-drafts-orc-plan.md
 ---
 
 # Brainstorm Scope: cutlist-price-1-preserve-drafts
