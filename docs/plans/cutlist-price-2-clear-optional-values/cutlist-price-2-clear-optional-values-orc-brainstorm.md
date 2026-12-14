@@ -1,10 +1,11 @@
 ---
 name: cutlist-price-2-clear-optional-values
 type: brainstorm
-status: DRAFT
+status: PLANNED
 ready_for_planning: yes
 created: 2026-12-13
-plans: []
+plans:
+  - docs/plans/cutlist-price-2-clear-optional-values/cutlist-price-2-clear-optional-values-orc-plan.md
 ---
 
 # Brainstorm Scope: cutlist-price-2-clear-optional-values
