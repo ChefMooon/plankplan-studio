@@ -1,10 +1,11 @@
 ---
 name: cutlist-price-3-price-entry
 type: brainstorm
-status: DRAFT
+status: PLANNED
 ready_for_planning: yes
 created: 2026-12-13
-plans: []
+plans:
+  - docs/plans/cutlist-price-3-price-entry/cutlist-price-3-price-entry-orc-plan.md
 ---
 
 # Brainstorm Scope: cutlist-price-3-price-entry
@@ -60,7 +61,7 @@ Require intentional stock-price entry while preserving exact decimal drafts and 
 ## Assumptions and Decisions
 
 - Depends on: `docs/plans/cutlist-price-2-clear-optional-values/cutlist-price-2-clear-optional-values-orc-brainstorm.md` implemented first.
-- “Price stepping is retired for populated prices too. Keeping it adds another numeric path that must preserve decimal drafts.” — needs owner confirmation at plan time.
+- Owner confirmed direct entry for populated prices, including zero. Retire increment and decrement stepping.
 
 ## Authorization and Handoff
 
@@ -71,10 +72,9 @@ Implement through the orc workflow; local commits on dev only; no push.
 ### Settled
 
 - Use a decimal text draft and exact cent parsing with explicit validation.
-- Remove price stepping; retain NumberStepper for counts.
+- Use direct entry for blank and populated prices. Retain NumberStepper for counts.
 - Store absent price as an omitted key and explicit zero as `{ cents: 0 }`.
 
 ### Open
 
 - Recheck blank versus zero parity through P3 before relying on it.
-- Confirm the assumption that price stepping is retired for populated prices too at plan time.
