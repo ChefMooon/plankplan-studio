@@ -10,6 +10,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "bench:projection": "node scripts/bench-projection-review.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "brand:png": "node scripts/generate-brand-pngs.mjs",
