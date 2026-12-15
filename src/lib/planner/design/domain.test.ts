@@ -61,16 +61,17 @@ describe('renderer-free design geometry',()=>{
     expect(compare(unsorted,'named-unsorted-instance-ids').changes).toHaveLength(0);
     // A deterministic family exercises exact reuse, unsorted source IDs, shared
     // definitions, split/merge candidates, pending links, and cutlist filtering.
-    const generatedKinds=new Set<string>(), generatedStates=new Set<string>();let generatedOtherCutlist=false;
+    const generatedKinds=new Set<string>(), generatedStates=new Set<string>();let generatedOtherCutlist=false,generatedCurrentUnset=false;
     for(let sample=0;sample<240;sample++){
       let project=empty;
+      let reserved=0;
       const count=1+next()%5;
       for(let i=0;i<count;i++){
         const id=`i-${sample}-${i}`, definitionId=`d-${sample}-${next()%Math.max(1,count-1)}`;
         const made=applyDesignCommand(project,{type:'create-board',id,definitionId,name:`Board ${definitionId}`,materialId:'wood',lengthUm:100+next()%900,widthUm:20+next()%80,thicknessUm:10});
         if(made.ok)project=made.project;
       }
-      if(sample%3===0){const initial=createProjectionPreview(project,1,1,()=>`part-${sample}`);const applied=applyReviewed(project,initial,1,1);project={...project,parts:applied.parts,design:applied.design};}
+      if(sample%3===0){const initial=createProjectionPreview(project,1,1,()=>`part-${sample}-${reserved++}`);const applied=applyReviewed(project,initial,1,1);project={...project,parts:applied.parts,design:applied.design};}
       const links={...project.design!.partLinks};
       for(const [id,link] of Object.entries(links)){
         if((next()%7)===0) links[id]={...link,state:'pending-part-deletion',reasons:['part-deleted'],current:link.current??link.lastApplied.sources};
@@ -82,8 +83,24 @@ describe('renderer-free design geometry',()=>{
       if(sample%4===0){const first=Object.values(links)[0];if(first){links[`other-${sample}`]={...first,cutlistId:'other-cutlist'};generatedOtherCutlist=true;}}
       project={...project,design:{...project.design!,partLinks:links}};
       const result=compare(project,`seed-${sample}`);result.changes.forEach(change=>generatedKinds.add(change.kind));
+      if(sample%3===0){
+        for(const [label,fixture] of [['split',buildSplit()],['merge',buildMerge()]] as const){
+          const generated=compare(fixture,`seed-${sample}-${label}`);
+          generated.changes.forEach(change=>generatedKinds.add(change.kind));
+        }
+        const link=Object.values(exact.design!.partLinks)[0];
+        if(link){
+          const unsetLink={...link,state:'pending-removal' as const,reasons:['source-deleted' as const]};
+          delete (unsetLink as {current?:unknown}).current;
+          const fixture={...exact,design:{...exact.design!,partLinks:{[`seed-unset-${sample}`]:unsetLink}}};
+          const generated=compare(fixture,`seed-${sample}-current-unset`);
+          generated.changes.forEach(change=>generatedKinds.add(change.kind));
+          generatedCurrentUnset ||= generated.changes.some(change=>change.kind==='update');
+        }
+      }
     }
-    for(const kind of ['add','remove','update'])expect(generatedKinds).toContain(kind);
+    for(const kind of ['add','remove','update','split','merge'])expect(generatedKinds).toContain(kind);
+    expect(generatedCurrentUnset).toBe(true);
     expect([...generatedStates]).toContain('active');expect([...generatedStates]).toContain('pending-part-deletion');expect(generatedOtherCutlist).toBe(true);
   });
   it('stores design groups as explicit instance snapshots and removes deleted references',()=>{
