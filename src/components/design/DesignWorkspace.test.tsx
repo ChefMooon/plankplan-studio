@@ -189,6 +189,40 @@ describe('DesignWorkspace', () => {
     expect(within(screen.getByRole('radiogroup',{name:'Rotation pivot'})).getByRole('radio',{name:'Center'})).toBeChecked();
   });
 
+  it.each(['move', 'rotate', 'scale'] as const)('does not apply exact %s values to a locked shared instance', tool => {
+    const lockedProject: Project = {
+      ...project,
+      design: {
+        ...project.design!,
+        instances: [
+          { ...project.design!.instances[0], locked: true },
+          { ...project.design!.instances[0], id: 'instance-2', name: 'Right side', pose: { ...project.design!.instances[0].pose, positionUm: [500_000, 0, 0] } },
+        ],
+      },
+    };
+    const onCommit = vi.fn();
+    render(<DesignWorkspace project={lockedProject} onCommit={onCommit} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Select sample in model' }));
+    fireEvent.click(screen.getByRole('button', { name: `${tool[0].toUpperCase()}${tool.slice(1)} (${tool === 'move' ? 'M' : tool === 'rotate' ? 'Q' : 'S'})` }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Entity Info' }));
+
+    const exact = screen.getByRole('spinbutton', { name: 'Exact value' });
+    fireEvent.change(exact, { target: { value: tool === 'rotate' ? '90' : tool === 'scale' ? '1200000' : '25000' } });
+    const apply = screen.getByRole('button', { name: 'Apply exact value' });
+    expect(exact).toBeDisabled();
+    expect(apply).toBeDisabled();
+    expect(screen.getByText('Locked', { selector: 'span' })).toBeInTheDocument();
+    fireEvent.keyDown(exact, { key: 'Enter' });
+    fireEvent.click(apply);
+
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(lockedProject.design?.definitions[0].cutSpec?.lengthUm).toBe(400_000);
+    expect(lockedProject.design?.instances).toEqual([
+      expect.objectContaining({ id: 'instance-1', locked: true, pose: { positionUm: [0, 0, 0], rotation: [0, 0, 0, 1] }, scalePpm: [1_000_000, 1_000_000, 1_000_000] }),
+      expect.objectContaining({ id: 'instance-2', pose: { positionUm: [500_000, 0, 0], rotation: [0, 0, 0, 1] }, scalePpm: [1_000_000, 1_000_000, 1_000_000] }),
+    ]);
+  });
+
   it('supports plane radio keyboard selection without triggering the Space tool shortcut', async () => {
     const user = userEvent.setup();
     render(<DesignWorkspace project={project}/>);
@@ -457,6 +491,21 @@ describe('DesignWorkspace', () => {
     fireEvent.click(screen.getByRole('button',{name:'Apply exact value'}));
     expect(onCommit).toHaveBeenCalledOnce();
     expect(onCommit.mock.calls[0][0].design?.definitions[0].cutSpec?.lengthUm).toBe(610_000);
+  });
+
+  it.each([
+    { tool: 'Move', key: 'M', value: '1', expectTransform: { pose: { positionUm: [25_400, 0, 0] } } },
+    { tool: 'Scale', key: 'S', value: '1200000', expectTransform: { scalePpm: [1_200_000, 1_200_000, 1_200_000] } },
+  ])('still applies exact $tool values to an unlocked instance', ({ tool, key, value, expectTransform }) => {
+    const onCommit = vi.fn();
+    render(<DesignWorkspace project={project} onCommit={onCommit} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Select sample in model' }));
+    fireEvent.click(screen.getByRole('button', { name: `${tool} (${key})` }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Entity Info' }));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Exact value' }), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply exact value' }));
+    expect(onCommit).toHaveBeenCalledOnce();
+    expect(onCommit.mock.calls[0][0].design?.instances[0]).toMatchObject(expectTransform);
   });
 
   it('guards shortcuts in editable fields and scopes tool shortcuts to workspace focus', () => {

@@ -10,6 +10,7 @@ Notable changes will be recorded here. Entries describe user-visible changes; th
 
 ### Fixed
 
+- Exact-value transforms are disabled for locked Design selections, preventing transform values from changing a shared definition's dimensions.
 - Removing one child row of a split component in the Design projection review no longer deletes the sibling's retained cutlist part or excludes its instances.
 - Repeat Design projection reviews skip unchanged active links, and redundant no-op applies no longer overwrite project history (showing `"Nothing to save."` instead).
 - Design projection review now shows current and proposed values for every changed field, lets users keep or apply individual manual differences per field (defaulting manual-only differences to `"Use design"`), and relabels `"Keep manual values"` to `"Keep row unchanged"` with helper text.
