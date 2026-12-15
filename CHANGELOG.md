@@ -10,6 +10,7 @@ Notable changes will be recorded here. Entries describe user-visible changes; th
 
 ### Fixed
 
+- Design Entity Info now syncs the name field after undo and redo, preserving redo history when the restored name field is blurred.
 - Exact-value transforms are disabled for locked Design selections, preventing transform values from changing a shared definition's dimensions.
 - Removing one child row of a split component in the Design projection review no longer deletes the sibling's retained cutlist part or excludes its instances.
 - Repeat Design projection reviews skip unchanged active links, and redundant no-op applies no longer overwrite project history (showing `"Nothing to save."` instead).

@@ -632,6 +632,26 @@ describe('DesignWorkspace', () => {
     expect(onCommit.mock.calls.at(-1)?.[0].design?.instances[0].name).toBe('Renamed panel');
   });
 
+  it('syncs the name field through undo and redo without clearing redo on blur', async () => {
+    render(<DesignWorkspace project={project} />);
+    fireEvent.click(document.querySelector('.design-selection-list button')!);
+    const name = screen.getByRole('textbox', { name: 'Entity name' });
+    fireEvent.change(name, { target: { value: 'Right side' } });
+    fireEvent.blur(name);
+    fireEvent.contextMenu(document.querySelector('.design-viewport')!, { clientX: 120, clientY: 90 });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Undo' }));
+    const undoneName = screen.getByRole('textbox', { name: 'Entity name' });
+    expect(undoneName).toHaveValue('Left side');
+    undoneName.focus();
+    undoneName.blur();
+    fireEvent.click(screen.getByRole('tab', { name: 'Model Info' }));
+    expect(screen.getByRole('button', { name: 'Redo' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Entity Info' }));
+    expect(screen.getByRole('textbox', { name: 'Entity name' })).toHaveValue('Right side');
+  });
+
   it('offers Make Unique only for shared instances and keeps the edit target as the definition', async () => {
     const shared={...project,design:{...project.design!,instances:[...project.design!.instances,{...project.design!.instances[0],id:'instance-2'}]}};
     const onCommit=vi.fn();render(<DesignWorkspace project={shared} onCommit={onCommit} />);
