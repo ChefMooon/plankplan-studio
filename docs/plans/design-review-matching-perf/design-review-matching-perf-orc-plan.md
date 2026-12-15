@@ -1,25 +1,25 @@
 ---
 name: design-review-matching-perf
 type: orc-plan
-status: APPROVED
+status: COMPLETED
 source_brainstorm: docs/plans/design-review-matching-perf/design-review-matching-perf-orc-brainstorm.md
 planner: sonnet/medium
-implementer: none
-dispatch: none
+implementer: codex gpt-6.1-terra (medium)
+dispatch: ctx_1d933e43b313
 created: 2026-12-12
-phases: 0/3
+phases: 3/3
 size: M
 files: 5
 plan_time: pending
 plan_usage: pending
-review: none
-reviewer: n/a
-review_rounds: 0
-findings: 0
-fixed: 0
+review: fixed
+reviewer: antigravity/gemini-4-hydrogen
+review_rounds: 1
+findings: 1
+fixed: 1
 dropped: 0
-fix_cats: {}
-fix_roots: {}
+fix_cats: {test: 1}
+fix_roots: {weak-test: 1}
 depends_on: design-review-data-safety (group 1) must be implemented first
 ---
 
@@ -112,5 +112,11 @@ None.
 Group `design-review-data-safety` (D1, D3, D4, D5), group `design-workspace-edit-safety` (D2, D6, I2), `createApplyIntent`, `projectEligibleRows`, any behaviour change, `DesignProjectionReview.tsx`, CHANGELOG entries, pushing.
 
 ## Run log
+
+### 1. Implementer started (2026-12-15)
+Harness codex, gpt-6.1-terra medium, dispatch ctx_1d933e43b313; reviewer antigravity gemini-4-hydrogen. Pre-start usage: codex session 18%, weekly 19%. Phase-gated: worker asks after each phase; coordinator commits per phase.
+
+### 2. Phases, review, fix (2026-12-15)
+P1 6ca6b2d, P2 bad1529, P3 250fe7a; review fix 1dfd96f. Bench medians reference/indexed ms: 100 rows 3.15/1.46 (2.15x), 500 25.11/5.14 (4.88x), 1000 94.79/8.14 (11.64x), 2000 447.78/18.53 (24.17x); worker run was 1.80x/5.98x/10.02x/29.92x. Stop rule not triggered; P2 kept. Review (antigravity gemini-4-hydrogen high): fixes-needed, F1 seeded generator weak (fixed, not re-reviewed). Checks: npm run test 554 passed, lint pass, build pass. Codex usage 18% to 22% session.
 
 <!-- run-log-end -->
