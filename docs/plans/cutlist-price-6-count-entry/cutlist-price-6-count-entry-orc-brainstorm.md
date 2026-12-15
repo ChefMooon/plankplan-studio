@@ -1,10 +1,10 @@
 ---
 name: cutlist-price-6-count-entry
 type: brainstorm
-status: DRAFT
+status: PLANNED
 ready_for_planning: yes
 created: 2026-12-13
-plans: []
+plans: [docs/plans/cutlist-price-6-count-entry/cutlist-price-6-count-entry-orc-plan.md]
 ---
 
 # Brainstorm Scope: cutlist-price-6-count-entry
