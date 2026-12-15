@@ -311,6 +311,35 @@ describe('DesignWorkspace', () => {
     expect(readDesignViewPreferences(fixture.id).projection).toBe('perspective');
   });
 
+  it('explains shared shape dimensions and distinguishes base from scaled dimensions', () => {
+    const twoCopies: Project = {
+      ...project,
+      design: { ...project.design!, instances: [
+        { ...project.design!.instances[0], scalePpm: [1_500_000, 1_500_000, 1_000_000] },
+        { ...project.design!.instances[0], id: 'instance-hidden-locked', hidden: true, locked: true, scalePpm: [1_000_000, 1_500_000, 1_000_000] },
+      ] },
+    };
+    const { unmount } = render(<DesignWorkspace project={twoCopies} />);
+    fireEvent.click(document.querySelector('.design-selection-list button')!);
+    fireEvent.click(screen.getByRole('tab', { name: 'Entity Info' }));
+    expect(screen.getByText('Edits the shared definition: 2 copies')).toBeInTheDocument();
+    fireEvent.contextMenu(document.querySelector('.design-viewport')!, { clientX: 120, clientY: 90 });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit shape dimensions' }));
+    expect(screen.getByRole('spinbutton', { name: 'Base length (in)' })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Base width (in)' })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Base depth (in)' })).toBeInTheDocument();
+    expect(screen.getByText('Length (scaled)')).toBeInTheDocument();
+    expect(screen.getByText('Width (scaled)')).toBeInTheDocument();
+    expect(screen.getByText('Thickness')).toBeInTheDocument();
+
+    const oneCopy: Project = { ...project, design: { ...project.design!, instances: [project.design!.instances[0]] } };
+    unmount();
+    render(<DesignWorkspace project={oneCopy} />);
+    fireEvent.click(document.querySelector('.design-selection-list button')!);
+    fireEvent.click(screen.getByRole('tab', { name: 'Entity Info' }));
+    expect(screen.getByText('Edits the shared definition: 1 copy')).toBeInTheDocument();
+  });
+
   it('switches rectangle planes with X/Y/Z without intercepting undo or text input', () => {
     render(<DesignWorkspace project={project} />);
     const rectangle = screen.getByRole('button', { name: 'Rectangle (R)' });
@@ -662,7 +691,7 @@ describe('DesignWorkspace', () => {
     expect(screen.getByText('Editing definition-1')).toBeInTheDocument();
     expect(entityInfoTab).toHaveAttribute('aria-expanded', drawerExpandedBeforeDoubleClick);
     if(drawerExpandedBeforeDoubleClick==='false')fireEvent.click(entityInfoTab);
-    expect(screen.getByRole('spinbutton', { name: /Length/ })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: /Base length/ })).toBeInTheDocument();
     fireEvent.contextMenu(document.querySelector('.design-viewport')!,{clientX:120,clientY:90});
     fireEvent.click(await screen.findByRole('menuitem',{name:'Make Unique'}));
     expect(onCommit.mock.calls.at(-1)?.[0].design?.definitions).toHaveLength(2);
@@ -676,7 +705,8 @@ describe('DesignWorkspace', () => {
     expect(screen.getByRole('tab', { name: 'Entity Info' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Entity Info' }));
-    expect(screen.getByRole('spinbutton', { name: /Length/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Edits the shared definition:/)).not.toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: /Base length/ })).toBeInTheDocument();
   });
 
   it('preserves design undo history when a reviewed apply produces no changes', async () => {

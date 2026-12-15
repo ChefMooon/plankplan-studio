@@ -7,6 +7,7 @@ Notable changes will be recorded here. Entries describe user-visible changes; th
 ### Changed
 
 - Linear and sheet cut planning now use published `@chefmooon/cutlist-core` 0.1.0 for optimization and independent plan verification. Clean checkouts install the package with `npm ci`.
+- Design shape dimensions now identify their shared copy count, label base measurements, and mark instance-scaled dimensions.
 
 ### Fixed
 
