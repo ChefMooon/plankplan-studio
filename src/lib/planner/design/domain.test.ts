@@ -3,6 +3,7 @@ import { getRectangularProfile, metersToUm, rectangleGeometry, rectangularProfil
 import { applyDesignCommand as executeDesignCommand, type DesignCommand } from './commands';
 import { beginCommandSession, commitCommandSession, commitSessionCommand, createDesignHistory, redoSession, undoSession, updateCommandSession } from './history';
 import { createApplyIntent, createProjectionPreview, projectEligibleRows } from './projection';
+import { referenceCreateProjectionPreview } from './projection.reference';
 import type { Project } from '../model';
 import { copyProjectDocument, exportProject, importProject, normalizeProjectDocument } from '../model';
 
@@ -15,6 +16,76 @@ const applyDesignCommand=(project:Project,command:DesignCommand)=>{
 const applyReviewed=(project:Project,preview:ReturnType<typeof createProjectionPreview>,editSequence:number,localGeneration:number)=>createApplyIntent(project,preview,Object.fromEntries(preview.changes.map(c=>[c.rowKey,{disposition:'apply' as const,fieldChoices:Object.fromEntries(c.conflicts.map(field=>[field,'design' as const]))}])),{editSequence,localGeneration});
 
 describe('renderer-free design geometry',()=>{
+  it('matches the frozen projection oracle across named matching shapes and seeded projects',()=>{
+    let state=0x51f15e;
+    const next=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state;};
+    const compare=(project:Project,label:string)=>{
+      const realCalls:string[]=[], referenceCalls:string[]=[];
+      const real=createProjectionPreview(project,7,3,row=>{const id=`${label}-reserved-${realCalls.length}`;realCalls.push(row.key);return id;});
+      const reference=referenceCreateProjectionPreview(project,7,3,row=>{const id=`${label}-reserved-${referenceCalls.length}`;referenceCalls.push(row.key);return id;});
+      expect(real, label).toEqual(reference);expect(realCalls,label).toEqual(referenceCalls);
+      return real;
+    };
+    const buildDuplicate=()=>{
+      const created=applyDesignCommand(empty,{type:'create-board',id:'case-i1',definitionId:'case-d',name:'Case board',materialId:'wood',lengthUm:100,widthUm:20,thicknessUm:10});if(!created.ok)throw Error(created.message);
+      const duplicate=applyDesignCommand(created.project,{type:'duplicate-instance',sourceId:'case-i1',id:'case-i2'});if(!duplicate.ok)throw Error(duplicate.message);
+      return duplicate.project;
+    };
+    const buildSplit=()=>{
+      const project=buildDuplicate(), initial=createProjectionPreview(project,1,1,()=> 'case-part-a'), applied=applyReviewed(project,initial,1,1);
+      const scaled=applyDesignCommand({...project,parts:applied.parts,design:applied.design},{type:'set-instance-transform',instanceId:'case-i2',scalePpm:[2_000_000,1_000_000,1_000_000],reason:'instance-scaled'});if(!scaled.ok)throw Error(scaled.message);
+      return scaled.project;
+    };
+    const buildMerge=()=>{
+      const split=buildSplit(), preview=createProjectionPreview(split,2,1,()=> 'case-part-b');
+      const applied=createApplyIntent(split,preview,Object.fromEntries(preview.changes.map(change=>[change.rowKey,{disposition:'apply' as const}])),{editSequence:2,localGeneration:1});
+      const restored=applyDesignCommand({...split,parts:applied.parts,design:applied.design},{type:'set-instance-transform',instanceId:'case-i2',scalePpm:[1_000_000,1_000_000,1_000_000],reason:'instance-scaled'});if(!restored.ok)throw Error(restored.message);
+      return restored.project;
+    };
+    const exactProject=buildDuplicate(), exactInitial=createProjectionPreview(exactProject,1,1,()=> 'exact-part'), exactApplied=applyReviewed(exactProject,exactInitial,1,1);
+    const exact={...exactProject,parts:exactApplied.parts,design:exactApplied.design};
+    expect(compare(exact,'named-exact').changes).toHaveLength(0);
+    const split=compare(buildSplit(),'named-split');expect(split.changes.filter(change=>change.kind==='split')).toHaveLength(2);
+    const merge=compare(buildMerge(),'named-merge');expect(merge.changes.some(change=>change.kind==='merge')).toBe(true);
+    const pendingLinks={...exact.design!.partLinks};const exactLink=Object.values(pendingLinks)[0];
+    if(!exactLink)throw Error('expected exact fixture link');
+    const pending={...exact,design:{...exact.design!,partLinks:{...pendingLinks,'pending-part':{...exactLink,state:'pending-part-deletion' as const,reasons:['part-deleted' as const]}}}};
+    expect(compare(pending,'named-pending-same-source').changes.some(change=>change.kind==='remove'&&change.partId==='pending-part')).toBe(false);
+    const unsetLink={...exactLink,state:'pending-removal' as const,reasons:['source-deleted' as const]};delete (unsetLink as {current?:unknown}).current;
+    const unset={...exact,design:{...exact.design!,partLinks:{'unset-current':unsetLink}}};
+    expect(compare(unset,'named-current-unset').changes.some(change=>change.kind==='update')).toBe(true);
+    const otherCutlist={...exact,design:{...exact.design!,partLinks:{'only-other':{...exactLink,cutlistId:'other-cutlist'}}}};
+    expect(compare(otherCutlist,'named-other-cutlist').changes.some(change=>change.kind==='add')).toBe(true);
+    const duplicateDefinition=buildSplit();expect(compare(duplicateDefinition,'named-duplicate-definition').rows).toHaveLength(2);
+    const unsorted={...exact,design:{...exact.design!,partLinks:Object.fromEntries(Object.entries(exact.design!.partLinks).map(([id,link])=>[id,{...link,current:{definitionId:'case-d',instanceIds:['case-i2','case-i1']}}]))}};
+    expect(compare(unsorted,'named-unsorted-instance-ids').changes).toHaveLength(0);
+    // A deterministic family exercises exact reuse, unsorted source IDs, shared
+    // definitions, split/merge candidates, pending links, and cutlist filtering.
+    const generatedKinds=new Set<string>(), generatedStates=new Set<string>();let generatedOtherCutlist=false;
+    for(let sample=0;sample<240;sample++){
+      let project=empty;
+      const count=1+next()%5;
+      for(let i=0;i<count;i++){
+        const id=`i-${sample}-${i}`, definitionId=`d-${sample}-${next()%Math.max(1,count-1)}`;
+        const made=applyDesignCommand(project,{type:'create-board',id,definitionId,name:`Board ${definitionId}`,materialId:'wood',lengthUm:100+next()%900,widthUm:20+next()%80,thicknessUm:10});
+        if(made.ok)project=made.project;
+      }
+      if(sample%3===0){const initial=createProjectionPreview(project,1,1,()=>`part-${sample}`);const applied=applyReviewed(project,initial,1,1);project={...project,parts:applied.parts,design:applied.design};}
+      const links={...project.design!.partLinks};
+      for(const [id,link] of Object.entries(links)){
+        if((next()%7)===0) links[id]={...link,state:'pending-part-deletion',reasons:['part-deleted'],current:link.current??link.lastApplied.sources};
+        else if((next()%5)===0){const sources=link.current??link.lastApplied.sources;links[id]={...link,current:{...sources,instanceIds:[...sources.instanceIds].reverse()}};}
+        generatedStates.add(links[id].state);
+      }
+      if(sample%5===0){const first=Object.values(links)[0];if(first)links[`orphan-${sample}`]={...first,state:'active',current:{definitionId:'orphan-definition',instanceIds:['orphan-instance']},lastApplied:{...first.lastApplied,sources:{definitionId:'orphan-definition',instanceIds:['orphan-instance']}}};}
+      if(sample%3===0){const active=Object.entries(links).find(([,link])=>link.state==='active');if(active){const [id,link]=active;links[id]={...link,lastApplied:{...link.lastApplied,fields:{...link.lastApplied.fields,name:'Stale generated name'}}};}}
+      if(sample%4===0){const first=Object.values(links)[0];if(first){links[`other-${sample}`]={...first,cutlistId:'other-cutlist'};generatedOtherCutlist=true;}}
+      project={...project,design:{...project.design!,partLinks:links}};
+      const result=compare(project,`seed-${sample}`);result.changes.forEach(change=>generatedKinds.add(change.kind));
+    }
+    for(const kind of ['add','remove','update'])expect(generatedKinds).toContain(kind);
+    expect([...generatedStates]).toContain('active');expect([...generatedStates]).toContain('pending-part-deletion');expect(generatedOtherCutlist).toBe(true);
+  });
   it('stores design groups as explicit instance snapshots and removes deleted references',()=>{
     const made=applyDesignCommand(empty,{type:'create-board',id:'board-1',definitionId:'def-1',name:'Board',lengthUm:1000,widthUm:500,thicknessUm:20});
     expect(made.ok).toBe(true);if(!made.ok)return;
