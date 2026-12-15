@@ -1,10 +1,11 @@
 ---
 name: cutlist-price-5-csv-export
 type: brainstorm
-status: DRAFT
+status: PLANNED
 ready_for_planning: yes
 created: 2026-12-13
-plans: []
+plans:
+  - docs/plans/cutlist-price-5-csv-export/cutlist-price-5-csv-export-orc-plan.md
 ---
 
 # Brainstorm Scope: cutlist-price-5-csv-export
