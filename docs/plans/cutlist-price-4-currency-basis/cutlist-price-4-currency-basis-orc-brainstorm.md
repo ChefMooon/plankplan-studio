@@ -1,10 +1,11 @@
 ---
 name: cutlist-price-4-currency-basis
 type: brainstorm
-status: DRAFT
+status: PLANNED
 ready_for_planning: yes
 created: 2026-12-13
-plans: []
+plans:
+  - docs/plans/cutlist-price-4-currency-basis/cutlist-price-4-currency-basis-orc-plan.md
 ---
 
 # Brainstorm Scope: cutlist-price-4-currency-basis
@@ -59,7 +60,7 @@ Prevent currency and basis edits from silently changing the meaning of existing 
 ## Assumptions and Decisions
 
 - Depends on: `docs/plans/cutlist-price-3-price-entry/cutlist-price-3-price-entry-orc-brainstorm.md` implemented first.
-- “A changed basis clears the old rate after confirmation because only the user supplies rates. Automatic conversion would generate a new price.” — needs owner confirmation at plan time.
+- The owner confirmed on 2026-12-14 that changing the basis requires explicit confirmation when a rate is present, including zero. Confirmation clears the rate and requires manual re-entry. Cancellation preserves both the basis and the rate.
 
 ## Authorization and Handoff
 
@@ -70,9 +71,9 @@ Implement through the orc workflow; local commits on dev only; no push.
 ### Settled
 
 - Require explicit currency relabel confirmation without exchange conversion.
-- Require confirmation before changing a basis and clearing a present rate, including zero.
+- Clear any present rate, including zero, only after explicit confirmation of a basis change. Require manual re-entry without conversion.
 - Keep sheets locked to piece and label the current currency and unit.
 
 ### Open
 
-- Confirm the assumption that a basis change clears the old rate after confirmation at plan time.
+None.
