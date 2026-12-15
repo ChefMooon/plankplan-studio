@@ -57,21 +57,45 @@ function valueFor(part:Part|undefined,key:FieldName):unknown { return part?.[key
 export function createProjectionPreview(project:Project,editSequence:number,localGeneration:number,reserveId:(row:ProjectionRow)=>string,cutlistId=project.cutlists?.[0]?.id??'default-cutlist'):ProjectionPreview {
   const rows=projectEligibleRows(project,cutlistId), links=project.design?.partLinks??{}, parts=new Map(project.parts.filter(p=>p.cutlistId===cutlistId).map(p=>[p.id,p]));
   const tracked=Object.entries(links).filter(([id,link])=>(link.cutlistId??project.parts.find(p=>p.id===id)?.cutlistId??project.cutlists?.[0]?.id??'default-cutlist')===cutlistId).map(([id,link])=>[id,link,link.state==='active'?link.current:link.current??link.lastApplied.sources] as const).sort(([a],[b])=>cmp(a,b));
-  const linkedRows=new Map(tracked.map(([id,,sources])=>[id,rows.flatMap((row,index)=>row.sources.definitionId===sources.definitionId&&row.sources.instanceIds.some(v=>sources.instanceIds.includes(v))?[index]:[])]));
-  const rowLinks=new Map(rows.map((row,index)=>[index,tracked.filter(([,link,sources])=>link.state!=='pending-part-deletion'&&row.sources.definitionId===sources.definitionId&&row.sources.instanceIds.some(v=>sources.instanceIds.includes(v))).map(([id])=>id)]));
+  const trackedById=new Map(tracked.map(([id,link])=>[id,link]));
+  const trackedSrcKeys=new Map(tracked.map(([id,,sources])=>[id,srcKey(sources)]));
+  const exactBySrcKey=new Map<string,string[]>(), pendingBySrcKey=new Map<string,string[]>();
+  for(const [id,link] of trackedById){
+    const key=trackedSrcKeys.get(id)!;
+    const index=link.state==='pending-part-deletion'?pendingBySrcKey:exactBySrcKey;
+    const ids=index.get(key)??[]; ids.push(id); index.set(key,ids);
+  }
+  const rowsByDefinition=new Map<string,Map<string,number[]>>();
+  rows.forEach((row,index)=>{
+    let byInstance=rowsByDefinition.get(row.sources.definitionId);
+    if(!byInstance){byInstance=new Map();rowsByDefinition.set(row.sources.definitionId,byInstance);}
+    for(const instanceId of row.sources.instanceIds){
+      const indices=byInstance.get(instanceId)??[];indices.push(index);byInstance.set(instanceId,indices);
+    }
+  });
+  const linkedRows=new Map<string,number[]>(), rowLinks=new Map<number,string[]>(rows.map((_,index)=>[index,[]]));
+  for(const [id,link,sources] of tracked){
+    const byInstance=rowsByDefinition.get(sources.definitionId), indices=new Set<number>();
+    for(const instanceId of sources.instanceIds)for(const index of byInstance?.get(instanceId)??[])indices.add(index);
+    const linked=[...indices].sort((a,b)=>a-b);linkedRows.set(id,linked);
+    if(link.state!=='pending-part-deletion')for(const index of linked)rowLinks.get(index)!.push(id);
+  }
+  const siblingKeys=new Map<string,string[]>();
+  for(const [id,indices] of linkedRows)siblingKeys.set(id,indices.map(index=>rows[index].key).sort(cmp));
   const changes:RowChange[]=[], reservedIds:Record<string,string>={}, reused=new Set<string>();
   rows.forEach((row,index)=>{
-    const exact=tracked.find(([id,link,sources])=>!reused.has(id)&&link.state!=='pending-part-deletion'&&srcKey(sources)===srcKey(row.sources));
+    const rowSrc=srcKey(row.sources);
+    const exactId=exactBySrcKey.get(rowSrc)?.find(id=>!reused.has(id));
     const candidates=rowLinks.get(index)??[];
     const splitFrom=candidates.filter(id=>(linkedRows.get(id)?.length??0)>1), merging=candidates.length>1;
     const related=merging?candidates:[...new Set([...candidates,...splitFrom])];
-    let partId=exact?.[0]; if(partId)reused.add(partId);
-    else if(related.length){const primary=related.slice().sort(cmp)[0];const siblings=(linkedRows.get(primary)??[]).map(i=>rows[i].key).sort(cmp);if((siblings.length<=1||siblings[0]===row.key)&&!reused.has(primary)){partId=primary;reused.add(primary);}}
-    const deletedIds=tracked.filter(([,link,sources])=>link.state==='pending-part-deletion'&&srcKey(sources)===srcKey(row.sources)).map(([id])=>id);
+    let partId=exactId; if(partId)reused.add(partId);
+    else if(related.length){const primary=related.reduce((lowest,id)=>cmp(id,lowest)<0?id:lowest);const siblings=siblingKeys.get(primary)??[];if((siblings.length<=1||siblings[0]===row.key)&&!reused.has(primary)){partId=primary;reused.add(primary);}}
+    const deletedIds=pendingBySrcKey.get(rowSrc)??[];
     deletedIds.forEach(id=>reused.add(id));
-    const kind:RowChange['kind']=merging?'merge':splitFrom.length?'split':exact||related.length?'update':'add';
+    const kind:RowChange['kind']=merging?'merge':splitFrom.length?'split':exactId||related.length?'update':'add';
     if(!partId&&!related.length)partId=undefined;
-    if(partId){const linked=tracked.find(([id])=>id===partId)?.[1],part=parts.get(partId);const changedFields=fields.filter(f=>!eq(valueFor(part,f),valueFor(row.fields as Part,f)));const rowSrc=srcKey(row.sources);const unchangedExact=Boolean(exact)&&linked?.state==='active'&&linked.cutlistId!==undefined&&srcKey(linked.current)===rowSrc&&srcKey(linked.lastApplied.sources)===rowSrc&&fields.every(f=>eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(row.fields as Part,f)))&&Boolean(part)&&changedFields.length===0&&!related.some(id=>id!==partId)&&deletedIds.length===0&&kind==='update';if(unchangedExact)return;const conflicts=linked?fields.filter(f=>!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(part,f))&&!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(row.fields as Part,f))):[];const manualFields=linked?fields.filter(f=>!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(part,f))&&(!eq(valueFor(part,f),valueFor(row.fields as Part,f))||!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(row.fields as Part,f)))):[];changes.push({kind,rowKey:row.key,partId,...(related.length?{relatedPartIds:related}:{}),sources:row.sources,fields:row.fields,changedFields,conflicts,manualFields,requiresDisposition:true});
+    if(partId){const linked=trackedById.get(partId),part=parts.get(partId);const changedFields=fields.filter(f=>!eq(valueFor(part,f),valueFor(row.fields as Part,f)));const unchangedExact=Boolean(exactId)&&linked?.state==='active'&&linked.cutlistId!==undefined&&srcKey(linked.current)===rowSrc&&srcKey(linked.lastApplied.sources)===rowSrc&&fields.every(f=>eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(row.fields as Part,f)))&&Boolean(part)&&changedFields.length===0&&!related.some(id=>id!==partId)&&deletedIds.length===0&&kind==='update';if(unchangedExact)return;const conflicts=linked?fields.filter(f=>!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(part,f))&&!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(row.fields as Part,f))):[];const manualFields=linked?fields.filter(f=>!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(part,f))&&(!eq(valueFor(part,f),valueFor(row.fields as Part,f))||!eq(valueFor(linked.lastApplied.fields as Part,f),valueFor(row.fields as Part,f)))):[];changes.push({kind,rowKey:row.key,partId,...(related.length?{relatedPartIds:related}:{}),sources:row.sources,fields:row.fields,changedFields,conflicts,manualFields,requiresDisposition:true});
     }else{const fresh=reserveId(row);reservedIds[row.key]=fresh;changes.push({kind,rowKey:row.key,...(related.length||deletedIds.length?{relatedPartIds:[...new Set([...related,...deletedIds])]}:{}),sources:row.sources,fields:row.fields,conflicts:[],manualFields:[],changedFields:fields,requiresDisposition:true});}
   });
   const mergedAway=new Set(changes.filter(change=>change.kind==='merge').flatMap(change=>(change.relatedPartIds??[]).filter(id=>id!==change.partId)));
