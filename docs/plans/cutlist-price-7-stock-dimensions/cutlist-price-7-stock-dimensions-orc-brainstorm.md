@@ -1,10 +1,10 @@
 ---
 name: cutlist-price-7-stock-dimensions
 type: brainstorm
-status: DRAFT
+status: PLANNED
 ready_for_planning: yes
 created: 2026-12-13
-plans: []
+plans: [docs/plans/cutlist-price-7-stock-dimensions/cutlist-price-7-stock-dimensions-orc-plan.md]
 ---
 
 # Brainstorm Scope: cutlist-price-7-stock-dimensions
