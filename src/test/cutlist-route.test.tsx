@@ -1,14 +1,15 @@
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routeTree } from '../routeTree.gen';
 import { createProject } from '../lib/planner/storage';
 import { exportProject, importProject } from '../lib/planner/model';
 import * as plannerModel from '../lib/planner/model';
 import { projectRepository } from '../lib/planner/repository.indexeddb';
 import type { ReadResult, ProjectKey } from '../lib/planner/repository';
-import type { Project } from '../lib/planner/model';
+import { boardFootCents, umFromInches, type Material, type Project, type StockOption } from '../lib/planner/model';
+import { optimizeMixedProject } from '../lib/planner/combined';
 import { ThemeProvider } from '../components/theme-provider';
 import { applyDesignCommand, newDesignDocument } from '../lib/planner/design/commands';
 
@@ -67,6 +68,114 @@ const success = (value: Project, localGeneration: number): ReadResult<Project> =
 const key: ProjectKey = { namespaceId: 'local', projectId: 'p' };
 const restorers: Array<() => void> = [];
 afterEach(() => { restorers.splice(0).forEach(restore => restore()); });
+
+const inch = (value: number) => ({ um: umFromInches(value) });
+const pricingProject = (kind: 'linear' | 'sheet', price: StockOption['price'], ownedQuantity: number): Project => {
+  const stock: StockOption = {
+    id: `${kind}-priced-stock`, name: 'Priced stock', length: inch(10),
+    ...(kind === 'sheet' ? { widthUm: umFromInches(10) } : {}),
+    ...(price === undefined ? {} : { price }), ownedQuantity,
+  };
+  const material: Material = { id: `${kind}-material`, name: 'Priced material', type: kind, stocks: [stock] };
+  return {
+    schemaVersion: 3, id: `${kind}-pricing`, name: 'Price eligibility', unitSystem: 'imperial',
+    kerf: inch(.125), trim: inch(.25), minOffcutLinear: inch(0),
+    minOffcutSheet: { shortSideUm: 0, longSideUm: 0 }, currency: 'CAD', taxRate: 10,
+    cutlists: [{ id: 'cutlist', name: 'Cutlist' }], planningGroups: [], createdAt: '', updatedAt: '',
+    parts: Array.from({ length: 3 }, (_, index) => ({
+      id: `${kind}-part-${index}`, name: `${kind} part ${index}`, materialId: material.id,
+      cutlistId: 'cutlist', length: inch(8), ...(kind === 'sheet' ? { width: inch(8) } : {}), quantity: 1,
+    })),
+    materials: [material],
+  };
+};
+
+const summarize = (plans: Array<{ stockCount: number; ownedUsed: number; costCents: number }>) => plans.reduce(
+  (total, plan) => ({ stockCount: total.stockCount + plan.stockCount, ownedUsed: total.ownedUsed + plan.ownedUsed, costCents: total.costCents + plan.costCents }),
+  { stockCount: 0, ownedUsed: 0, costCents: 0 },
+);
+
+describe('real planner price eligibility', () => {
+  it.each(['linear', 'sheet'] as const)('does not purchase missing or zero-priced %s stock and uses owned supply', kind => {
+    for (const price of [undefined, { cents: 0 }] as const) {
+      const noneOwned = optimizeMixedProject(pricingProject(kind, price, 0));
+      expect(noneOwned.valid).toBe(false);
+      expect(noneOwned.warnings).toEqual(expect.arrayContaining([
+        expect.objectContaining({ code: price === undefined ? 'missing-price' : 'capacity' }),
+      ]));
+      expect(kind === 'linear' ? noneOwned.linear.totalCostCents : noneOwned.sheets.totalCostCents).toBe(0);
+      const noneOwnedSummary = summarize(kind === 'linear' ? noneOwned.linear.plans : noneOwned.sheets.plans);
+      expect(noneOwnedSummary.stockCount - noneOwnedSummary.ownedUsed).toBe(0);
+
+      for (const ownedQuantity of [1, 2]) {
+        const result = optimizeMixedProject(pricingProject(kind, price, ownedQuantity));
+        expect(result.valid).toBe(false);
+        expect(result.warnings).toEqual(expect.arrayContaining([
+          expect.objectContaining({ code: price === undefined ? 'missing-price' : 'capacity' }),
+        ]));
+        expect(kind === 'linear' ? result.linear.totalCostCents : result.sheets.totalCostCents).toBe(0);
+        const summary = summarize(kind === 'linear' ? result.linear.plans : result.sheets.plans);
+        expect(summary.stockCount - summary.ownedUsed).toBe(0);
+      }
+
+      const fullyOwned = optimizeMixedProject(pricingProject(kind, price, 3));
+      expect(fullyOwned.valid).toBe(true);
+      const ownedPlans = kind === 'linear' ? fullyOwned.linear.plans : fullyOwned.sheets.plans;
+      const ownedSummary = summarize(ownedPlans);
+      expect(ownedSummary).toEqual({ stockCount: 3, ownedUsed: 3, costCents: 0 });
+      expect(ownedSummary.stockCount - ownedSummary.ownedUsed).toBe(0);
+      expect(fullyOwned.warnings).toEqual([]);
+    }
+  });
+
+  it.each(['linear', 'sheet'] as const)('buys only the shortfall for positively priced %s stock', kind => {
+    const rate = { cents: 725 };
+    for (const ownedQuantity of [0, 1, 2, 3]) {
+      const result = optimizeMixedProject(pricingProject(kind, rate, ownedQuantity));
+      const plans = kind === 'linear' ? result.linear.plans : result.sheets.plans;
+      const summary = summarize(plans);
+      expect(result.valid).toBe(true);
+      expect(summary).toEqual({ stockCount: 3, ownedUsed: ownedQuantity, costCents: (3 - ownedQuantity) * rate.cents });
+      expect(summary.stockCount - summary.ownedUsed).toBe(3 - ownedQuantity);
+      expect(result.warnings).toEqual([]);
+    }
+  });
+
+  it('uses board-foot volume and excludes unspecified stock placeholders from totals', () => {
+    const boardFootStock: StockOption = {
+      id: 'board-foot-stock', name: 'Board-foot stock', length: inch(12), widthUm: inch(2).um,
+      thicknessUm: inch(1).um, price: { cents: 500 }, priceBasis: 'board-foot', ownedQuantity: 0,
+    };
+    const boardFootProject = pricingProject('linear', { cents: 500 }, 0);
+    boardFootProject.parts = [{ ...boardFootProject.parts[0], length: inch(4), quantity: 1 }];
+    boardFootProject.materials = [{ id: 'linear-material', name: 'Lumber', type: 'linear', stocks: [boardFootStock] }];
+    boardFootProject.parts[0].materialId = 'linear-material';
+    const boardFootResult = optimizeMixedProject(boardFootProject);
+    expect(boardFootResult.valid).toBe(true);
+    expect(boardFootCents(boardFootStock)).toBe(83);
+    expect(boardFootResult.linear.totalCostCents).toBe(boardFootCents(boardFootStock));
+
+    const pricedBoard = pricingProject('linear', { cents: 725 }, 0);
+    pricedBoard.parts.push({ id: 'generic-board-part', name: 'Unspecified board', kind: 'linear', materialId: '', cutlistId: 'cutlist', length: inch(8), quantity: 1 });
+    const boardResult = optimizeMixedProject(pricedBoard);
+    expect(boardResult.valid).toBe(true);
+    expect(boardResult.linear.totalCostCents).toBe(3 * 725);
+    expect(boardResult.subtotalCents).toBe(3 * 725);
+    expect(boardResult.taxCents).toBe(Math.round(3 * 725 * .1));
+    expect(boardResult.totalCents).toBe(boardResult.subtotalCents + boardResult.taxCents);
+    expect(boardResult.linear.plans.some(plan => boardResult.genericStockIds.has(plan.stockId) && plan.costCents !== 0)).toBe(false);
+
+    const pricedSheet = pricingProject('sheet', { cents: 725 }, 0);
+    pricedSheet.parts.push({ id: 'generic-sheet-part', name: 'Unspecified sheet', kind: 'sheet', materialId: '', cutlistId: 'cutlist', length: inch(8), width: inch(8), quantity: 1 });
+    const sheetResult = optimizeMixedProject(pricedSheet);
+    expect(sheetResult.valid).toBe(true);
+    expect(sheetResult.sheets.totalCostCents).toBe(3 * 725);
+    expect(sheetResult.subtotalCents).toBe(3 * 725);
+    expect(sheetResult.taxCents).toBe(Math.round(3 * 725 * .1));
+    expect(sheetResult.totalCents).toBe(sheetResult.subtotalCents + sheetResult.taxCents);
+    expect(sheetResult.sheets.plans.some(plan => sheetResult.genericStockIds.has(plan.stockId) && plan.costCents !== 0)).toBe(false);
+  });
+});
 
 it.each(['v3', 'v1'] as const)('saves cleared optional values and round-trips zeros for a %s project', async version => {
   const project = optionalValuesFixture(version);
