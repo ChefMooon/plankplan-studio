@@ -1,21 +1,21 @@
 ---
 name: cutlist-price-1-preserve-drafts
 type: orc-plan
-status: APPROVED
+status: STOPPED
 source_brainstorm: docs/plans/cutlist-price-1-preserve-drafts/cutlist-price-1-preserve-drafts-orc-brainstorm.md
 planner: gpt-6.3-astra/low
-implementer: none
-dispatch: none
+implementer: codex gpt-6.1-terra medium
+dispatch: ctx_17d60092adb1
 created: 2026-12-14
-phases: 0/2
+phases: 1/2
 size: M
 files: 4
 plan_time: n/a
 plan_usage: '+17% session, +2% weekly (Codex, approximate across sessions through approval)'
 review: none
-reviewer: n/a
-review_rounds: 0
-findings: 0
+reviewer: antigravity/gemini-4-hydrogen
+review_rounds: 1
+findings: 3
 fixed: 0
 dropped: 0
 fix_cats: {}
@@ -111,5 +111,21 @@ None required. The browser checks belong to P2.
 - Planner: gpt-6.3-astra/low (Codex worker). Scouts: none.
 - plan_time: n/a
 - plan_usage: +17% session, +2% weekly (Codex, approximate across sessions through approval)
+
+### 2. Implementer started, P1 only (2026-12-16)
+- codex gpt-6.1-terra medium, dispatch ctx_17d60092adb1. Pre-start probe: codex session 4%, weekly 44%. HEAD 41246fc; plan anchors rechecked, still valid.
+- Phase gating: one commit per verified phase; P2 sent after P1 is reviewed and committed.
+
+### 3. P1 implementer report (2026-12-16)
+- STATUS done. P1 via luna_phase_1 (gpt-6-luna medium). Files: cutlist route, src/test/cutlist-route.test.tsx (new), docs/ARCHITECTURE.md. Checks: route vitest 14 pass, repository 4 pass, projection review 10 pass, lint, tsc -b, git diff --check pass. Negative controls verified except project-switch stale read (navigation unmounts the route). No deviations.
+- cost: stage=implement harness=codex model=gpt-6.1-terra/medium time=~58m usage=+50% session, +8% weekly (approximate)
+
+### 4. P1 review round 1 (2026-12-16)
+- Reviewer antigravity gemini-4-hydrogen medium, dispatch ctx_81292668f1f4. Verdict fixes-needed, 3 minor: (1) route file converted LF to CRLF (confirmed); (2) save queue duplicated between update and applyReviewedProjection, clone not at enqueue; (3) interrupted notification refresh + failed save does not promote to Conflict. Checks run by reviewer: 3 vitest files and lint pass; VISION and ARCHITECTURE ok.
+- All three sent to the implementer (same Codex worker).
+
+### 5. P1 fixes and commit; stopped on coordinator wind-down (2026-12-16)
+- Codex fixed all 3 findings (LF restored, shared typed queue, interrupted-read Conflict promotion plus tests). Re-verified by coordinator worker: route vitest 16 pass, lint, tsc -b, git diff --check, eol lf. Short Hydrogen re-review NOT run (wind-down); P1 committed after review round 1 only.
+- P1 committed. P2 not started. Resume: send P2 to dispatch ctx_b21595f07a34 (Codex worker still open and idle), then review, commit.
 
 <!-- run-log-end -->
