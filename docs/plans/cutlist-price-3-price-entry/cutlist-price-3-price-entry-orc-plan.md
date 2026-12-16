@@ -1,22 +1,22 @@
 ---
 name: cutlist-price-3-price-entry
 type: orc-plan
-status: APPROVED
+status: COMPLETED
 source_brainstorm: docs/plans/cutlist-price-3-price-entry/cutlist-price-3-price-entry-orc-brainstorm.md
 planner: gpt-6.3-astra/low
-implementer: none
-dispatch: none
+implementer: codex gpt-6.1-terra medium
+dispatch: ctx_f8154f40ce74
 created: 2026-12-14
-phases: 0/2
+phases: 2/2
 size: L
 files: 6
 plan_time: n/a
 plan_usage: n/a
-review: none
-reviewer: n/a
-review_rounds: 0
-findings: 0
-fixed: 0
+review: fixed
+reviewer: antigravity/gemini-4-hydrogen
+review_rounds: 4
+findings: 4
+fixed: 4
 dropped: 0
 fix_cats: {}
 fix_roots: {}
@@ -94,4 +94,22 @@ Run npm run test, npm run lint, npm run build and npm run capture:readme-screens
 **Technical evidence pending.** Real-core zero parity is a P1 check. Reconcile the later route harness with this draft before editing. If same-ID discard cannot reset pending text through the existing editor boundary, report the required integration change before expanding ownership.
 
 ## Run log
+### 2. Implementer started (2026-12-16)
+Plan rechecked vs code: no conflict (groups 4/5 landed; only line numbers drifted: price group 369-411, hint 474-476). Codex weekly 62% at start. codex/gpt-6.1-terra/medium, dispatch ctx_f8154f40ce74, phase by phase (P1 first). Reviewer: antigravity gemini-4-hydrogen.
+### 3. P1 implementer report (2026-12-16)
+STATUS done. Luna phase 1. File: src/test/cutlist-route.test.tsx (real-planner eligibility matrix, board-foot and placeholder cost tests). Checks: route suite 39 pass, release-readiness 3 pass, tsc pass, lint pass (existing hook warning), diff --check pass. No parity failure.
+### 4. P1 review and commit (2026-12-16)
+Hydrogen review ctx_521144de3345: fixes-needed (F1 minor: purchase-count assertion). Fix via same Codex dispatch (ctx_df8d00d4a778). Re-review ctx_8106de2010ae: clean. Committed P1 (see git log).
+### 5. P2 paused on open decision (2026-12-16)
+Codex found same-ID discard cannot reset a pending price draft without a reset-generation prop from the cutlist route (7th file). Asked coordinator; coordinator asked Gina for the owner decision; Codex told to hold, route not edited.
+### 6. Owner approved expansion (2026-12-16)
+Via coordinator/Gina: option (a), add src/routes/projects.$projectId.cutlist.tsx (reset-generation prop) plus a discard-clears-pending-draft test. Deviation recorded; commit with P2. Codex told to continue.
+### 7. P2 implementer report (2026-12-16)
+STATUS done (Luna phase 2). Files: StockPriceField.tsx (new), MaterialsStockEditor.tsx, projects.$projectId.cutlist.tsx (approved expansion, deviation), cutlist-route.test.tsx, planner-workflow.test.tsx, docs/DESIGN.md, CHANGELOG.md. Checks: four focused suites, tsc, lint, full suite 612, build passed before review fixes; route 58, workflow 22, tsc, lint after fixes; full suite and build not rerun after fixes. Browser and screenshots pending.
+### 8. P2 review round 1 (2026-12-16)
+Hydrogen ctx_0906dfc07acf: fixes-needed. F1 major 320px clipping of price label (stock-fields 2-col grid); F2 major JSON replace does not reset price draft; F3 minor test coverage (sheet/board-foot/currency labels, export invariance). Checks by reviewer pass: 4 focused suites, tsc, lint, full test 613, build. Browser: 1280 clean, 320 clipped. All three sent to Codex ctx_49131aa282d7.
+### 9. P2 re-review and commit (2026-12-16)
+Hydrogen re-review ctx_7dc97638f1c7: clean (60 route tests, lint, tsc; browser 320x480 and 1280x800 light/dark: no clipping or overflow). Committed P2 as dae9d41. Deviations: route file src/routes/projects.$projectId.cutlist.tsx added (owner-approved); no index.css change. Codex full suite 615 and build passed after fixes. Final step: README screenshot capture, to be restored.
+### 10. Wrap-up (2026-12-16)
+Codex hit its usage limit during the final screenshot step (after both phases were committed); worker ctx_9db4bcfb5d26 stopped; Hydrogen ctx_ec022bd39ce7 ran capture:readme-screenshots (exit 0, home-light/dark clean, docs/images restored). Captures show only the empty Projects home, so the cutlist stock price UI is not in them; browser verification was done in the P2 reviews. Commits: 08e79da (P1), dae9d41 (P2).
 <!-- run-log-end -->
