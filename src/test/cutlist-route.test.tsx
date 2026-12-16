@@ -1,5 +1,5 @@
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { routeTree } from '../routeTree.gen';
@@ -139,6 +139,237 @@ it('suppresses queued saves after a conflict and keeps the draft visible', async
   await waitFor(() => expect(screen.getByText(/Conflict · newer project data exists/)).toBeInTheDocument());
   expect(save).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText('Part name')).toHaveValue('12');
+});
+
+it('keeps conflict drafts until confirmed discard and uses the reloaded generation', async () => {
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture('A'), 4)).mockResolvedValueOnce(success(fixture('B'), 8));
+  const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'conflict' });
+  const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup');
+  const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); createObjectUrl.mockRestore(); anchorClick.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name');
+  await userEvent.clear(input); await userEvent.type(input, 'A edits');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Newer saved copy available');
+  expect(screen.queryByRole('button', { name: 'Reload project' })).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Part name')).toHaveValue('A edits');
+  expect(save).toHaveBeenCalledTimes(1);
+  await userEvent.click(screen.getByRole('button', { name: 'Export JSON' }));
+  const exported = createObjectUrl.mock.calls[0][0] as Blob;
+  expect(JSON.parse(await exported.text()).parts[0].name).toBe('A edits');
+  await userEvent.click(screen.getByRole('button', { name: 'Reload saved copy' }));
+  const recovery = screen.getByRole('region', { name: 'Saved copy conflict' });
+  expect(within(recovery).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  expect(screen.getByLabelText('Part name')).toHaveValue('A edits');
+  expect(get).toHaveBeenCalledTimes(1);
+  await userEvent.click(screen.getByRole('button', { name: 'Reload saved copy' }));
+  await userEvent.keyboard('{Tab}');
+  expect(screen.getByRole('button', { name: 'Discard local edits' })).toHaveFocus();
+  await userEvent.keyboard(' ');
+  expect(await screen.findByLabelText('Part name')).toHaveValue('B');
+  expect(screen.queryByText('Newer saved copy available. Export your edits before reloading.')).not.toBeInTheDocument();
+  await userEvent.clear(screen.getByLabelText('Part name')); await userEvent.type(screen.getByLabelText('Part name'), 'C');
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  expect(save.mock.calls[1][2]).toEqual({ localGeneration: 8 });
+});
+
+it('keeps conflict draft and reports a failed confirmed reload', async () => {
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture('A'), 4)).mockResolvedValueOnce({ ok: false, kind: 'storage-failure' }).mockResolvedValueOnce(success(fixture('B'), 8));
+  const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'conflict' });
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn()); restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) }); await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await userEvent.type(await screen.findByLabelText('Part name'), ' edit');
+  await userEvent.click(await screen.findByRole('button', { name: 'Reload saved copy' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
+  expect(await screen.findByText(/could not be reloaded/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Part name')).toHaveValue('A edit');
+  expect(screen.getByText('Newer saved copy available. Export your edits before reloading.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Reload saved copy' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
+  expect(await screen.findByLabelText('Part name')).toHaveValue('B');
+});
+
+it('cancels a quota-notification discard without reading or writing and focuses reload', async () => {
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValue(success(fixture('A'), 4));
+  const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'quota' });
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); }); restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) }); await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name');
+  await userEvent.clear(input); await userEvent.type(input, 'Edited');
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(7));
+  act(() => notify([key]));
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Newer saved copy available'));
+  await userEvent.click(screen.getByRole('button', { name: 'Reload saved copy' }));
+  await userEvent.click(within(screen.getByRole('region', { name: 'Saved copy conflict' })).getByRole('button', { name: 'Cancel' }));
+  expect(screen.getByRole('button', { name: 'Reload saved copy' })).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Export JSON' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Part name')).toHaveValue('Edited');
+  expect(get).toHaveBeenCalledTimes(1);
+  expect(save).toHaveBeenCalledTimes(7);
+});
+
+it('retains edits typed during confirmed reload and rejects the stale result', async () => {
+  const reload = deferred<ReadResult<Project>>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture('A'), 4)).mockReturnValueOnce(reload.promise);
+  const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'conflict' });
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn()); restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) }); await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name'); await userEvent.type(input, ' edit');
+  await userEvent.click(await screen.findByRole('button', { name: 'Reload saved copy' }));
+  const discard = screen.getByRole('button', { name: 'Discard local edits' });
+  fireEvent.click(discard);
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  await userEvent.type(screen.getByLabelText('Part name'), ' later');
+  await act(async () => { reload.resolve(success(fixture('B'), 8)); await reload.promise; });
+  expect(screen.getByLabelText('Part name')).toHaveValue('A edit later');
+  expect(await screen.findByText(/changed while reloading/)).toBeInTheDocument();
+  expect(screen.getByText('Newer saved copy available. Export your edits before reloading.')).toBeInTheDocument();
+});
+
+it('invalidates a reload when a competing save notification arrives', async () => {
+  const reload = deferred<ReadResult<Project>>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture('A'), 4)).mockReturnValueOnce(reload.promise);
+  const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'conflict' });
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); }); restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) }); await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name'); await userEvent.type(input, ' edit');
+  await userEvent.click(await screen.findByRole('button', { name: 'Reload saved copy' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  act(() => notify([key]));
+  await act(async () => { reload.resolve(success(fixture('B'), 8)); await reload.promise; });
+  expect(screen.getByLabelText('Part name')).toHaveValue('A edit');
+  expect(await screen.findByText(/changed while reloading/)).toBeInTheDocument();
+  expect(screen.getByText('Newer saved copy available. Export your edits before reloading.')).toBeInTheDocument();
+});
+
+it('cancels a confirmed reload in flight and ignores its late result', async () => {
+  const lateReload = deferred<ReadResult<Project>>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture('A'), 4)).mockReturnValueOnce(lateReload.promise).mockResolvedValueOnce(success(fixture('Current saved copy'), 9));
+  const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'conflict' });
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn()); restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) }); await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name'); await userEvent.type(input, ' edit');
+  await userEvent.click(await screen.findByRole('button', { name: 'Reload saved copy' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  const cancel = within(screen.getByRole('region', { name: 'Saved copy conflict' })).getByRole('button', { name: 'Cancel' });
+  expect(cancel).toBeEnabled();
+  await userEvent.click(cancel);
+  expect(screen.getByRole('button', { name: 'Reload saved copy' })).toHaveFocus();
+  await act(async () => { lateReload.resolve(success(fixture('Stale saved copy'), 8)); await lateReload.promise; });
+  expect(screen.getByLabelText('Part name')).toHaveValue('A edit');
+  expect(screen.getByText('Newer saved copy available. Export your edits before reloading.')).toBeInTheDocument();
+  expect(screen.queryByText(/changed while reloading|could not be reloaded/)).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Reload saved copy' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
+  expect(await screen.findByLabelText('Part name')).toHaveValue('Current saved copy');
+});
+
+it('keeps stale reload completions from changing the next p session', async () => {
+  const staleReload = deferred<ReadResult<Project>>();
+  const get = vi.spyOn(projectRepository, 'get')
+    .mockResolvedValueOnce(success(fixture('Original P'), 1))
+    .mockReturnValueOnce(staleReload.promise)
+    .mockResolvedValueOnce(success(fixture('Project Q', 'q'), 2))
+    .mockResolvedValueOnce(success(fixture('Current P'), 3))
+    .mockResolvedValueOnce(success(fixture('Reloaded P'), 4));
+  const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'conflict' });
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  const listeners: Array<(changed: ProjectKey[]) => void> = [];
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { listeners.push(listener); return vi.fn(); }); restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) }); await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await userEvent.type(await screen.findByLabelText('Part name'), ' edit');
+  await userEvent.click(await screen.findByRole('button', { name: 'Reload saved copy' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  await router.navigate({ to: '/projects/$projectId/cutlist', params: { projectId: 'q' } });
+  expect(await screen.findByLabelText('Part name')).toHaveValue('Project Q');
+  await router.navigate({ to: '/projects/$projectId/cutlist', params: { projectId: 'p' } });
+  expect(await screen.findByLabelText('Part name')).toHaveValue('Current P');
+  await userEvent.type(screen.getByLabelText('Part name'), ' edit');
+  await act(async () => listeners[2]([key]));
+  await userEvent.click(await screen.findByRole('button', { name: 'Reload saved copy' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(5));
+  await act(async () => { staleReload.resolve(success(fixture('Stale P'), 9)); await staleReload.promise; });
+  expect(await screen.findByLabelText('Part name')).toHaveValue('Reloaded P');
+  expect(screen.queryByText(/could not be reloaded|changed while reloading/)).not.toBeInTheDocument();
+});
+
+it('guards repeat discard submissions synchronously and waits for reads to become idle', async () => {
+  const refresh = deferred<ReadResult<Project>>();
+  const reload = deferred<ReadResult<Project>>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture('A'), 4)).mockReturnValueOnce(refresh.promise).mockReturnValueOnce(reload.promise);
+  const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'conflict' });
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); }); restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) }); await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name');
+  act(() => notify([key])); await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  await userEvent.type(input, ' edit');
+  act(() => notify([key]));
+  await userEvent.click(await screen.findByRole('button', { name: 'Reload saved copy' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
+  expect(await screen.findByText(/Wait for the current project read/)).toBeInTheDocument();
+  expect(get).toHaveBeenCalledTimes(2);
+  await act(async () => { refresh.resolve(success(fixture('External'), 5)); await refresh.promise; });
+  const discard = screen.getByRole('button', { name: 'Discard local edits' });
+  fireEvent.click(discard);
+  fireEvent.click(discard);
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(3));
+  await act(async () => { reload.resolve(success(fixture('B'), 8)); await reload.promise; });
+  expect(await screen.findByLabelText('Part name')).toHaveValue('B');
+});
+
+it('retains the draft and offers retry when the saved project is missing', async () => {
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture('A'), 4)).mockResolvedValueOnce({ ok: false, kind: 'not-found' });
+  const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'conflict' });
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn()); restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) }); await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await userEvent.type(await screen.findByLabelText('Part name'), ' edit');
+  await userEvent.click(await screen.findByRole('button', { name: 'Reload saved copy' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
+  expect(await screen.findByText(/saved project is no longer available/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Part name')).toHaveValue('A edit');
+  expect(screen.getByRole('button', { name: 'Reload saved copy' })).toBeInTheDocument();
+});
+
+it('focuses Add part after reloading a saved copy with no parts', async () => {
+  const noParts = fixture('Empty saved copy'); noParts.parts = [];
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture('A'), 4)).mockResolvedValueOnce(success(noParts, 8));
+  const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'conflict' });
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn()); restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) }); await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await userEvent.type(await screen.findByLabelText('Part name'), ' edit');
+  await userEvent.click(await screen.findByRole('button', { name: 'Reload saved copy' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
+  expect(await screen.findByText('Add parts to start planning your cuts.')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('button', { name: '＋ Add part' })).toHaveFocus());
 });
 
 it('ignores unrelated notifications and adopts a clean refresh', async () => {

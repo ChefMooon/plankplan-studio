@@ -18,7 +18,7 @@ export function ProjectWorkspaceShell({ projectId }: { projectId: string }) {
   const active = matches.some(match => match.routeId.endsWith('/cutlist')) ? 'cutlist' : 'design';
   const context: ShellState = { ...state, setProject, setStatus };
   return <ProjectShellContext.Provider value={context}><main className={`app-shell workspace ${active === 'design' ? 'design-page' : 'cutlist-page'}`}>
-    <header className="topbar"><Link to="/" className="brand"><img src={brandLogoSrc} alt="" /><span>PlankPlan <b>Studio</b></span></Link><div className="topbar-tools"><ProjectSaveStatus status={state.status || 'Saved locally'} />{state.status.startsWith('Conflict') && <button type="button" onClick={() => window.location.reload()}>Reload project</button>}<ThemeToggle /></div></header>
+    <header className="topbar"><Link to="/" className="brand"><img src={brandLogoSrc} alt="" /><span>PlankPlan <b>Studio</b></span></Link><div className="topbar-tools"><ProjectSaveStatus status={state.status || 'Saved locally'} />{active === 'design' && state.status.startsWith('Conflict') && <button type="button" onClick={() => window.location.reload()}>Reload project</button>}<ThemeToggle /></div></header>
     <ProjectNavigation projectId={projectId} projectName={state.projectName} active={active} onProjectInfo={state.projectInfo} />
     <Outlet />
   </main></ProjectShellContext.Provider>;

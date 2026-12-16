@@ -39,6 +39,8 @@ type CutlistSession = {
   queue: Promise<void>;
   pending: number;
   readPending: number;
+  reloadPending: boolean;
+  reloadRequestId: symbol | null;
   revision: number;
   persistedRevision: number;
   readEpoch: number;
@@ -52,6 +54,7 @@ function Cutlist() {
   const setShellProject = shell.setProject;
   const setShellStatus = shell.setStatus;
   const { projectId } = Route.useParams();
+  const sessionId = useMemo(() => Symbol(projectId), [projectId]);
   const [all, setAll] = useState<Project[]>([]);
   const [activeCutlistId, setActiveCutlistId] = useState('');
   const [planningSelection, setPlanningSelection] = useState<PlanningSelection | null>(null);
@@ -62,6 +65,8 @@ function Cutlist() {
   const sessionRef = useRef<CutlistSession | null>(null);
   const readProjectRef = useRef<((initial?: boolean) => void) | null>(null);
   const [saveStatus, setSaveStatus] = useState('');
+  const [conflictState, setConflictState] = useState<{ sessionId: symbol; value: boolean } | null>(null);
+  const hasConflict = conflictState?.sessionId === sessionId && conflictState.value;
   const [newPartMaterialId, setNewPartMaterialId] = useState('');
   const [materialFormOpen, setMaterialFormOpen] = useState(true);
   const [stockFormMaterialId, setStockFormMaterialId] = useState<string | null>(null);
@@ -84,8 +89,19 @@ function Cutlist() {
   const deletionTriggerId = useRef<string | null>(null);
   const [pendingReplacement, setPendingReplacement] = useState<Project | null>(null);
   const [importError, setImportError] = useState('');
+  const [reloadConfirmState, setReloadConfirmState] = useState<{ sessionId: symbol; value: boolean } | null>(null);
+  const reloadConfirm = reloadConfirmState?.sessionId === sessionId && reloadConfirmState.value;
+  const setReloadConfirm = (value: boolean) => setReloadConfirmState({ sessionId, value });
+  const [reloadPendingState, setReloadPendingState] = useState<{ sessionId: symbol; value: boolean } | null>(null);
+  const reloadPending = reloadPendingState?.sessionId === sessionId && reloadPendingState.value;
+  const [reloadErrorState, setReloadErrorState] = useState<{ sessionId: symbol; value: string } | null>(null);
+  const reloadError = reloadErrorState?.sessionId === sessionId ? reloadErrorState.value : '';
+  const setReloadError = (value: string) => setReloadErrorState({ sessionId, value });
+  const reloadButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelReloadRef = useRef<HTMLButtonElement>(null);
+  const markConflict = (owner: CutlistSession, value: boolean) => setConflictState({ sessionId: owner.id, value });
   useEffect(() => {
-    const current: CutlistSession = { id: Symbol(projectId), projectId, active: true, token: null, queue: Promise.resolve(), pending: 0, readPending: 0, revision: 0, persistedRevision: 0, readEpoch: 0, deferredChange: false, deferredRefresh: false, conflict: false };
+    const current: CutlistSession = { id: sessionId, projectId, active: true, token: null, queue: Promise.resolve(), pending: 0, readPending: 0, reloadPending: false, reloadRequestId: null, revision: 0, persistedRevision: 0, readEpoch: 0, deferredChange: false, deferredRefresh: false, conflict: false };
     sessionRef.current = current;
     const isCurrent = () => current.active && sessionRef.current === current;
     const adopt = (value: Project, token: ConcurrencyToken) => {
@@ -126,14 +142,16 @@ function Cutlist() {
     void read(true);
     const unsubscribe = projectRepository.subscribe('local', changed => {
       if (!isCurrent() || !changed.some(key => key.projectId === current.projectId)) return;
+      if (current.reloadPending) current.readEpoch++;
       if (current.pending > 0) current.deferredChange = true;
       else if (current.revision !== current.persistedRevision) {
         current.conflict = true;
+        markConflict(current, true);
         setSaveStatus('Conflict · newer project data exists. Reload before saving.');
       } else void read();
     });
     return () => { current.active = false; current.readEpoch++; unsubscribe(); if (sessionRef.current === current) sessionRef.current = null; if (readProjectRef.current) readProjectRef.current = null; };
-  },[projectId]);
+  },[projectId, sessionId]);
   const reconcileDeferred = (owner: CutlistSession) => {
     if (!owner.active || owner.pending > 0 || owner.readPending > 0) return;
     let shouldRefresh = false;
@@ -141,6 +159,7 @@ function Cutlist() {
       owner.deferredChange = false;
       if (owner.revision !== owner.persistedRevision) {
         owner.conflict = true;
+        markConflict(owner, true);
         setSaveStatus('Conflict · newer project data exists. Reload before saving.');
       } else if (!owner.conflict) shouldRefresh = true;
     }
@@ -169,6 +188,8 @@ function Cutlist() {
     setAll([savedProject]);
     setEditSequence(value => value + 1);
     const revision = ++owner.revision;
+    setReloadConfirm(false);
+    setReloadError('');
     if (owner.readPending > 0) owner.deferredRefresh = true;
     owner.readEpoch++;
     if (owner.conflict) return;
@@ -199,7 +220,7 @@ function Cutlist() {
           if (owner.active && (reviewed ? adoptedReviewedSave : owner.revision === revision)) setSaveStatus('Saved');
           resolveSave(true);
         } else {
-          if (result.kind === 'conflict') owner.conflict = true;
+          if (result.kind === 'conflict') { owner.conflict = true; if (owner.active) markConflict(owner, true); }
           if (owner.active && (result.kind === 'conflict' || owner.revision === revision)) setSaveStatus(result.kind === 'conflict' ? 'Conflict · newer project data exists. Reload before saving.' : result.kind === 'quota' ? 'Not saved · storage is full. Your edits remain here.' : 'Not saved · your edits remain here. Retry after checking storage.');
           resolveSave(false);
         }
@@ -427,6 +448,80 @@ function Cutlist() {
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${project.name || 'project'}.json`; anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
+  const confirmReload = async () => {
+    const owner = sessionRef.current;
+    if (!owner || !owner.active || sessionRef.current !== owner || !owner.conflict || owner.reloadPending || reloadPending) return;
+    if (owner.pending > 0 || owner.readPending > 0) {
+      setReloadError('Wait for the current project read or save to finish before reloading.');
+      return;
+    }
+    const revision = owner.revision;
+    const epoch = ++owner.readEpoch;
+    const requestId = Symbol('confirmed-reload');
+    owner.reloadPending = true;
+    owner.reloadRequestId = requestId;
+    owner.readPending++;
+    setReloadPendingState({ sessionId: owner.id, value: true });
+    setReloadError('');
+    const isCurrent = () => owner.active && sessionRef.current === owner;
+    try {
+      const result = await projectRepository.get({ namespaceId: 'local', projectId: owner.projectId });
+      if (!isCurrent() || owner.reloadRequestId !== requestId) return;
+      if (owner.readEpoch !== epoch || owner.revision !== revision || owner.pending > 0 || owner.deferredChange) {
+        setReloadError('The saved copy changed while reloading. Your edits remain here. Try again.');
+        setReloadConfirm(false);
+        return;
+      }
+      if (!result.ok) {
+        setReloadError(result.kind === 'not-found' ? 'The saved project is no longer available. Your edits remain here.' : 'The saved copy could not be reloaded. Your edits remain here. Try again.');
+        setReloadConfirm(false);
+        return;
+      }
+      setAll([result.value]);
+      setActiveCutlistId(active => result.value.cutlists.some(list => list.id === active) ? active : result.value.cutlists[0]?.id ?? '');
+      owner.token = result.token;
+      owner.persistedRevision = owner.revision;
+      owner.conflict = false;
+      markConflict(owner, false);
+      owner.deferredChange = false;
+      owner.deferredRefresh = false;
+      setLocalGeneration(result.token.localGeneration);
+      setDimensionDrafts({});
+      setPlanningSelection(null);
+      setSharedSourceAcknowledgment(null);
+      setEditSequence(value => value + 1);
+      setSaveStatus('Saved');
+      setReloadConfirm(false);
+      window.setTimeout(() => {
+        if (!isCurrent()) return;
+        document.getElementById('add-part')?.focus();
+      }, 0);
+    } catch {
+      if (!isCurrent() || owner.reloadRequestId !== requestId) return;
+      setReloadError('The saved copy could not be reloaded. Your edits remain here. Try again.');
+      setReloadConfirm(false);
+    } finally {
+      owner.reloadPending = false;
+      owner.readPending--;
+      if (owner.reloadRequestId === requestId) {
+        owner.reloadRequestId = null;
+        if (isCurrent()) setReloadPendingState({ sessionId: owner.id, value: false });
+      }
+      reconcileDeferred(owner);
+    }
+  };
+  const cancelReload = () => {
+    const owner = sessionRef.current;
+    if (owner?.active && owner.id === sessionId && owner.reloadPending) {
+      owner.readEpoch++;
+      owner.reloadRequestId = null;
+      owner.reloadPending = false;
+      setReloadPendingState({ sessionId: owner.id, value: false });
+    }
+    setReloadConfirm(false);
+    setReloadError('');
+    window.setTimeout(() => reloadButtonRef.current?.focus(), 0);
+  };
   const downloadCsv = () => {
     if (!result || !sheetResult || !planningProject) return;
     const url = URL.createObjectURL(new Blob([exportCutCsv(planningProject, result.plans, sheetResult.plans)], { type: 'text/csv;charset=utf-8' }));
@@ -531,6 +626,7 @@ function Cutlist() {
         window.setTimeout(() => (survivor ? document.getElementById(`stock-name-${survivor.id}`) : document.getElementById(`add-stock-${material.id}`))?.focus(), 0);
       }
     }} />
+    {hasConflict && <section className="cutlist-conflict" aria-label="Saved copy conflict" aria-describedby="cutlist-conflict-message"><p id="cutlist-conflict-message" role="alert">Newer saved copy available. Export your edits before reloading.</p>{!reloadConfirm ? <button ref={reloadButtonRef} type="button" className="secondary compact" onClick={() => { setReloadConfirm(true); setReloadError(''); window.setTimeout(() => cancelReloadRef.current?.focus(), 0); }}>Reload saved copy</button> : <div><p>Discard local edits and replace this tab’s edits with the saved copy?</p><button ref={cancelReloadRef} type="button" className="secondary compact" onClick={cancelReload}>Cancel</button> <button type="button" className="secondary compact" disabled={reloadPending} onClick={() => void confirmReload()}>{reloadPending ? 'Reloading…' : 'Discard local edits'}</button></div>}{reloadError && <p role="alert">{reloadError}</p>}</section>}
     <CutlistManager lists={project.cutlists} activeId={activeCutlist?.id ?? ''} onActiveChange={id => { setActiveCutlistId(id); setDimensionDrafts({}); if (!planningSelection || planningSelection.kind === 'cutlist') { setPlanningSelection({ kind: 'cutlist', cutlistId: id }); setSharedSourceAcknowledgment(null); } }} onCreate={name => manageCutlist('create', '', name)} onRename={(id, name) => manageCutlist('rename', id, name)} onDuplicate={(id, mode) => { manageCutlist('duplicate', id, undefined, undefined, false, mode); }} onDelete={(id, destinationId, deleteParts, resolutions, reviewedConflicts, allocations) => manageCutlist('delete', id, undefined, destinationId, deleteParts, 'independent', resolutions, reviewedConflicts, allocations) ?? { kind: 'done' }} linkedPartCount={id => project.parts.filter(part => part.cutlistId === id && !!project.design?.partLinks[part.id]).length} designReview={activeCutlist && <DesignProjectionReview project={project} cutlistId={activeCutlist.id} editSequence={editSequence} localGeneration={localGeneration} saveStatus={saveStatus || 'Saved locally'} onApply={applyReviewedProjection} />} />
     <PlanningScopeControls key={project.id} project={project} activeCutlistId={activeCutlist?.id ?? ''} selection={effectiveSelection} onSelectionChange={selection => { setPlanningSelection(selection); setSharedSourceAcknowledgment(null); }} onSaveGroup={savePlanningGroup} onDeleteGroup={deletePlanningGroup} />
     {planningGroupError && <p className="planning-scope-error" role="alert">{planningGroupError}</p>}
