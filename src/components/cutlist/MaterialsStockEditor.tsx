@@ -8,8 +8,10 @@ import { CaretDown } from '@phosphor-icons/react';
 import type { Material, StockOption } from '@/lib/planner/model';
 import { StockCreationForm } from './StockCreationForm';
 import { MaterialTypeToggle } from './MaterialTypeToggle';
+import { StockPriceField } from './StockPriceField';
 
 interface MaterialsStockEditorProps extends SharedEditorProps {
+  priceDraftResetGeneration: number;
   materialFormOpen: boolean;
   setMaterialFormOpen: Dispatch<SetStateAction<boolean>>;
   closeMaterialForm: () => void;
@@ -26,6 +28,7 @@ interface MaterialsStockEditorProps extends SharedEditorProps {
 }
 
 export function MaterialsStockEditor({
+  priceDraftResetGeneration,
   project,
   update,
   dimensionProps,
@@ -366,47 +369,17 @@ export function MaterialsStockEditor({
                                 ]}
                               />
                             </label>
-                            <div className="number-field">
-                              <label htmlFor={`number-stepper-stock-price-${s.id}`}>
-                                Manual price ($) · enter unless owned
-                              </label>
-                              <NumberStepper
-                                id={`number-stepper-stock-price-${s.id}`}
-                                aria-label="Stock price"
-                                aria-required="true"
-                                placeholder="Required for purchase"
-                                type="number"
-                                min={0}
-                                step={0.01}
-                                fineStep={0.01}
-                                emptyStepFrom={0}
-                                value={s.price ? (s.price.cents / 100).toFixed(2) : ''}
-                                // Typed onChange parsing stays in the caller.
-                                onChange={(e) =>
-                                  updateStock(m.id, s.id, (x) => {
-                                    if (e.target.value === '') {
-                                      const next = { ...x };
-                                      delete next.price;
-                                      return next;
-                                    }
-                                    return {
-                                      ...x,
-                                      price: { cents: Math.max(0, Math.round(Number(e.target.value) * 100)) },
-                                    };
-                                  })
-                                }
-                                onStep={(value) =>
-                                  updateStock(m.id, s.id, (x) => {
-                                    if (value === null) {
-                                      const next = { ...x };
-                                      delete next.price;
-                                      return next;
-                                    }
-                                    return { ...x, price: { cents: Math.round(value * 100) } };
-                                  })
-                                }
-                              />
-                            </div>
+                            <StockPriceField
+                              key={`${project.id}:${s.id}:${priceDraftResetGeneration}`}
+                              stock={s}
+                              materialName={m.name}
+                              currency={project.currency}
+                              unit={m.type === 'sheet' ? 'sheet' : s.priceBasis === 'board-foot' ? 'board foot' : 'stock piece'}
+                              onCommit={cents => updateStock(m.id, s.id, current => {
+                                if (cents === undefined) { const next = { ...current }; delete next.price; return next; }
+                                return { ...current, price: { cents } };
+                              })}
+                            />
                             <div className="number-field">
                               <label htmlFor={`number-stepper-owned-${s.id}`}>Owned quantity</label>
                               <NumberStepper
@@ -471,11 +444,6 @@ export function MaterialsStockEditor({
                               />
                             </div>
                           </div>
-                          {(!s.price || s.price.cents === 0) && (
-                            <small className="field-help">
-                              No positive purchase price entered. This stock can be planned only from owned quantity.
-                            </small>
-                          )}
                         </div>
                       </div>
                     </div>

@@ -449,7 +449,10 @@ describe('local project workflow', () => {
     await user.click(screen.getByRole('combobox', { name: 'Stock for new parts' }));
     await user.click(await screen.findByRole('option', { name: /Material 1 ·/ }));
     await user.click(await screen.findByRole('button', { name: /add part/i }));
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Stock price' }), { target: { value: '12.50' } });
+    const price = screen.getByRole('textbox', { name: /Stock price · Material 1 ·/ });
+    await user.clear(price);
+    await user.type(price, '12.50');
+    await user.keyboard('{Enter}{Tab}');
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Owned stock quantity' }), { target: { value: '1' } });
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Stock purchase limit' }), { target: { value: '0' } });
     expect(await screen.findByText(/Estimated purchase subtotal/)).toBeInTheDocument();
@@ -458,33 +461,26 @@ describe('local project workflow', () => {
     await waitFor(async () => expect((await savedProject('Stock workflow'))?.materials[0].stocks[0]).toMatchObject({ ownedQuantity: 1, quantityLimit: 0, price: { cents: 1250 } }));
   });
 
-  it('never invents a stock price or purchase limit when stepping a blank field', async () => {
+  it('keeps direct price entry separate from purchase-limit stepping', async () => {
     const user = userEvent.setup(); await renderApp();
     await startCutlistProject(user, 'Blank price steps');
     await user.click(screen.getByRole('button', { name: /create material/i }));
-    const price = () => screen.getByRole('spinbutton', { name: 'Stock price' });
+    const price = () => screen.getByRole('textbox', { name: /Stock price · Material 1 ·/ });
     const limit = () => screen.getByRole('spinbutton', { name: 'Stock purchase limit' });
-    const noPrice = /No positive purchase price entered\. This stock can be planned only from owned quantity\./;
-    expect(price()).toHaveValue(null);
-    expect(screen.getByText(noPrice)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Decrease Stock price' }));
-    expect(price()).toHaveValue(null);
+    expect(price()).toHaveValue('');
+    expect(screen.getByText(/Price unknown\. Only owned quantity can be used without a positive price\./)).toBeInTheDocument();
+    fireEvent.keyDown(price(), { key: 'ArrowUp' });
+    fireEvent.keyDown(price(), { key: 'ArrowDown' });
+    fireEvent.wheel(price(), { deltaY: -100 });
+    expect(price()).toHaveValue('');
     await user.click(screen.getByRole('button', { name: 'Decrease Stock purchase limit' }));
     expect(limit()).toHaveValue(null);
-
-    await user.click(screen.getByRole('button', { name: 'Increase Stock price' }));
-    expect(price()).toHaveValue(0);
-    await user.click(screen.getByRole('button', { name: 'Increase Stock price' }));
-    expect(price()).toHaveValue(0.01);
     await user.click(screen.getByRole('button', { name: 'Increase Stock purchase limit' }));
     expect(limit()).toHaveValue(1);
-
-    fireEvent.change(price(), { target: { value: '0' } });
-    expect(price()).toHaveValue(0);
-    expect(screen.getByText(noPrice)).toBeInTheDocument();
-    fireEvent.change(price(), { target: { value: '12.50' } });
-    expect(screen.queryByText(noPrice)).not.toBeInTheDocument();
+    await user.clear(price()); await user.type(price(), '0'); await user.keyboard('{Enter}');
+    expect(screen.getByText(/Zero entered\. Only owned quantity can be used without a positive price\./)).toBeInTheDocument();
+    await user.clear(price()); await user.type(price(), '12.50'); await user.keyboard('{Enter}{Tab}');
+    await waitFor(async () => expect((await savedProject('Blank price steps'))?.materials[0].stocks[0]).toMatchObject({ price: { cents: 1250 } }));
   });
 
   it('exposes CSV export and opens the browser print flow from results', async () => {

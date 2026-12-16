@@ -61,6 +61,7 @@ function Cutlist() {
   const [sharedSourceAcknowledgment, setSharedSourceAcknowledgment] = useState<{ fingerprint: string; acknowledged: boolean } | null>(null);
   const [editSequence, setEditSequence] = useState(0);
   const [localGeneration, setLocalGeneration] = useState(0);
+  const [priceDraftResetGeneration, setPriceDraftResetGeneration] = useState(0);
   const [loadStatus, setLoadStatus] = useState('Loading project…');
   const sessionRef = useRef<CutlistSession | null>(null);
   const readProjectRef = useRef<((initial?: boolean) => void) | null>(null);
@@ -489,6 +490,7 @@ function Cutlist() {
         return;
       }
       setAll([result.value]);
+      setPriceDraftResetGeneration(value => value + 1);
       setBackupErrorState(null);
       setActiveCutlistId(active => result.value.cutlists.some(list => list.id === active) ? active : result.value.cutlists[0]?.id ?? '');
       owner.token = result.token;
@@ -593,6 +595,7 @@ function Cutlist() {
     <ConfirmationDialog open={pendingReplacement !== null} title="Replace project from JSON?" description={`Replace the current project “${project.name}” with “${pendingReplacement?.name ?? ''}”? This replaces all its saved Design and Cutlist contents and cannot be undone.`} confirmLabel="Replace project" onOpenChange={open => { if (!open) setPendingReplacement(null); }} restoreFocus={restoreImportFocus} onConfirm={() => {
       if (!pendingReplacement) return;
       update(restoreProjectDocument(project, pendingReplacement));
+      setPriceDraftResetGeneration(value => value + 1);
       setBackupErrorState(null);
       setPendingReplacement(null);
       setDimensionDrafts({});
@@ -657,7 +660,7 @@ function Cutlist() {
     </div>
     <div className={`workspace-grid ${planExpanded ? 'plan-expanded' : ''}`}><section className="editor-column">
       <PartsEditor project={project} update={update} dimensionProps={dimensionProps} dropProps={dropProps} dragHandle={dragHandle} quickActions={quickActions} moveItem={moveItem} announceMove={announceMove} setOrderAnnouncement={setOrderAnnouncement} deletionTriggerId={deletionTriggerId} setPendingDeletion={setPendingDeletion} projectSettingsExpanded={projectSettingsExpanded} toggleProjectSettings={toggleProjectSettings} newPartMaterialId={newPartMaterialId} setNewPartMaterialId={setNewPartMaterialId} stockOptions={stockOptions} addPart={addPart} settingsTab={settingsTab} setSettingsTab={setSettingsTab} setDimensionDrafts={setDimensionDrafts} orderedParts={orderedParts} orderAnnouncement={orderAnnouncement} />
-      <MaterialsStockEditor project={project} update={update} dimensionProps={dimensionProps} dropProps={dropProps} dragHandle={dragHandle} quickActions={quickActions} moveItem={moveItem} announceMove={announceMove} setOrderAnnouncement={setOrderAnnouncement} deletionTriggerId={deletionTriggerId} setPendingDeletion={setPendingDeletion} materialFormOpen={materialFormOpen} setMaterialFormOpen={setMaterialFormOpen} closeMaterialForm={closeMaterialForm} orderedMaterials={orderedMaterials} orderedStocks={orderedStocks} collapsedMaterialIds={collapsedMaterialIds} setCollapsedMaterialIds={setCollapsedMaterialIds} collapsedStockIds={collapsedStockIds} setCollapsedStockIds={setCollapsedStockIds} stockFormMaterialId={stockFormMaterialId} setStockFormMaterialId={setStockFormMaterialId} updateMaterial={updateMaterial} updateStock={updateStock} />
+      <MaterialsStockEditor project={project} priceDraftResetGeneration={priceDraftResetGeneration} update={update} dimensionProps={dimensionProps} dropProps={dropProps} dragHandle={dragHandle} quickActions={quickActions} moveItem={moveItem} announceMove={announceMove} setOrderAnnouncement={setOrderAnnouncement} deletionTriggerId={deletionTriggerId} setPendingDeletion={setPendingDeletion} materialFormOpen={materialFormOpen} setMaterialFormOpen={setMaterialFormOpen} closeMaterialForm={closeMaterialForm} orderedMaterials={orderedMaterials} orderedStocks={orderedStocks} collapsedMaterialIds={collapsedMaterialIds} setCollapsedMaterialIds={setCollapsedMaterialIds} collapsedStockIds={collapsedStockIds} setCollapsedStockIds={setCollapsedStockIds} stockFormMaterialId={stockFormMaterialId} setStockFormMaterialId={setStockFormMaterialId} updateMaterial={updateMaterial} updateStock={updateStock} />
     </section>
     {displayPlanningProject && <CutPlan project={displayPlanningProject} mixedResult={mixedResult} expanded={planExpanded} onExpandedChange={setPlanExpanded} />}</div>
   </>;
