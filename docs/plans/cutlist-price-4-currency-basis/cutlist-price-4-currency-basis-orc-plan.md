@@ -1,11 +1,11 @@
 ---
 name: cutlist-price-4-currency-basis
 type: orc-plan
-status: APPROVED
+status: STOPPED
 source_brainstorm: docs/plans/cutlist-price-4-currency-basis/cutlist-price-4-currency-basis-orc-brainstorm.md
 planner: gpt-6.3-astra/low
-implementer: none
-dispatch: none
+implementer: antigravity gemini-4-hydrogen
+dispatch: ctx_7d624e3949cb
 created: 2026-12-14
 phases: 0/2
 size: M
@@ -137,5 +137,13 @@ F1–F3 implementation, F5–F7, exchange or basis conversion, automatic pricing
 ### 1. Planned (2026-12-14)
 
 Owner approved the plan. Planner gpt-6.3-astra/low. No scouts. Planning time and usage n/a. Implementation has not started.
+
+### 2. Implementer started (2026-12-16)
+
+Recheck vs code: no conflict (PartsEditor writes currency immediately, MaterialsStockEditor keeps rate on basis change, groups 4-6 COMPLETED; route is src/routes/projects.$projectId.cutlist.tsx). Fallback models (Codex out of allowance): implementer antigravity/gemini-4-hydrogen (dispatch ctx_7d624e3949cb, P1 then P2 in the same session, one phase at a time); reviewer claude:sonnet per phase.
+
+### 3. Stopped, Codex-only rule (2026-12-16)
+
+Owner rule via Gina: only Codex implements; Codex is out until 5:31 p.m. Hydrogen implementer (ctx_7d624e3949cb) was stopped mid-P1, before any report, review or commit. No commits made. Its uncommitted P1 work (PartsEditor.tsx, route, cutlist-route.test.tsx, DESIGN.md, CHANGELOG.md; unverified, unreviewed) was parked as a patch at C:/Users/justi/AppData/Local/Temp/claude/773e1ddd8813b902/f841b1c1-7ff1-40b2-8c02-4e8a41e9b2fe/scratchpad/plankplan20-p1-partial.patch and the source edits reverted by explicit path. Approved deviation that stands for the resume: P1 also edits src/routes/projects.$projectId.cutlist.tsx (pass priceDraftResetGeneration to PartsEditor) with a test that a confirmed reload and a JSON restore with unchanged currency clear a pending relabel. Resume point: start P1 from scratch with Codex (the patch is optional reference only), then P2. phases: 0/2.
 
 <!-- run-log-end -->
