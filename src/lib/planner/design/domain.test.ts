@@ -19,6 +19,14 @@ describe('renderer-free design geometry',()=>{
   it('matches the frozen projection oracle across named matching shapes and seeded projects',()=>{
     let state=0x51f15e;
     const next=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state;};
+    const shuffle=<T,>(items:T[])=>{
+      const shuffled=[...items];
+      for(let index=shuffled.length-1;index>0;index--){
+        const other=next()%(index+1);
+        [shuffled[index],shuffled[other]]=[shuffled[other],shuffled[index]];
+      }
+      return shuffled;
+    };
     const compare=(project:Project,label:string)=>{
       const realCalls:string[]=[], referenceCalls:string[]=[];
       const real=createProjectionPreview(project,7,3,row=>{const id=`${label}-reserved-${realCalls.length}`;realCalls.push(row.key);return id;});
@@ -61,7 +69,8 @@ describe('renderer-free design geometry',()=>{
     expect(compare(unsorted,'named-unsorted-instance-ids').changes).toHaveLength(0);
     // A deterministic family exercises exact reuse, unsorted source IDs, shared
     // definitions, split/merge candidates, pending links, and cutlist filtering.
-    const generatedKinds=new Set<string>(), generatedStates=new Set<string>();let generatedOtherCutlist=false,generatedCurrentUnset=false;
+    const generatedKinds=new Set<string>(), generatedStates=new Set<string>();let generatedOtherCutlist=false;
+    let generatedSplitCount=0,generatedMergeCount=0,generatedUnsetUpdateCount=0;
     for(let sample=0;sample<240;sample++){
       let project=empty;
       let reserved=0;
@@ -72,35 +81,98 @@ describe('renderer-free design geometry',()=>{
         if(made.ok)project=made.project;
       }
       if(sample%3===0){const initial=createProjectionPreview(project,1,1,()=>`part-${sample}-${reserved++}`);const applied=applyReviewed(project,initial,1,1);project={...project,parts:applied.parts,design:applied.design};}
+      const projectShape=project;
       const links={...project.design!.partLinks};
       for(const [id,link] of Object.entries(links)){
         if((next()%7)===0) links[id]={...link,state:'pending-part-deletion',reasons:['part-deleted'],current:link.current??link.lastApplied.sources};
         else if((next()%5)===0){const sources=link.current??link.lastApplied.sources;links[id]={...link,current:{...sources,instanceIds:[...sources.instanceIds].reverse()}};}
         generatedStates.add(links[id].state);
       }
+      const tiedSource=shuffle(Object.values(links))[0];
+      if(tiedSource)for(let extra=0;extra<1+next()%3;extra++)links[`tied-${sample}-${extra}`]={...tiedSource,...(tiedSource.current?{current:{...tiedSource.current,instanceIds:shuffle(tiedSource.current.instanceIds)}}:{})};
       if(sample%5===0){const first=Object.values(links)[0];if(first)links[`orphan-${sample}`]={...first,state:'active',current:{definitionId:'orphan-definition',instanceIds:['orphan-instance']},lastApplied:{...first.lastApplied,sources:{definitionId:'orphan-definition',instanceIds:['orphan-instance']}}};}
       if(sample%3===0){const active=Object.entries(links).find(([,link])=>link.state==='active');if(active){const [id,link]=active;links[id]={...link,lastApplied:{...link.lastApplied,fields:{...link.lastApplied.fields,name:'Stale generated name'}}};}}
       if(sample%4===0){const first=Object.values(links)[0];if(first){links[`other-${sample}`]={...first,cutlistId:'other-cutlist'};generatedOtherCutlist=true;}}
       project={...project,design:{...project.design!,partLinks:links}};
       const result=compare(project,`seed-${sample}`);result.changes.forEach(change=>generatedKinds.add(change.kind));
       if(sample%3===0){
-        for(const [label,fixture] of [['split',buildSplit()],['merge',buildMerge()]] as const){
+        let splitProject=empty;
+        const boardCount=2+next()%4;
+        for(let board=0;board<boardCount;board++){
+          const created=applyDesignCommand(splitProject,{type:'create-board',id:`generated-${sample}-board-${board}`,definitionId:`generated-${sample}-definition-${board}`,name:`Generated ${sample}-${board}`,materialId:'wood',lengthUm:100+next()%900,widthUm:20+next()%80,thicknessUm:10});
+          if(created.ok)splitProject=created.project;
+        }
+        const sourceInstance=splitProject.design!.instances[next()%splitProject.design!.instances.length];
+        if(!sourceInstance)throw Error('expected randomized source instance');
+        const duplicateId=`generated-duplicate-${sample}`;
+        const duplicated=applyDesignCommand(splitProject,{type:'duplicate-instance',sourceId:sourceInstance.id,id:duplicateId});
+        if(!duplicated.ok)throw Error(duplicated.message);
+        let initialReserved=0;
+        const initial=createProjectionPreview(duplicated.project,1,1,()=>`generated-part-${sample}-${initialReserved++}`);
+        const applied=applyReviewed(duplicated.project,initial,1,1);
+        const saved={...duplicated.project,parts:applied.parts,design:applied.design};
+        const scalePpm=2_000_000;
+        const scaled=applyDesignCommand(saved,{type:'set-instance-transform',instanceId:duplicateId,scalePpm:[scalePpm,1_000_000,1_000_000],reason:'instance-scaled'});
+        if(!scaled.ok)throw Error(scaled.message);
+        splitProject=scaled.project;
+        let mergeProject=splitProject;
+        let mergeReserved=0;
+        const splitPreview=createProjectionPreview(mergeProject,2,1,()=>`generated-merge-part-${sample}-${mergeReserved++}`);
+        const splitApplied=createApplyIntent(mergeProject,splitPreview,Object.fromEntries(splitPreview.changes.map(change=>[change.rowKey,{disposition:'apply' as const}])),{editSequence:2,localGeneration:1});
+        mergeProject={...mergeProject,parts:splitApplied.parts,design:splitApplied.design};
+        const restored=applyDesignCommand(mergeProject,{type:'set-instance-transform',instanceId:duplicateId,scalePpm:[1_000_000,1_000_000,1_000_000],reason:'instance-scaled'});
+        if(!restored.ok)throw Error(restored.message);
+        mergeProject=restored.project;
+        const withTiedLinks=(fixture:Project,prefix:string)=>{
+          const shuffled=shuffle(Object.entries(fixture.design!.partLinks));
+          const source=shuffled[0]?.[1];
+          if(!source)return fixture;
+          const partLinks={...fixture.design!.partLinks};
+          for(let extra=0;extra<1+next()%3;extra++){
+            const tiedLink={...source,state:'pending-part-deletion' as const,reasons:['part-deleted' as const]};
+            if(source.current)tiedLink.current={...source.current,instanceIds:shuffle(source.current.instanceIds)};
+            partLinks[`${prefix}-tied-${sample}-${extra}`]=tiedLink;
+          }
+          const shuffledWithTies=shuffle(Object.entries(partLinks));
+          return {...fixture,design:{...fixture.design!,partLinks:Object.fromEntries(shuffledWithTies)}};
+        };
+        splitProject=withTiedLinks(splitProject,'split');
+        mergeProject=withTiedLinks(mergeProject,'merge');
+        for(const [label,fixture] of [['split',splitProject],['merge',mergeProject]] as const){
           const generated=compare(fixture,`seed-${sample}-${label}`);
           generated.changes.forEach(change=>generatedKinds.add(change.kind));
+          const outcomeCount=generated.changes.filter(change=>change.kind===label).length;
+          if(label==='split')generatedSplitCount+=outcomeCount;
+          else generatedMergeCount+=outcomeCount;
+          expect(outcomeCount,`${label} oracle outcome count in randomized ${label} sample ${sample}`).toBeGreaterThan(0);
         }
-        const link=Object.values(exact.design!.partLinks)[0];
-        if(link){
-          const unsetLink={...link,state:'pending-removal' as const,reasons:['source-deleted' as const]};
+        const unsetLinkSource=Object.values(projectShape.design!.partLinks)[0];
+        if(unsetLinkSource){
+          const unsetLink={...unsetLinkSource,state:'pending-removal' as const,reasons:['source-deleted' as const]};
           delete (unsetLink as {current?:unknown}).current;
-          const fixture={...exact,design:{...exact.design!,partLinks:{[`seed-unset-${sample}`]:unsetLink}}};
+          const unsetKey=Object.keys(projectShape.design!.partLinks)[0];
+          const unsetLinks={...projectShape.design!.partLinks};
+          const tiedEntry=Object.entries(unsetLinks).find(([id])=>id!==unsetKey);
+          if(tiedEntry){
+            const [,tiedSource]=tiedEntry;
+            for(let extra=0;extra<1+next()%3;extra++)unsetLinks[`unset-tied-${sample}-${extra}`]={...tiedSource,state:'pending-part-deletion',reasons:['part-deleted'],...(tiedSource.current?{current:{...tiedSource.current,instanceIds:shuffle(tiedSource.current.instanceIds)}}:{})};
+          }
+          unsetLinks[unsetKey]=unsetLink;
+          const shuffledLinks=shuffle(Object.entries(unsetLinks));
+          const fixture={...projectShape,design:{...projectShape.design!,partLinks:Object.fromEntries(shuffledLinks)}};
           const generated=compare(fixture,`seed-${sample}-current-unset`);
           generated.changes.forEach(change=>generatedKinds.add(change.kind));
-          generatedCurrentUnset ||= generated.changes.some(change=>change.kind==='update');
+          const updatedUnset=generated.changes.some(change=>change.kind==='update'&&change.partId===unsetKey);
+          const unsetOutcomeCount=generated.changes.filter(change=>change.kind==='update'&&change.partId===unsetKey).length;
+          expect(updatedUnset,`update from unset current in randomized sample ${sample}`).toBe(true);
+          generatedUnsetUpdateCount+=unsetOutcomeCount;
         }
       }
     }
     for(const kind of ['add','remove','update','split','merge'])expect(generatedKinds).toContain(kind);
-    expect(generatedCurrentUnset).toBe(true);
+    expect(generatedSplitCount,'oracle produced generated split changes').toBeGreaterThan(0);
+    expect(generatedMergeCount,'oracle produced generated merge changes').toBeGreaterThan(0);
+    expect(generatedUnsetUpdateCount,'oracle produced generated updates from unset current links').toBeGreaterThan(0);
     expect([...generatedStates]).toContain('active');expect([...generatedStates]).toContain('pending-part-deletion');expect(generatedOtherCutlist).toBe(true);
   });
   it('stores design groups as explicit instance snapshots and removes deleted references',()=>{

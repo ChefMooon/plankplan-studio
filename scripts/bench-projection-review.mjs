@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks';
+import { isDeepStrictEqual } from 'node:util';
 import { createServer } from 'vite';
 
 const sizes = [100, 500, 1000, 2000];
@@ -149,6 +150,11 @@ try {
 
   for (const rowCount of sizes) {
     const project = buildProject(rowCount);
+    const referencePreview = referenceCreateProjectionPreview(project, 1, 1, (() => { let reserved = 0; return () => `reserved-${reserved++}`; })(), cutlistId);
+    const indexedPreview = createProjectionPreview(project, 1, 1, (() => { let reserved = 0; return () => `reserved-${reserved++}`; })(), cutlistId);
+    if (!isDeepStrictEqual(indexedPreview, referencePreview)) {
+      throw new Error(`Projection preview parity failed for ${rowCount} rows`);
+    }
     // Warm both implementations in this process before collecting medians.
     for (let runIndex = 0; runIndex < warmupRuns; runIndex += 1) {
       checksum += run(referenceCreateProjectionPreview, project).checksum;
