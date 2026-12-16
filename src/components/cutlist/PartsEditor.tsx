@@ -239,16 +239,27 @@ export function PartsEditor({
                     step={0.01}
                     value={project.taxRate ?? ''}
                     placeholder="None"
-                    onChange={(e) =>
-                      update({
-                        ...project,
-                        taxRate:
-                          e.target.value === ''
-                            ? undefined
-                            : Math.min(100, Math.max(0, Number(e.target.value))),
-                      })
-                    }
-                    onStep={(next) => update({ ...project, taxRate: next ?? undefined })}
+                    onChange={(e) => {
+                      if (e.target.value === '') {
+                        const next = { ...project };
+                        delete next.taxRate;
+                        update(next);
+                      } else {
+                        update({
+                          ...project,
+                          taxRate: Math.min(100, Math.max(0, Number(e.target.value))),
+                        });
+                      }
+                    }}
+                    onStep={(value) => {
+                      if (value === null) {
+                        const next = { ...project };
+                        delete next.taxRate;
+                        update(next);
+                      } else {
+                        update({ ...project, taxRate: value });
+                      }
+                    }}
                   />
                 </div>
               </div>

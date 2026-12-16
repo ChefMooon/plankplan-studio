@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { routeTree } from '../routeTree.gen';
 import { createProject } from '../lib/planner/storage';
+import { exportProject, importProject } from '../lib/planner/model';
 import { projectRepository } from '../lib/planner/repository.indexeddb';
 import type { ReadResult, ProjectKey } from '../lib/planner/repository';
 import type { Project } from '../lib/planner/model';
@@ -22,6 +23,34 @@ const fixture = (name: string, id = 'p'): Project => {
   project.parts = [{ id: 'part', name, materialId: '', cutlistId: project.cutlists[0].id, length: { um: 100000 }, quantity: 1 }];
   return project;
 };
+const optionalValuesFixture = (version: 'v1' | 'v3'): Project => {
+  const project = version === 'v3'
+    ? createProject('Optional values')
+    : importProject(JSON.stringify({
+        schemaVersion: 1,
+        id: crypto.randomUUID(),
+        name: 'Optional values v1 import',
+        unitSystem: 'imperial',
+        kerf: { um: 3175 },
+        trim: { um: 0 },
+        parts: [],
+        materials: [],
+        updatedAt: new Date().toISOString(),
+      }));
+  project.id = crypto.randomUUID();
+  project.taxRate = 8.25;
+  project.materials = [{
+    id: 'material-optional',
+    name: 'Maple',
+    type: 'linear',
+    stocks: [
+      { id: 'stock-cleared', name: 'Clear me', length: { um: 1_000_000 }, price: { cents: 1234 }, quantityLimit: 4, ownedQuantity: 1 },
+      { id: 'stock-zero', name: 'Keep zero', length: { um: 1_000_000 }, price: { cents: 0 }, quantityLimit: 0, ownedQuantity: 0 },
+      { id: 'stock-populated', name: 'Keep populated', length: { um: 1_000_000 }, price: { cents: 345 }, quantityLimit: 2, ownedQuantity: 1 },
+    ],
+  }];
+  return project;
+};
 const designFixture = (): Project => {
   const base = createProject('Review');
   const project = { ...base, materials: [{ id: 'wood', name: 'Wood', type: 'linear' as const, stocks: [] }], design: newDesignDocument() };
@@ -37,6 +66,152 @@ const success = (value: Project, localGeneration: number): ReadResult<Project> =
 const key: ProjectKey = { namespaceId: 'local', projectId: 'p' };
 const restorers: Array<() => void> = [];
 afterEach(() => { restorers.splice(0).forEach(restore => restore()); });
+
+it.each(['v3', 'v1'] as const)('saves cleared optional values and round-trips zeros for a %s project', async version => {
+  const project = optionalValuesFixture(version);
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const actualSave = projectRepository.save.bind(projectRepository);
+  const savedSnapshots: Project[] = [];
+  const save = vi.spyOn(projectRepository, 'save').mockImplementation((projectKey, document, token) => {
+    savedSnapshots.push(document);
+    return actualSave(projectKey, document, token);
+  });
+  restorers.push(() => save.mockRestore());
+
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  const view = render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await screen.findByRole('heading', { name: 'What are you making?' });
+
+  const getStockField = (stockName: string, label: string) => {
+    const stockNameInput = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === stockName);
+    if (!stockNameInput) throw new Error(`Missing stock ${stockName}`);
+    return within(stockNameInput.closest('.stock-editor') as HTMLElement).getByLabelText(label);
+  };
+  await userEvent.clear(getStockField('Clear me', 'Stock price'));
+  await userEvent.keyboard('{ArrowDown}');
+  await userEvent.clear(getStockField('Clear me', 'Stock purchase limit'));
+  await userEvent.keyboard('{ArrowDown}');
+  await userEvent.click(screen.getByRole('tab', { name: 'Currency & tax' }));
+  const taxRate = screen.getByLabelText('Tax rate');
+  await userEvent.clear(taxRate);
+  await userEvent.keyboard('{ArrowDown}');
+  await userEvent.type(getStockField('Clear me', 'Stock name'), ' updated');
+
+  let persisted: Project | undefined;
+  await waitFor(async () => {
+    const read = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+    if (!read.ok) throw new Error('Project was not persisted');
+    persisted = read.value;
+    expect(persisted.materials[0].stocks[0].name).toBe('Clear me updated');
+    expect(persisted.materials[0].stocks[0]).not.toHaveProperty('price');
+    expect(persisted.materials[0].stocks[0]).not.toHaveProperty('quantityLimit');
+    expect(persisted).not.toHaveProperty('taxRate');
+  });
+
+  const saved = savedSnapshots.find(snapshot => snapshot.materials[0].stocks[0].name === 'Clear me updated');
+  expect(saved).toBeDefined();
+  expect(Object.hasOwn(saved!.materials[0].stocks[0], 'price')).toBe(false);
+  expect(Object.hasOwn(saved!.materials[0].stocks[0], 'quantityLimit')).toBe(false);
+  expect(Object.hasOwn(saved!, 'taxRate')).toBe(false);
+  expect(persisted!.name).toBe(project.name);
+  expect(persisted!.currency).toBe(project.currency);
+  expect(persisted!.materials[0].stocks[1]).toMatchObject({ price: { cents: 0 }, quantityLimit: 0 });
+  expect(persisted!.materials[0].stocks[2]).toMatchObject({ price: { cents: 345 }, quantityLimit: 2 });
+
+  view.unmount();
+  const remountRouter = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await remountRouter.load();
+  render(<ThemeProvider><RouterProvider router={remountRouter}/></ThemeProvider>);
+  await screen.findByRole('heading', { name: 'What are you making?' });
+  expect(getStockField('Clear me updated', 'Stock price')).toHaveValue(null);
+  expect(getStockField('Clear me updated', 'Stock purchase limit')).toHaveValue(null);
+  expect(getStockField('Keep zero', 'Stock price')).toHaveValue(0);
+  expect(getStockField('Keep zero', 'Stock purchase limit')).toHaveValue(0);
+  expect(getStockField('Keep populated', 'Stock price')).toHaveValue(3.45);
+  await userEvent.click(screen.getByRole('tab', { name: 'Currency & tax' }));
+  expect(screen.getByLabelText('Tax rate')).toHaveValue(null);
+
+  const backup = exportProject(persisted!);
+  const restored = importProject(backup);
+  expect(restored.materials[0].stocks[0]).not.toHaveProperty('price');
+  expect(restored.materials[0].stocks[0]).not.toHaveProperty('quantityLimit');
+  expect(restored).not.toHaveProperty('taxRate');
+  expect(restored.currency).toBe(project.currency);
+  expect(restored.materials[0].stocks[1]).toMatchObject({ price: { cents: 0 }, quantityLimit: 0 });
+  restored.id = crypto.randomUUID();
+  restored.name = `${restored.name} backup`;
+  expect((await projectRepository.create('local', restored)).ok).toBe(true);
+  const reopened = await projectRepository.get({ namespaceId: 'local', projectId: restored.id });
+  expect(reopened.ok).toBe(true);
+  if (reopened.ok) {
+    expect(reopened.value.materials[0].stocks[0]).not.toHaveProperty('price');
+    expect(reopened.value.materials[0].stocks[0]).not.toHaveProperty('quantityLimit');
+    expect(reopened.value.materials[0].stocks[1]).toMatchObject({ price: { cents: 0 }, quantityLimit: 0 });
+  }
+});
+
+it.each([
+  ['stock price', 'Stock price', 'price'],
+  ['stock purchase limit', 'Stock purchase limit', 'quantityLimit'],
+  ['tax rate', 'Tax rate', 'taxRate'],
+] as const)('saves an unrelated edit after clearing only the %s', async (_field, label, property) => {
+  const project = optionalValuesFixture('v3');
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const actualSave = projectRepository.save.bind(projectRepository);
+  const savedSnapshots: Project[] = [];
+  const save = vi.spyOn(projectRepository, 'save').mockImplementation((projectKey, document, token) => {
+    savedSnapshots.push(document);
+    return actualSave(projectKey, document, token);
+  });
+  restorers.push(() => save.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await screen.findByRole('heading', { name: 'What are you making?' });
+  if (property === 'taxRate') await userEvent.click(screen.getByRole('tab', { name: 'Currency & tax' }));
+  const field = property === 'taxRate'
+    ? screen.getByLabelText(label)
+    : within(screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Clear me')!.closest('.stock-editor') as HTMLElement).getByLabelText(label);
+  await userEvent.clear(field);
+  // Decrementing a blank stepped field exercises the callback's null result.
+  await userEvent.keyboard('{ArrowDown}');
+  const stockName = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Clear me');
+  if (!stockName) throw new Error('Missing target stock name');
+  await userEvent.type(stockName, ' saved');
+  await waitFor(() => expect(savedSnapshots.some(snapshot => snapshot.materials[0].stocks[0].name === 'Clear me saved')).toBe(true));
+  const saved = savedSnapshots.find(snapshot => snapshot.materials[0].stocks[0].name === 'Clear me saved')!;
+  if (property === 'taxRate') expect(Object.hasOwn(saved, property)).toBe(false);
+  else expect(Object.hasOwn(saved.materials[0].stocks[0], property)).toBe(false);
+  await waitFor(async () => {
+    const read = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+    if (!read.ok) throw new Error('Project was not persisted');
+    expect(read.value.materials[0].stocks[0].name).toBe('Clear me saved');
+    if (property === 'taxRate') expect(Object.hasOwn(read.value, property)).toBe(false);
+    else expect(Object.hasOwn(read.value.materials[0].stocks[0], property)).toBe(false);
+  });
+});
+
+it('retains an explicit zero tax rate through route persistence and JSON backup', async () => {
+  const project = optionalValuesFixture('v3');
+  project.taxRate = 4;
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await screen.findByRole('heading', { name: 'What are you making?' });
+  await userEvent.click(screen.getByRole('tab', { name: 'Currency & tax' }));
+  const taxRate = screen.getByLabelText('Tax rate');
+  await userEvent.clear(taxRate);
+  await userEvent.type(taxRate, '0');
+  await waitFor(async () => {
+    const read = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+    expect(read.ok && read.value.taxRate).toBe(0);
+  });
+  const read = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+  if (!read.ok) throw new Error('Project was not persisted');
+  expect(importProject(exportProject(read.value)).taxRate).toBe(0);
+});
 
 it('does not let an older read replace a newer project snapshot', async () => {
   const first = deferred<ReadResult<Project>>();

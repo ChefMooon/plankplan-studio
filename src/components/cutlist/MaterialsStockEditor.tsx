@@ -383,19 +383,27 @@ export function MaterialsStockEditor({
                                 value={s.price ? (s.price.cents / 100).toFixed(2) : ''}
                                 // Typed onChange parsing stays in the caller.
                                 onChange={(e) =>
-                                  updateStock(m.id, s.id, (x) => ({
-                                    ...x,
-                                    price:
-                                      e.target.value === ''
-                                        ? undefined
-                                        : { cents: Math.max(0, Math.round(Number(e.target.value) * 100)) },
-                                  }))
+                                  updateStock(m.id, s.id, (x) => {
+                                    if (e.target.value === '') {
+                                      const next = { ...x };
+                                      delete next.price;
+                                      return next;
+                                    }
+                                    return {
+                                      ...x,
+                                      price: { cents: Math.max(0, Math.round(Number(e.target.value) * 100)) },
+                                    };
+                                  })
                                 }
-                                onStep={(next) =>
-                                  updateStock(m.id, s.id, (x) => ({
-                                    ...x,
-                                    price: next === null ? undefined : { cents: Math.round(next * 100) },
-                                  }))
+                                onStep={(value) =>
+                                  updateStock(m.id, s.id, (x) => {
+                                    if (value === null) {
+                                      const next = { ...x };
+                                      delete next.price;
+                                      return next;
+                                    }
+                                    return { ...x, price: { cents: Math.round(value * 100) } };
+                                  })
                                 }
                               />
                             </div>
@@ -438,19 +446,27 @@ export function MaterialsStockEditor({
                                 placeholder="No limit"
                                 // Typed onChange parsing stays in the caller.
                                 onChange={(e) =>
-                                  updateStock(m.id, s.id, (x) => ({
-                                    ...x,
-                                    quantityLimit:
-                                      e.target.value === ''
-                                        ? undefined
-                                        : Math.max(0, Math.floor(Number(e.target.value) || 0)),
-                                  }))
+                                  updateStock(m.id, s.id, (x) => {
+                                    if (e.target.value === '') {
+                                      const next = { ...x };
+                                      delete next.quantityLimit;
+                                      return next;
+                                    }
+                                    return {
+                                      ...x,
+                                      quantityLimit: Math.max(0, Math.floor(Number(e.target.value) || 0)),
+                                    };
+                                  })
                                 }
-                                onStep={(next) =>
-                                  updateStock(m.id, s.id, (x) => ({
-                                    ...x,
-                                    quantityLimit: next ?? undefined,
-                                  }))
+                                onStep={(value) =>
+                                  updateStock(m.id, s.id, (x) => {
+                                    if (value === null) {
+                                      const next = { ...x };
+                                      delete next.quantityLimit;
+                                      return next;
+                                    }
+                                    return { ...x, quantityLimit: value };
+                                  })
                                 }
                               />
                             </div>
