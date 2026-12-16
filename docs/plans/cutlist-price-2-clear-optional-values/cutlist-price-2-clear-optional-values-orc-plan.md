@@ -1,24 +1,24 @@
 ---
 name: cutlist-price-2-clear-optional-values
 type: orc-plan
-status: APPROVED
+status: COMPLETED
 source_brainstorm: docs/plans/cutlist-price-2-clear-optional-values/cutlist-price-2-clear-optional-values-orc-brainstorm.md
 planner: gpt-6.3-astra/low
-implementer: none
-dispatch: none
+implementer: codex gpt-6.1-terra
+dispatch: ctx_f934bfe031ca
 created: 2026-12-14
-phases: 0/2
+phases: 2/2
 size: M
 files: 5
 plan_time: 2m28s
 plan_usage: '+6% session, +1% weekly (Codex, approximate across sessions through approval)'
-review: none
-reviewer: n/a
-review_rounds: 0
-findings: 0
-fixed: 0
+review: fixed
+reviewer: antigravity/gemini-4-hydrogen
+review_rounds: 3
+findings: 2
+fixed: 2
 dropped: 0
-fix_cats: {}
+fix_cats: {bug: 2}
 fix_roots: {}
 ---
 
@@ -101,5 +101,26 @@ Run `npm run test -- --maxWorkers=2`, `npm run lint`, `npm run build` and `npm r
 - Planner: gpt-6.3-astra/low (Codex worker). Scouts: none.
 - plan_time: 2m28s (draft and linkage)
 - plan_usage: +6% session, +1% weekly (Codex, approximate across sessions through approval)
+
+### 2. Prerequisite recheck (2026-12-16)
+- Group 4 landed (5bc80ae, 57e0a8c); `src/test/cutlist-route.test.tsx` exists; R, editors and downloadBackup match the plan. Conflict section uses role=alert at the route; no plan conflict. Owner approval: "Resume." (Gina item 474).
+- Requested implementer: codex gpt-6.1-terra medium. Reviewer: antigravity gemini-4-hydrogen. Pre-start usage: codex session 38%, weekly 59%.
+
+### 3. P1 implemented (2026-12-16)
+- Implementer report: STATUS done. P1 delegated to luna_phase_1 (gpt-6-luna medium). Files: MaterialsStockEditor.tsx, PartsEditor.tsx, src/test/cutlist-route.test.tsx, CHANGELOG.md. Checks: route 32/32, model 7/7, repository 4/4, workflow 22/22, typecheck and lint pass (one existing warning), negative controls failed as expected, git diff --check pass. Deviations: none. Open: manual browser checks (320x480 and desktop, light and dark, keyboard, wrapping, focus) pending; full suite, build, screenshot capture deferred.
+- cost: stage=implement harness=codex model=gpt-6.1-terra/medium time=19m30s usage=+8% session, +1% weekly
+
+### 4. P1 review (2026-12-16)
+- Reviewer antigravity gemini-4-hydrogen/high: VERDICT clean, 0 findings. Re-ran model 7/7, repository 4/4, route 32/32, workflow 22/22. Browser checks unverified. cost: stage=review harness=antigravity model=gemini-4-hydrogen/high usage=n/a
+- P1 committed feee596.
+
+### 5. P2 implemented (2026-12-16)
+- Implementer report: STATUS partial (missing negative control), then fix dispatch supplied it: removing the catch and alert fails 3 route tests; restored, route 34/34. P2 delegated to luna_phase_2 (gpt-6-luna medium). Files: projects..cutlist.tsx, cutlist-route.test.tsx, CHANGELOG.md. Checks: route 34/34, workflow 22/22 (before review fixes), typecheck, lint, git diff --check pass. Deviation: existing conflict test fixture extended. Open: browser failure injection and visual checks pending; full suite, build, screenshots deferred.
+- cost: stage=implement/fixes harness=codex model=gpt-6.1-terra/medium usage=n/a
+
+### 6. P2 review, fixes, commit and overall checks (2026-12-16)
+- Hydrogen review: fixes-needed (F1 major alert inside 2-col mobile grid; F2 minor stale error on confirmed reload). Fixes sent to the same Codex dispatch (alert moved out of the grid in the route; confirmReload and adopt clear the error; no src/index.css edit). Hydrogen re-review: clean. P1 commit feee596, P2 commit 75ee6ca.
+- Coordinator checks: npm run test 84 files / 589 tests pass; lint 0 errors (1 warning, reconcileDeferred hook dependency at route line 157); build pass; capture:readme-screenshots changed only home-dark/light png, restored. Manual browser checks (320x480 and desktop, light and dark, failure injection) remain open.
+- A stray placeholder message to the finished reviewer dispatch started a no-op follow-up (task_6465daecaf43); it closed with no work.
 
 <!-- run-log-end -->
