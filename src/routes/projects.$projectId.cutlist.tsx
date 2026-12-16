@@ -31,6 +31,22 @@ function getProjectSettingsExpanded() {
   catch { return true; }
 }
 
+type CutlistSession = {
+  id: symbol;
+  projectId: string;
+  active: boolean;
+  token: ConcurrencyToken | null;
+  queue: Promise<void>;
+  pending: number;
+  readPending: number;
+  revision: number;
+  persistedRevision: number;
+  readEpoch: number;
+  deferredChange: boolean;
+  deferredRefresh: boolean;
+  conflict: boolean;
+};
+
 function Cutlist() {
   const shell = useProjectShell();
   const setShellProject = shell.setProject;
@@ -43,8 +59,8 @@ function Cutlist() {
   const [editSequence, setEditSequence] = useState(0);
   const [localGeneration, setLocalGeneration] = useState(0);
   const [loadStatus, setLoadStatus] = useState('Loading project…');
-  const tokenRef = useRef<ConcurrencyToken | null>(null);
-  const saveQueue = useRef(Promise.resolve());
+  const sessionRef = useRef<CutlistSession | null>(null);
+  const readProjectRef = useRef<((initial?: boolean) => void) | null>(null);
   const [saveStatus, setSaveStatus] = useState('');
   const [newPartMaterialId, setNewPartMaterialId] = useState('');
   const [materialFormOpen, setMaterialFormOpen] = useState(true);
@@ -69,10 +85,71 @@ function Cutlist() {
   const [pendingReplacement, setPendingReplacement] = useState<Project | null>(null);
   const [importError, setImportError] = useState('');
   useEffect(() => {
-    const load=async()=>{const result=await projectRepository.get({namespaceId:'local',projectId});if(result.ok){setAll([result.value]);setActiveCutlistId(current => result.value.cutlists.some(list => list.id === current) ? current : result.value.cutlists[0]?.id ?? '');tokenRef.current=result.token;setLocalGeneration(result.token.localGeneration);setLoadStatus('');}else setLoadStatus(result.kind==='not-found'?'Project not found.':'Project could not be opened. Your saved data has not been changed.');};
-    void load();
-    return projectRepository.subscribe('local',changed=>{if(changed.some(key=>key.projectId===projectId))void load();});
+    const current: CutlistSession = { id: Symbol(projectId), projectId, active: true, token: null, queue: Promise.resolve(), pending: 0, readPending: 0, revision: 0, persistedRevision: 0, readEpoch: 0, deferredChange: false, deferredRefresh: false, conflict: false };
+    sessionRef.current = current;
+    const isCurrent = () => current.active && sessionRef.current === current;
+    const adopt = (value: Project, token: ConcurrencyToken) => {
+      setAll([value]);
+      setActiveCutlistId(active => value.cutlists.some(list => list.id === active) ? active : value.cutlists[0]?.id ?? '');
+      current.token = token;
+      current.persistedRevision = current.revision;
+      setLocalGeneration(token.localGeneration);
+      setLoadStatus('');
+    };
+    const read = async (initial = false) => {
+      if (!isCurrent()) return;
+      const epoch = ++current.readEpoch;
+      const revision = current.revision;
+      if (!initial && (current.pending > 0 || current.revision !== current.persistedRevision || current.conflict)) { current.deferredChange = true; return; }
+      current.readPending++;
+      try {
+        const result = await projectRepository.get({ namespaceId: 'local', projectId: current.projectId });
+        if (!isCurrent() || epoch !== current.readEpoch || revision !== current.revision || current.pending > 0) {
+          if (!initial && current.active && revision !== current.revision) current.deferredChange = true;
+          if (current.active && revision !== current.revision) current.deferredRefresh = true;
+          return;
+        }
+        if (result.ok) adopt(result.value, result.token);
+        else if (initial || current.revision === current.persistedRevision) setLoadStatus(result.kind === 'not-found' ? 'Project not found.' : 'Project could not be opened. Your saved data has not been changed.');
+      } catch {
+        if (!initial && current.active && revision !== current.revision) {
+          current.deferredChange = true;
+          current.deferredRefresh = true;
+        }
+        if (isCurrent() && epoch === current.readEpoch && revision === current.revision && (initial || current.revision === current.persistedRevision)) setLoadStatus('Project could not be opened. Your saved data has not been changed.');
+      } finally {
+        current.readPending--;
+        reconcileDeferred(current);
+      }
+    };
+    readProjectRef.current = initial => { void read(initial); };
+    void read(true);
+    const unsubscribe = projectRepository.subscribe('local', changed => {
+      if (!isCurrent() || !changed.some(key => key.projectId === current.projectId)) return;
+      if (current.pending > 0) current.deferredChange = true;
+      else if (current.revision !== current.persistedRevision) {
+        current.conflict = true;
+        setSaveStatus('Conflict · newer project data exists. Reload before saving.');
+      } else void read();
+    });
+    return () => { current.active = false; current.readEpoch++; unsubscribe(); if (sessionRef.current === current) sessionRef.current = null; if (readProjectRef.current) readProjectRef.current = null; };
   },[projectId]);
+  const reconcileDeferred = (owner: CutlistSession) => {
+    if (!owner.active || owner.pending > 0 || owner.readPending > 0) return;
+    let shouldRefresh = false;
+    if (owner.deferredChange) {
+      owner.deferredChange = false;
+      if (owner.revision !== owner.persistedRevision) {
+        owner.conflict = true;
+        setSaveStatus('Conflict · newer project data exists. Reload before saving.');
+      } else if (!owner.conflict) shouldRefresh = true;
+    }
+    if (owner.deferredRefresh) {
+      owner.deferredRefresh = false;
+      if (!owner.conflict && owner.revision === owner.persistedRevision) shouldRefresh = true;
+    }
+    if (shouldRefresh) readProjectRef.current?.();
+  };
   const project = all.find(p => p.id === projectId);
   const projectName = project?.name;
   useEffect(() => {
@@ -86,39 +163,64 @@ function Cutlist() {
     else if (loadStatus.startsWith('Project not found') || loadStatus.startsWith('Project could not')) setShellStatus(loadStatus);
   }, [project, saveStatus, loadStatus, setShellProject, setShellStatus]);
   const update = (nextProject: Project) => {
+    const owner = sessionRef.current;
+    if (!owner || !owner.active || owner.projectId !== projectId) return;
     const savedProject = { ...nextProject, parts: nextProject.parts.map(part => Object.fromEntries(Object.entries(part).filter(([, value]) => value !== undefined)) as typeof part), updatedAt: new Date().toISOString() };
     setAll([savedProject]);
     setEditSequence(value => value + 1);
-    setSaveStatus('Saving…');
-    const captured = savedProject;
-    saveQueue.current = saveQueue.current.then(async () => {
-      const expected=tokenRef.current;
-      if(!expected){setSaveStatus('Not saved · project must be reloaded');return;}
-      const result=await projectRepository.save({namespaceId:'local',projectId},captured,expected);
-      if(result.ok){tokenRef.current=result.token;setLocalGeneration(result.token.localGeneration);setSaveStatus('Saved');}
-      else setSaveStatus(result.kind==='conflict'?'Conflict · newer project data exists. Reload before saving.':result.kind==='quota'?'Not saved · storage is full. Your edits remain here.':'Not saved · your edits remain here. Retry after checking storage.');
-    });
+    const revision = ++owner.revision;
+    if (owner.readPending > 0) owner.deferredRefresh = true;
+    owner.readEpoch++;
+    if (owner.conflict) return;
+    enqueueSave(owner, savedProject, revision, false);
   };
-  const applyReviewedProjection = (nextProject: Project) => new Promise<boolean>(resolve => {
-    const savedProject = { ...nextProject, parts: nextProject.parts.map(part => Object.fromEntries(Object.entries(part).filter(([, value]) => value !== undefined)) as typeof part), updatedAt: new Date().toISOString() };
+  const enqueueSave = (owner: CutlistSession, savedProject: Project, revision: number, reviewed = false): Promise<boolean> => {
     setSaveStatus('Saving…');
-    saveQueue.current = saveQueue.current.then(async () => {
-      const expected = tokenRef.current;
-      if (!expected) { setSaveStatus('Not saved · project must be reloaded'); resolve(false); return; }
-      const result = await projectRepository.save({ namespaceId: 'local', projectId }, savedProject, expected);
-      if (result.ok) {
-        tokenRef.current = result.token;
-        setLocalGeneration(result.token.localGeneration);
-        setAll([result.value]);
-        setEditSequence(value => value + 1);
-        setSaveStatus('Saved');
-        resolve(true);
-      } else {
-        setSaveStatus(result.kind === 'conflict' ? 'Conflict · newer project data exists. Reload before saving.' : result.kind === 'quota' ? 'Not saved · storage is full. Your edits remain here.' : 'Not saved · your edits remain here. Retry after checking storage.');
-        resolve(false);
+    owner.pending++;
+    const captured = structuredClone(savedProject);
+    let resolveSave!: (saved: boolean) => void;
+    const outcome = new Promise<boolean>(resolve => { resolveSave = resolve; });
+    owner.queue = owner.queue.then(async () => {
+      let adoptedReviewedSave = false;
+      try {
+        if (owner.conflict) { resolveSave(false); return; }
+        const expected = owner.token;
+        if (!expected) { if (owner.active && owner.revision === revision) setSaveStatus('Not saved · project must be reloaded'); resolveSave(false); return; }
+        const result = await projectRepository.save({ namespaceId: 'local', projectId: owner.projectId }, captured, expected);
+        if (result.ok) {
+          owner.token = result.token;
+          if (owner.active) setLocalGeneration(result.token.localGeneration);
+          if (reviewed && owner.revision === revision) {
+            owner.revision++;
+            owner.persistedRevision = owner.revision;
+            adoptedReviewedSave = true;
+            if (owner.active) { setAll([result.value]); setEditSequence(value => value + 1); }
+          } else owner.persistedRevision = Math.max(owner.persistedRevision, revision);
+          if (owner.active && (reviewed ? adoptedReviewedSave : owner.revision === revision)) setSaveStatus('Saved');
+          resolveSave(true);
+        } else {
+          if (result.kind === 'conflict') owner.conflict = true;
+          if (owner.active && (result.kind === 'conflict' || owner.revision === revision)) setSaveStatus(result.kind === 'conflict' ? 'Conflict · newer project data exists. Reload before saving.' : result.kind === 'quota' ? 'Not saved · storage is full. Your edits remain here.' : 'Not saved · your edits remain here. Retry after checking storage.');
+          resolveSave(false);
+        }
+      } catch {
+        if (owner.active && owner.revision === revision) setSaveStatus('Not saved · your edits remain here. Retry after checking storage.');
+        resolveSave(false);
+      } finally {
+        owner.pending--;
+        reconcileDeferred(owner);
       }
     });
-  });
+    return outcome;
+  };
+  const applyReviewedProjection = (nextProject: Project) => {
+    const owner = sessionRef.current;
+    if (!owner || !owner.active || owner.projectId !== projectId || owner.conflict) return Promise.resolve(false);
+    const savedProject = { ...nextProject, parts: nextProject.parts.map(part => Object.fromEntries(Object.entries(part).filter(([, value]) => value !== undefined)) as typeof part), updatedAt: new Date().toISOString() };
+    const revision = owner.revision;
+    owner.readEpoch++;
+    return enqueueSave(owner, savedProject, revision, true);
+  };
   const saveProjectInfo = (currentProject: Project) => {
     const name = projectInfoDraft.name.trim();
     if (!name) { setProjectInfoError('Enter a project name.'); return; }
@@ -230,7 +332,7 @@ function Cutlist() {
   const mixedResult = scopedPlanning?.result ?? null;
   const result = mixedResult?.linear ?? null;
   const sheetResult = mixedResult?.sheets ?? null;
-  if (!project) return <>{loadStatus.startsWith('Project not found') || loadStatus.startsWith('Project could not') ? <section className="project-load-error"><h1>{loadStatus}</h1><button type="button" onClick={() => { setLoadStatus('Loading project…'); void projectRepository.get({namespaceId:'local',projectId}).then(r=>{if(r.ok){setAll([r.value]);tokenRef.current=r.token;setLoadStatus('');}else setLoadStatus(r.kind==='not-found'?'Project not found.':'Project could not be opened.');}); }}>Retry</button></section> : <PageSkeleton page="cutlist" />}</>;
+  if (!project) return <>{loadStatus.startsWith('Project not found') || loadStatus.startsWith('Project could not') ? <section className="project-load-error"><h1>{loadStatus}</h1><button type="button" onClick={() => { setLoadStatus('Loading project…'); readProjectRef.current?.(true); }}>Retry</button></section> : <PageSkeleton page="cutlist" />}</>;
 
   const deletionTarget: DeleteConfirmation | null = pendingDeletion?.kind === 'part'
     ? (() => { const item = project.parts.find(candidate => candidate.id === pendingDeletion.id); return item ? { kind: 'part', id: item.id, name: item.name } : null; })()

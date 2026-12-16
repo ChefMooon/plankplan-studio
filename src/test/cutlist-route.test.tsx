@@ -1,0 +1,407 @@
+import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, it, vi } from 'vitest';
+import { routeTree } from '../routeTree.gen';
+import { createProject } from '../lib/planner/storage';
+import { projectRepository } from '../lib/planner/repository.indexeddb';
+import type { ReadResult, ProjectKey } from '../lib/planner/repository';
+import type { Project } from '../lib/planner/model';
+import { ThemeProvider } from '../components/theme-provider';
+import { applyDesignCommand, newDesignDocument } from '../lib/planner/design/commands';
+
+const deferred = <T,>() => {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
+};
+const fixture = (name: string, id = 'p'): Project => {
+  const project = createProject(name);
+  project.id = id;
+  project.parts = [{ id: 'part', name, materialId: '', cutlistId: project.cutlists[0].id, length: { um: 100000 }, quantity: 1 }];
+  return project;
+};
+const designFixture = (): Project => {
+  const base = createProject('Review');
+  const project = { ...base, materials: [{ id: 'wood', name: 'Wood', type: 'linear' as const, stocks: [] }], design: newDesignDocument() };
+  const created = applyDesignCommand(project, { type: 'create-board', id: 'instance', definitionId: 'definition', name: 'Board', materialId: 'wood', lengthUm: 100, widthUm: 20, thicknessUm: 10 });
+  if (!created.ok) throw new Error(created.message);
+  const assigned = applyDesignCommand(created.project, { type: 'assign-instances-to-cutlist', instanceIds: ['instance'], cutlistId: base.cutlists[0].id, mode: 'copy' });
+  if (!assigned.ok) throw new Error(assigned.message);
+  const renamed = applyDesignCommand(assigned.project, { type: 'rename', target: 'definition', id: 'definition', name: 'New Board' });
+  if (!renamed.ok) throw new Error(renamed.message);
+  return { ...renamed.project, id: 'p', parts: [{ id: 'manual-part', name: 'Manual', materialId: 'wood', cutlistId: base.cutlists[0].id, length: { um: 100000 }, quantity: 1 }] };
+};
+const success = (value: Project, localGeneration: number): ReadResult<Project> => ({ ok: true, value, token: { localGeneration } });
+const key: ProjectKey = { namespaceId: 'local', projectId: 'p' };
+const restorers: Array<() => void> = [];
+afterEach(() => { restorers.splice(0).forEach(restore => restore()); });
+
+it('does not let an older read replace a newer project snapshot', async () => {
+  const first = deferred<ReadResult<Project>>();
+  const second = deferred<ReadResult<Project>>();
+  const get = vi.spyOn(projectRepository, 'get').mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+  restorers.push(() => get.mockRestore());
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); });
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+  act(() => notify([key]));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  await act(async () => { second.resolve(success(fixture('Newer'), 2)); await second.promise; });
+  expect(await screen.findByLabelText('Part name')).toHaveValue('Newer');
+  await act(async () => { first.resolve(success(fixture('Older'), 1)); await first.promise; });
+  expect(screen.getByLabelText('Part name')).toHaveValue('Newer');
+});
+
+it('keeps an edit made while a notification refresh is in flight', async () => {
+  const refresh = deferred<ReadResult<Project>>();
+  const save = deferred<{ ok: true; value: Project; token: { localGeneration: number } }>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture('Original'), 4)).mockReturnValueOnce(refresh.promise);
+  const saveSpy = vi.spyOn(projectRepository, 'save').mockReturnValue(save.promise);
+  restorers.push(() => { get.mockRestore(); saveSpy.mockRestore(); });
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); });
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const partName = await screen.findByLabelText('Part name');
+  act(() => notify([key]));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  await userEvent.clear(partName);
+  await userEvent.type(partName, 'Local edit');
+  await act(async () => { refresh.resolve(success(fixture('External'), 5)); await refresh.promise; });
+  expect(screen.getByLabelText('Part name')).toHaveValue('Local edit');
+  await act(async () => { save.resolve({ ok: true, value: fixture('Local edit'), token: { localGeneration: 5 } }); await save.promise; });
+});
+
+it('routes Retry through the guarded project read', async () => {
+  const get = vi.spyOn(projectRepository, 'get')
+    .mockResolvedValueOnce({ ok: false, kind: 'storage-failure' })
+    .mockResolvedValueOnce(success(fixture('Recovered'), 7));
+  restorers.push(() => get.mockRestore());
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await screen.findByRole('heading', { name: /could not be opened/i });
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByLabelText('Part name')).toHaveValue('Recovered');
+  expect(get).toHaveBeenCalledTimes(2);
+});
+
+it('chains queued snapshots from each successful generation and retains the newest draft on failure', async () => {
+  const first = deferred<{ ok: true; value: Project; token: { localGeneration: number } }>();
+  const second = deferred<{ ok: false; kind: 'quota' }>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValue(success(fixture(''), 4));
+  const save = vi.spyOn(projectRepository, 'save').mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name');
+  await userEvent.type(input, '1');
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  await userEvent.type(input, '2');
+  expect(screen.getByLabelText('Part name')).toHaveValue('12');
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(save.mock.calls[0][2]).toEqual({ localGeneration: 4 });
+  await act(async () => { first.resolve({ ok: true, value: fixture('1'), token: { localGeneration: 5 } }); await first.promise; });
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  expect(save.mock.calls[1][2]).toEqual({ localGeneration: 5 });
+  await act(async () => { second.resolve({ ok: false, kind: 'quota' }); await second.promise; });
+  expect(screen.getByLabelText('Part name')).toHaveValue('12');
+});
+
+it('suppresses queued saves after a conflict and keeps the draft visible', async () => {
+  const first = deferred<{ ok: false; kind: 'conflict' }>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValue(success(fixture(''), 4));
+  const save = vi.spyOn(projectRepository, 'save').mockReturnValue(first.promise);
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name');
+  await userEvent.type(input, '1');
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  await userEvent.type(input, '2');
+  await act(async () => { first.resolve({ ok: false, kind: 'conflict' }); await first.promise; });
+  await waitFor(() => expect(screen.getByText(/Conflict · newer project data exists/)).toBeInTheDocument());
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText('Part name')).toHaveValue('12');
+});
+
+it('ignores unrelated notifications and adopts a clean refresh', async () => {
+  const refresh = deferred<ReadResult<Project>>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture('Original'), 1)).mockReturnValueOnce(refresh.promise);
+  restorers.push(() => get.mockRestore());
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); });
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  expect(await screen.findByLabelText('Part name')).toHaveValue('Original');
+  act(() => notify([{ namespaceId: 'local', projectId: 'unrelated' }]));
+  expect(get).toHaveBeenCalledTimes(1);
+  act(() => notify([key]));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  await act(async () => { refresh.resolve(success(fixture('Refreshed'), 2)); await refresh.promise; });
+  expect(await screen.findByLabelText('Part name')).toHaveValue('Refreshed');
+});
+
+it('rechecks a refresh interrupted by an edit after that edit settles', async () => {
+  const refresh = deferred<ReadResult<Project>>();
+  const afterSave = deferred<ReadResult<Project>>();
+  const save = deferred<{ ok: true; value: Project; token: { localGeneration: number } }>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture(''), 4)).mockReturnValueOnce(refresh.promise).mockReturnValueOnce(afterSave.promise);
+  const saveSpy = vi.spyOn(projectRepository, 'save').mockReturnValue(save.promise);
+  restorers.push(() => { get.mockRestore(); saveSpy.mockRestore(); });
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); });
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name');
+  act(() => notify([key]));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  await userEvent.type(input, 'X');
+  await act(async () => { refresh.resolve(success(fixture('External stale'), 5)); await refresh.promise; });
+  await act(async () => { save.resolve({ ok: true, value: fixture('X'), token: { localGeneration: 5 } }); await save.promise; });
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(3));
+  await act(async () => { afterSave.resolve(success(fixture('External latest'), 6)); await afterSave.promise; });
+  expect(await screen.findByLabelText('Part name')).toHaveValue('External latest');
+});
+
+it('marks an interrupted notification as a conflict when the following save fails', async () => {
+  const refresh = deferred<ReadResult<Project>>();
+  const failedSave = deferred<{ ok: false; kind: 'quota' }>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture(''), 4)).mockReturnValueOnce(refresh.promise);
+  const save = vi.spyOn(projectRepository, 'save').mockReturnValue(failedSave.promise);
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); });
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name');
+  act(() => notify([key]));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  await userEvent.type(input, 'X');
+  await act(async () => { refresh.resolve(success(fixture('External'), 5)); await refresh.promise; });
+  await act(async () => { failedSave.resolve({ ok: false, kind: 'quota' }); await failedSave.promise; });
+  expect(await screen.findByText(/Conflict · newer project data exists/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Part name')).toHaveValue('X');
+});
+
+it('marks an interrupted notification as a conflict when the read rejects and the save fails', async () => {
+  const refresh = deferred<ReadResult<Project>>();
+  const failedSave = deferred<{ ok: false; kind: 'quota' }>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture(''), 4)).mockReturnValueOnce(refresh.promise);
+  const save = vi.spyOn(projectRepository, 'save').mockReturnValue(failedSave.promise);
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); });
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name');
+  act(() => notify([key]));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  await userEvent.type(input, 'X');
+  await act(async () => { refresh.reject(new Error('read failed')); await refresh.promise.catch(() => undefined); });
+  await act(async () => { failedSave.resolve({ ok: false, kind: 'quota' }); await failedSave.promise; });
+  expect(await screen.findByText(/Conflict · newer project data exists/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Part name')).toHaveValue('X');
+});
+
+it('coalesces a notification during a successful save and refreshes once the queue drains', async () => {
+  const refreshed = deferred<ReadResult<Project>>();
+  const save = deferred<{ ok: true; value: Project; token: { localGeneration: number } }>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture(''), 4)).mockReturnValueOnce(refreshed.promise);
+  const saveSpy = vi.spyOn(projectRepository, 'save').mockReturnValue(save.promise);
+  restorers.push(() => { get.mockRestore(); saveSpy.mockRestore(); });
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); });
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name');
+  await userEvent.type(input, 'X');
+  await waitFor(() => expect(saveSpy).toHaveBeenCalledTimes(1));
+  act(() => notify([key]));
+  await act(async () => { save.resolve({ ok: true, value: fixture('X'), token: { localGeneration: 5 } }); await save.promise; });
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  await act(async () => { refreshed.resolve(success(fixture('External latest'), 6)); await refreshed.promise; });
+  expect(await screen.findByLabelText('Part name')).toHaveValue('External latest');
+});
+
+it('turns a dirty external notification into a conflict after quota and keeps Conflict through later edits', async () => {
+  const save = deferred<{ ok: false; kind: 'quota' }>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValue(success(fixture(''), 4));
+  const saveSpy = vi.spyOn(projectRepository, 'save').mockReturnValue(save.promise);
+  restorers.push(() => { get.mockRestore(); saveSpy.mockRestore(); });
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); });
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name');
+  await userEvent.type(input, '1');
+  await waitFor(() => expect(saveSpy).toHaveBeenCalledTimes(1));
+  act(() => notify([key]));
+  await act(async () => { save.resolve({ ok: false, kind: 'quota' }); await save.promise; });
+  await waitFor(() => expect(screen.getByText(/Conflict · newer project data exists/)).toBeInTheDocument());
+  await userEvent.type(screen.getByLabelText('Part name'), '2');
+  expect(screen.getByText(/Conflict · newer project data exists/)).toBeInTheDocument();
+  expect(saveSpy).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText('Part name')).toHaveValue('12');
+});
+
+it('keeps queued writes on their original project across p to q to p navigation', async () => {
+  const first = deferred<{ ok: true; value: Project; token: { localGeneration: number } }>();
+  const second = deferred<{ ok: true; value: Project; token: { localGeneration: number } }>();
+  const get = vi.spyOn(projectRepository, 'get')
+    .mockResolvedValueOnce(success(fixture('', 'p'), 4))
+    .mockResolvedValueOnce(success(fixture('Project Q', 'q'), 1))
+    .mockResolvedValueOnce(success(fixture('12', 'p'), 6));
+  const save = vi.spyOn(projectRepository, 'save').mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name');
+  await userEvent.type(input, '1');
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  await userEvent.type(input, '2');
+  await router.navigate({ to: '/projects/$projectId/cutlist', params: { projectId: 'q' } });
+  expect(await screen.findByLabelText('Part name')).toHaveValue('Project Q');
+  await act(async () => { first.resolve({ ok: true, value: fixture('1'), token: { localGeneration: 5 } }); await first.promise; });
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  expect(save.mock.calls[0][0].projectId).toBe('p');
+  expect(save.mock.calls[1][0].projectId).toBe('p');
+  expect(save.mock.calls[1][2]).toEqual({ localGeneration: 5 });
+  await act(async () => { second.resolve({ ok: true, value: fixture('12'), token: { localGeneration: 6 } }); await second.promise; });
+  await router.navigate({ to: '/projects/$projectId/cutlist', params: { projectId: 'p' } });
+  expect(await screen.findByLabelText('Part name')).toHaveValue('12');
+});
+
+it('does not let an earlier rejected save status mask newer queued work', async () => {
+  const first = deferred<{ ok: true; value: Project; token: { localGeneration: number } }>();
+  const second = deferred<{ ok: true; value: Project; token: { localGeneration: number } }>();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValue(success(fixture(''), 4));
+  const save = vi.spyOn(projectRepository, 'save').mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const input = await screen.findByLabelText('Part name');
+  await userEvent.type(input, '1');
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  await userEvent.type(input, '2');
+  await act(async () => { first.reject(new Error('storage unavailable')); await first.promise.catch(() => undefined); });
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  expect(screen.getByText('Saving…')).toBeInTheDocument();
+  await act(async () => { second.resolve({ ok: true, value: fixture('12'), token: { localGeneration: 5 } }); await second.promise; });
+  expect(screen.getByText('Saved')).toBeInTheDocument();
+  expect(screen.getByLabelText('Part name')).toHaveValue('12');
+});
+
+it('ignores late reads from the first p session after p to q to p navigation', async () => {
+  const oldP = deferred<ReadResult<Project>>();
+  const currentP = deferred<ReadResult<Project>>();
+  const get = vi.spyOn(projectRepository, 'get')
+    .mockReturnValueOnce(oldP.promise)
+    .mockResolvedValueOnce(success(fixture('Project Q', 'q'), 2))
+    .mockReturnValueOnce(currentP.promise);
+  restorers.push(() => get.mockRestore());
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+  await router.navigate({ to: '/projects/$projectId/cutlist', params: { projectId: 'q' } });
+  expect(await screen.findByLabelText('Part name')).toHaveValue('Project Q');
+  await router.navigate({ to: '/projects/$projectId/cutlist', params: { projectId: 'p' } });
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(3));
+  await act(async () => { currentP.resolve(success(fixture('Current P'), 3)); await currentP.promise; });
+  expect(await screen.findByLabelText('Part name')).toHaveValue('Current P');
+  await act(async () => { oldP.resolve(success(fixture('Old P'), 1)); await oldP.promise; });
+  expect(screen.getByLabelText('Part name')).toHaveValue('Current P');
+});
+
+it('preserves a later manual edit when a reviewed save succeeds', async () => {
+  const first = deferred<{ ok: true; value: Project; token: { localGeneration: number } }>();
+  const second = deferred<{ ok: true; value: Project; token: { localGeneration: number } }>();
+  const project = designFixture();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValue(success(project, 4));
+  let generation = 4;
+  const save = vi.spyOn(projectRepository, 'save').mockImplementationOnce(() => first.promise).mockImplementationOnce(() => second.promise).mockImplementation(async (_key, document, expected) => {
+    generation = expected.localGeneration + 1;
+    return { ok: true, value: document, token: { localGeneration: generation } };
+  });
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await screen.findByLabelText('Part name');
+  await userEvent.click(screen.getByRole('button', { name: 'Update cutlist from design' }));
+  const decision = await screen.findByRole('combobox', { name: 'Decision for New Board' });
+  fireEvent.click(decision);
+  fireEvent.click(await screen.findByRole('option', { name: 'Apply design values' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Apply reviewed changes' }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  const partName = screen.getByLabelText('Part name');
+  await userEvent.clear(partName);
+  await act(async () => { first.resolve({ ok: true, value: save.mock.calls[0][1], token: { localGeneration: 5 } }); await first.promise; });
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  expect(screen.getByLabelText('Part name')).toHaveValue('');
+  expect(screen.getByText('Saving…')).toBeInTheDocument();
+  await act(async () => { second.resolve({ ok: true, value: save.mock.calls[1][1], token: { localGeneration: 6 } }); await second.promise; });
+});
+
+it('keeps a failed reviewed save staged without marking the document dirty', async () => {
+  const project = designFixture();
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValue(success(project, 4));
+  const save = vi.spyOn(projectRepository, 'save')
+    .mockResolvedValueOnce({ ok: false, kind: 'quota' })
+    .mockImplementation(async (_key, document, expected) => ({ ok: true, value: document, token: { localGeneration: expected.localGeneration + 1 } }));
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  expect(await screen.findByLabelText('Part name')).toHaveValue('Manual');
+  await userEvent.click(screen.getByRole('button', { name: 'Update cutlist from design' }));
+  fireEvent.click(await screen.findByRole('combobox', { name: 'Decision for New Board' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Apply design values' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Apply reviewed changes' }));
+  expect(await screen.findByText(/The cutlist update was not saved/i)).toBeInTheDocument();
+  expect(screen.getByLabelText('Part name')).toHaveValue('Manual');
+  await userEvent.type(screen.getByLabelText('Part name'), 'X');
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  expect(save.mock.calls[1][2]).toEqual({ localGeneration: 4 });
+});
