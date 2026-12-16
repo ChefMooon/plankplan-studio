@@ -12,6 +12,7 @@ Notable changes will be recorded here. Entries describe user-visible changes; th
 
 ### Fixed
 
+- Failed JSON backups now show inline feedback and can be retried without losing unsaved edits.
 - Clearing a stock price, purchase limit, or tax rate now saves cleanly and remains absent in JSON backups, while explicit zero values are preserved.
 - Design Entity Info now syncs the name field after undo and redo, preserving redo history when the restored name field is blurred.
 - Exact-value transforms are disabled for locked Design selections, preventing transform values from changing a shared definition's dimensions.

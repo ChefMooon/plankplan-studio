@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { routeTree } from '../routeTree.gen';
 import { createProject } from '../lib/planner/storage';
 import { exportProject, importProject } from '../lib/planner/model';
+import * as plannerModel from '../lib/planner/model';
 import { projectRepository } from '../lib/planner/repository.indexeddb';
 import type { ReadResult, ProjectKey } from '../lib/planner/repository';
 import type { Project } from '../lib/planner/model';
@@ -317,11 +318,21 @@ it('suppresses queued saves after a conflict and keeps the draft visible', async
 });
 
 it('keeps conflict drafts until confirmed discard and uses the reloaded generation', async () => {
-  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture('A'), 4)).mockResolvedValueOnce(success(fixture('B'), 8));
+  const initial = optionalValuesFixture('v3');
+  initial.id = 'p';
+  initial.parts = [{ ...fixture('A').parts[0], cutlistId: initial.cutlists[0].id, materialId: 'material-optional', stockId: 'stock-zero' }];
+  delete initial.taxRate;
+  delete initial.materials[0].stocks[0].price;
+  delete initial.materials[0].stocks[0].quantityLimit;
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(initial, 4)).mockResolvedValueOnce(success(fixture('B'), 8));
   const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'conflict' });
   const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup');
   const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-  restorers.push(() => { get.mockRestore(); save.mockRestore(); createObjectUrl.mockRestore(); anchorClick.mockRestore(); });
+  const blob = vi.spyOn(globalThis, 'Blob');
+  const serialize = vi.spyOn(plannerModel, 'exportProject')
+    .mockImplementationOnce(() => { throw new Error('serialization details must stay private'); })
+    .mockImplementationOnce(() => { throw new Error('retry still failed'); });
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); createObjectUrl.mockRestore(); anchorClick.mockRestore(); blob.mockRestore(); serialize.mockRestore(); });
   const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
   restorers.push(() => subscribe.mockRestore());
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
@@ -333,24 +344,97 @@ it('keeps conflict drafts until confirmed discard and uses the reloaded generati
   expect(screen.queryByRole('button', { name: 'Reload project' })).not.toBeInTheDocument();
   expect(screen.getByLabelText('Part name')).toHaveValue('A edits');
   expect(save).toHaveBeenCalledTimes(1);
+  const blobCallsBeforeFailure = blob.mock.calls.length;
   await userEvent.click(screen.getByRole('button', { name: 'Export JSON' }));
+  expect(await screen.findByText('Backup failed. Check unsaved fields.')).toHaveAttribute('role', 'alert');
+  expect(screen.getAllByRole('alert')).toHaveLength(2);
+  expect(screen.getByRole('button', { name: 'Export JSON' })).toHaveAttribute('aria-describedby', 'cutlist-backup-error');
+  expect(screen.getByRole('button', { name: 'Export JSON' })).toHaveFocus();
+  expect(blob).toHaveBeenCalledTimes(blobCallsBeforeFailure);
+  expect(createObjectUrl).not.toHaveBeenCalled();
+  expect(anchorClick).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Export JSON' })).toHaveFocus();
+  await userEvent.keyboard(' ');
+  expect(screen.getByRole('button', { name: 'Export JSON' })).toHaveFocus();
+  expect(screen.getAllByRole('alert')).toHaveLength(2);
+  expect(blob).toHaveBeenCalledTimes(blobCallsBeforeFailure);
+  expect(createObjectUrl).not.toHaveBeenCalled();
+  expect(anchorClick).not.toHaveBeenCalled();
+  await userEvent.keyboard('{Enter}');
+  expect(screen.getByRole('button', { name: 'Export JSON' })).toHaveFocus();
+  expect(screen.queryByText('Backup failed. Check unsaved fields.')).not.toBeInTheDocument();
+  expect(screen.getAllByRole('alert')).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Export JSON' })).not.toHaveAttribute('aria-describedby');
+  expect(blob).toHaveBeenCalledTimes(blobCallsBeforeFailure + 1);
+  expect(createObjectUrl).toHaveBeenCalledTimes(1);
+  expect(anchorClick).toHaveBeenCalledTimes(1);
+  expect(serialize).toHaveBeenCalledTimes(3);
   const exported = createObjectUrl.mock.calls[0][0] as Blob;
-  expect(JSON.parse(await exported.text()).parts[0].name).toBe('A edits');
+  const backup = JSON.parse(await exported.text());
+  expect(backup.parts[0].name).toBe('A edits');
+  expect(backup).not.toHaveProperty('taxRate');
+  expect(backup.materials[0].stocks[0]).not.toHaveProperty('price');
+  expect(backup.materials[0].stocks[0]).not.toHaveProperty('quantityLimit');
+  expect(backup.materials[0].stocks[1]).toMatchObject({ price: { cents: 0 }, quantityLimit: 0 });
   await userEvent.click(screen.getByRole('button', { name: 'Reload saved copy' }));
   const recovery = screen.getByRole('region', { name: 'Saved copy conflict' });
   expect(within(recovery).getByRole('button', { name: 'Cancel' })).toHaveFocus();
   await userEvent.keyboard('{Enter}');
   expect(screen.getByLabelText('Part name')).toHaveValue('A edits');
   expect(get).toHaveBeenCalledTimes(1);
+  serialize.mockImplementationOnce(() => { throw new Error('serialization failed before discard'); });
+  await userEvent.click(screen.getByRole('button', { name: 'Export JSON' }));
+  expect(screen.getByText('Backup failed. Check unsaved fields.')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Reload saved copy' }));
   await userEvent.keyboard('{Tab}');
   expect(screen.getByRole('button', { name: 'Discard local edits' })).toHaveFocus();
   await userEvent.keyboard(' ');
   expect(await screen.findByLabelText('Part name')).toHaveValue('B');
+  expect(screen.queryByText('Backup failed. Check unsaved fields.')).not.toBeInTheDocument();
   expect(screen.queryByText('Newer saved copy available. Export your edits before reloading.')).not.toBeInTheDocument();
   await userEvent.clear(screen.getByLabelText('Part name')); await userEvent.type(screen.getByLabelText('Part name'), 'C');
   await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
   expect(save.mock.calls[1][2]).toEqual({ localGeneration: 8 });
+});
+
+it('clears backup failure feedback when switching projects', async () => {
+  const get = vi.spyOn(projectRepository, 'get')
+    .mockResolvedValueOnce(success(fixture('First'), 1))
+    .mockResolvedValueOnce(success(fixture('Second', 'q'), 2));
+  const serialize = vi.spyOn(plannerModel, 'exportProject').mockImplementation(() => { throw new Error('serialization failed'); });
+  restorers.push(() => { get.mockRestore(); serialize.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await userEvent.click(await screen.findByRole('button', { name: 'Export JSON' }));
+  expect(await screen.findByText('Backup failed. Check unsaved fields.')).toBeInTheDocument();
+  await router.navigate({ to: '/projects/$projectId/cutlist', params: { projectId: 'q' } });
+  await screen.findByDisplayValue('Second');
+  expect(screen.queryByText('Backup failed. Check unsaved fields.')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Export JSON' })).not.toHaveAttribute('aria-describedby');
+});
+
+it('clears backup failure feedback after replacing the current project', async () => {
+  const project = fixture('Before replacement', crypto.randomUUID());
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const replacement = fixture('After replacement');
+  const serialize = vi.spyOn(plannerModel, 'exportProject').mockImplementationOnce(() => { throw new Error('serialization failed'); });
+  restorers.push(() => serialize.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await userEvent.click(await screen.findByRole('button', { name: 'Export JSON' }));
+  expect(await screen.findByText('Backup failed. Check unsaved fields.')).toBeInTheDocument();
+
+  const backupFile = new File([exportProject(replacement)], 'replacement.json', { type: 'application/json' });
+  await userEvent.upload(screen.getByLabelText('Replace project from JSON'), backupFile);
+  await userEvent.click(await screen.findByRole('button', { name: 'Replace project' }));
+
+  expect(await screen.findByLabelText('Part name')).toHaveValue('After replacement');
+  expect(screen.queryByText('Backup failed. Check unsaved fields.')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Export JSON' })).not.toHaveAttribute('aria-describedby');
 });
 
 it('keeps conflict draft and reports a failed confirmed reload', async () => {
@@ -550,7 +634,8 @@ it('focuses Add part after reloading a saved copy with no parts', async () => {
 it('ignores unrelated notifications and adopts a clean refresh', async () => {
   const refresh = deferred<ReadResult<Project>>();
   const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(fixture('Original'), 1)).mockReturnValueOnce(refresh.promise);
-  restorers.push(() => get.mockRestore());
+  const serialize = vi.spyOn(plannerModel, 'exportProject').mockImplementationOnce(() => { throw new Error('serialization failed'); });
+  restorers.push(() => { get.mockRestore(); serialize.mockRestore(); });
   let notify!: (changed: ProjectKey[]) => void;
   const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); });
   restorers.push(() => subscribe.mockRestore());
@@ -558,12 +643,15 @@ it('ignores unrelated notifications and adopts a clean refresh', async () => {
   await router.load();
   render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
   expect(await screen.findByLabelText('Part name')).toHaveValue('Original');
+  await userEvent.click(screen.getByRole('button', { name: 'Export JSON' }));
+  expect(screen.getByText('Backup failed. Check unsaved fields.')).toBeInTheDocument();
   act(() => notify([{ namespaceId: 'local', projectId: 'unrelated' }]));
   expect(get).toHaveBeenCalledTimes(1);
   act(() => notify([key]));
   await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
   await act(async () => { refresh.resolve(success(fixture('Refreshed'), 2)); await refresh.promise; });
   expect(await screen.findByLabelText('Part name')).toHaveValue('Refreshed');
+  expect(screen.queryByText('Backup failed. Check unsaved fields.')).not.toBeInTheDocument();
 });
 
 it('rechecks a refresh interrupted by an edit after that edit settles', async () => {

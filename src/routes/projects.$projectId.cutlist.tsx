@@ -65,6 +65,8 @@ function Cutlist() {
   const sessionRef = useRef<CutlistSession | null>(null);
   const readProjectRef = useRef<((initial?: boolean) => void) | null>(null);
   const [saveStatus, setSaveStatus] = useState('');
+  const [backupErrorState, setBackupErrorState] = useState<{ sessionId: symbol; value: string } | null>(null);
+  const backupError = backupErrorState?.sessionId === sessionId ? backupErrorState.value : '';
   const [conflictState, setConflictState] = useState<{ sessionId: symbol; value: boolean } | null>(null);
   const hasConflict = conflictState?.sessionId === sessionId && conflictState.value;
   const [newPartMaterialId, setNewPartMaterialId] = useState('');
@@ -106,6 +108,7 @@ function Cutlist() {
     const isCurrent = () => current.active && sessionRef.current === current;
     const adopt = (value: Project, token: ConcurrencyToken) => {
       setAll([value]);
+      setBackupErrorState(null);
       setActiveCutlistId(active => value.cutlists.some(list => list.id === active) ? active : value.cutlists[0]?.id ?? '');
       current.token = token;
       current.persistedRevision = current.revision;
@@ -444,7 +447,15 @@ function Cutlist() {
     return action === 'delete' ? { kind: 'done' } : undefined;
   };
   const downloadBackup = () => {
-    const url = URL.createObjectURL(new Blob([exportProject(project)], { type: 'application/json' }));
+    let serialized: string;
+    try {
+      serialized = exportProject(project);
+    } catch {
+      setBackupErrorState({ sessionId, value: 'Backup failed. Check unsaved fields.' });
+      return;
+    }
+    setBackupErrorState(null);
+    const url = URL.createObjectURL(new Blob([serialized], { type: 'application/json' }));
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${project.name || 'project'}.json`; anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
@@ -478,6 +489,7 @@ function Cutlist() {
         return;
       }
       setAll([result.value]);
+      setBackupErrorState(null);
       setActiveCutlistId(active => result.value.cutlists.some(list => list.id === active) ? active : result.value.cutlists[0]?.id ?? '');
       owner.token = result.token;
       owner.persistedRevision = owner.revision;
@@ -581,6 +593,7 @@ function Cutlist() {
     <ConfirmationDialog open={pendingReplacement !== null} title="Replace project from JSON?" description={`Replace the current project “${project.name}” with “${pendingReplacement?.name ?? ''}”? This replaces all its saved Design and Cutlist contents and cannot be undone.`} confirmLabel="Replace project" onOpenChange={open => { if (!open) setPendingReplacement(null); }} restoreFocus={restoreImportFocus} onConfirm={() => {
       if (!pendingReplacement) return;
       update(restoreProjectDocument(project, pendingReplacement));
+      setBackupErrorState(null);
       setPendingReplacement(null);
       setDimensionDrafts({});
       window.setTimeout(restoreImportFocus, 0);
@@ -632,7 +645,7 @@ function Cutlist() {
     {planningGroupError && <p className="planning-scope-error" role="alert">{planningGroupError}</p>}
     {!!scopedPlanning?.scope.sharedDesignSources.length && <aside className="planning-scope-warning" aria-labelledby="shared-design-warning-title"><strong id="shared-design-warning-title">Some design sources appear in more than one selected cutlist.</strong><p>Review shared components before treating this combined plan as independent work.</p><ul>{scopedPlanning.scope.sharedDesignSources.map(source => <li key={source.key}>{source.sourceId} · {source.partIds.map(id => project.parts.find(part => part.id === id)?.name ?? id).join(', ')}</li>)}</ul><label><input type="checkbox" checked={!scopedPlanning.scope.acknowledgmentRequired} onChange={event => setSharedSourceAcknowledgment({ fingerprint: scopeFingerprint, acknowledged: event.target.checked })} />I reviewed the shared design sources for this planning scope.</label></aside>}
     <div className="workspace-head cutlist-workspace-head">
-      <div className="workspace-actions cutlist-action-row"><div className="cutlist-export-actions"><button className="secondary compact" onClick={downloadBackup}>Export JSON</button><label className="secondary compact import-backup">Replace from JSON<input id="replace-project-json" type="file" accept="application/json,.json" aria-label="Replace project from JSON" onChange={e => { void importBackup(e.target.files?.[0]); e.currentTarget.value = ''; }}/></label><button className="secondary compact" onClick={downloadCsv}>Export CSV</button><button className="secondary compact" onClick={() => window.print()}>Print / Save PDF</button></div></div>
+      <div className="workspace-actions cutlist-action-row"><div className="cutlist-export-actions"><button className="secondary compact" aria-describedby={backupError ? 'cutlist-backup-error' : undefined} onClick={downloadBackup}>Export JSON</button><label className="secondary compact import-backup">Replace from JSON<input id="replace-project-json" type="file" accept="application/json,.json" aria-label="Replace project from JSON" onChange={e => { void importBackup(e.target.files?.[0]); e.currentTarget.value = ''; }}/></label><button className="secondary compact" onClick={downloadCsv}>Export CSV</button><button className="secondary compact" onClick={() => window.print()}>Print / Save PDF</button></div>{backupError && <p className="warning" id="cutlist-backup-error" role="alert" style={{ flexBasis: '100%', minWidth: 0 }}>{backupError}</p>}</div>
     </div>
     {importError && <p className="warning" role="alert">{importError}</p>}
     <div className="planning-scope-output">
