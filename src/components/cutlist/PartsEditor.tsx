@@ -1,5 +1,6 @@
 import type { Project } from '@/lib/planner/model';
 import type { Dispatch, SetStateAction } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Select } from '@/components/ui/select';
 import { NumberStepper } from '@/components/ui/number-stepper';
 import { insertEditorCopy } from '@/lib/planner/editor-order';
@@ -9,6 +10,8 @@ import { PartDisclosure } from './PartDisclosure';
 import { partKind } from '@/lib/planner/part-stock';
 
 interface PartsEditorProps extends SharedEditorProps {
+  priceDraftResetGeneration: number;
+  projectSessionId: symbol;
   projectSettingsExpanded: boolean;
   toggleProjectSettings: () => void;
   newPartMaterialId: string;
@@ -23,6 +26,8 @@ interface PartsEditorProps extends SharedEditorProps {
 }
 
 export function PartsEditor({
+  priceDraftResetGeneration,
+  projectSessionId,
   project,
   update,
   dimensionProps,
@@ -46,6 +51,23 @@ export function PartsEditor({
   orderedParts,
   orderAnnouncement,
 }: PartsEditorProps) {
+  const [currencyState, setCurrencyState] = useState({ projectId: project.id, projectSessionId, resetGeneration: priceDraftResetGeneration, currency: project.currency, proposal: null as Project['currency'] | null });
+  const currencyTrigger = useRef<HTMLButtonElement>(null);
+  const currencyPromptId = useId();
+  if (currencyState.projectId !== project.id || currencyState.projectSessionId !== projectSessionId || currencyState.resetGeneration !== priceDraftResetGeneration || currencyState.currency !== project.currency) {
+    setCurrencyState({ projectId: project.id, projectSessionId, resetGeneration: priceDraftResetGeneration, currency: project.currency, proposal: null });
+  }
+  const activeCurrencyProposal = currencyState.proposal;
+
+  const resolveCurrencyProposal = (confirm: boolean) => {
+    const proposal = activeCurrencyProposal;
+    setCurrencyState(current => ({ ...current, proposal: null }));
+    if (confirm && proposal && currencyState.currency === project.currency) {
+      update({ ...project, currency: proposal });
+    }
+    window.setTimeout(() => currencyTrigger.current?.focus(), 0);
+  };
+
   return (
     <section className="panel parts-editor-panel">
       <div className="panel-title">
@@ -214,12 +236,24 @@ export function PartsEditor({
                 aria-hidden={settingsTab !== 'currency'}
                 inert={settingsTab !== 'currency'}
               >
-                <label>
-                  Currency
+                <div className="number-field currency-field" onKeyDown={(event) => {
+                  if (event.key === 'Escape' && !event.defaultPrevented && activeCurrencyProposal && currencyTrigger.current?.getAttribute('aria-expanded') !== 'true') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    resolveCurrencyProposal(false);
+                  }
+                }}>
+                  <label htmlFor="project-currency">Currency</label>
                   <Select
+                    id="project-currency"
+                    ref={currencyTrigger}
                     aria-label="Project currency"
-                    value={project.currency}
-                    onValueChange={(value) => update({ ...project, currency: value as Project['currency'] })}
+                    value={activeCurrencyProposal ?? project.currency}
+                    onValueChange={(value) => {
+                      const proposed = value as Project['currency'];
+                      if (proposed === project.currency) setCurrencyState(current => ({ ...current, proposal: null }));
+                      else setCurrencyState(current => ({ ...current, proposal: proposed }));
+                    }}
                     options={[
                       { value: 'CAD', label: 'CAD · Canadian dollar' },
                       { value: 'USD', label: 'USD · US dollar' },
@@ -227,7 +261,14 @@ export function PartsEditor({
                       { value: 'GBP', label: 'GBP · Pound sterling' },
                     ]}
                   />
-                </label>
+                  {activeCurrencyProposal && <div className="inline-confirmation" role="group" aria-describedby={currencyPromptId}>
+                    <p id={currencyPromptId} role="status" aria-live="polite">Relabel {project.currency} as {activeCurrencyProposal} without conversion?</p>
+                    <div className="inline-confirmation-actions">
+                      <button type="button" className="secondary compact" onClick={() => resolveCurrencyProposal(false)}>Cancel</button>
+                      <button type="button" className="primary compact" onClick={() => resolveCurrencyProposal(true)}>Confirm relabel</button>
+                    </div>
+                  </div>}
+                </div>
                 <div className="number-field">
                   <label htmlFor="number-stepper-taxRate">Tax (%)</label>
                   <NumberStepper

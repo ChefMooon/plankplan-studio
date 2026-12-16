@@ -6,6 +6,7 @@ Notable changes will be recorded here. Entries describe user-visible changes; th
 
 ### Changed
 
+- Project currency changes now require confirmation and relabel prices without converting saved amounts.
 - Stock prices now use direct decimal entry with exact cent validation; blank, explicit zero, and committed prices remain distinct.
 - Cutlist conflicts now keep edits available for export and require confirmation before replacing them with the saved copy.
 - Linear and sheet cut planning now use published `@chefmooon/cutlist-core` 0.1.0 for optimization and independent plan verification. Clean checkouts install the package with `npm ci`.
