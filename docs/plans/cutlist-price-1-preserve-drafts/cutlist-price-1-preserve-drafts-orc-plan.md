@@ -1,20 +1,20 @@
 ---
 name: cutlist-price-1-preserve-drafts
 type: orc-plan
-status: STOPPED
+status: COMPLETED
 source_brainstorm: docs/plans/cutlist-price-1-preserve-drafts/cutlist-price-1-preserve-drafts-orc-brainstorm.md
 planner: gpt-6.3-astra/low
 implementer: codex gpt-6.1-terra medium
-dispatch: ctx_17d60092adb1
+dispatch: ctx_8caa42b950a2
 created: 2026-12-14
-phases: 1/2
+phases: 2/2
 size: M
 files: 4
 plan_time: n/a
 plan_usage: '+17% session, +2% weekly (Codex, approximate across sessions through approval)'
-review: none
+review: clean
 reviewer: antigravity/gemini-4-hydrogen
-review_rounds: 1
+review_rounds: 3
 findings: 3
 fixed: 0
 dropped: 0
@@ -127,5 +127,32 @@ None required. The browser checks belong to P2.
 ### 5. P1 fixes and commit; stopped on coordinator wind-down (2026-12-16)
 - Codex fixed all 3 findings (LF restored, shared typed queue, interrupted-read Conflict promotion plus tests). Re-verified by coordinator worker: route vitest 16 pass, lint, tsc -b, git diff --check, eol lf. Short Hydrogen re-review NOT run (wind-down); P1 committed after review round 1 only.
 - P1 committed. P2 not started. Resume: send P2 to dispatch ctx_b21595f07a34 (Codex worker still open and idle), then review, commit.
+
+### 6. Resumed (2026-12-16)
+- Status STOPPED set back to IN_REVIEW. Owner approval via Gina item 474 ("Resume."). Probe: codex session 0%, weekly 53%; antigravity Gemini weekly 46%. Running the missing short Hydrogen re-review of P1 fix round (commit 5bc80ae, tree clean), then fresh Codex dispatch for P2.
+
+### 7. P1 Hydrogen re-review (2026-12-16)
+- Reviewer antigravity gemini-4-hydrogen medium, dispatch ctx_f7721d257c9d. VERDICT clean, no findings. All 3 fixes confirmed in 5bc80ae, LF endings, route vitest 16 pass, VISION resist tests ok. P1 closed at 5bc80ae; no fix commit needed.
+- cost: stage=review harness=antigravity model=gemini-4-hydrogen/medium time=n/a usage=n/a
+
+### 8. P2 implementer started (2026-12-16)
+- Fresh codex gpt-6.1-terra medium, dispatch ctx_8caa42b950a2 (earlier idle Codex session not reused). Pre-start probe: codex session 4%, weekly 53%.
+
+### 9. P2 implementer report 1 (2026-12-16)
+- STATUS partial: code, tests and docs done (route, cutlist-route test, ARCHITECTURE, CHANGELOG, plus owner-approved shell fix in ProjectWorkspaceShell.tsx and new src/test/project-workspace-shell.test.tsx). Worker reports route 26 pass, shell pass, workflow 22, drag 3, tsc/lint/build pass, negative controls. Browser checks not run; full suite and build not rerun after final cancel fix. docs/images/home-*.png regenerated (churn, not to be committed).
+- DEVIATIONS: ProjectWorkspaceShell.tsx and its test added outside the four owned files; approved by owner via Gina (answer to worker question): hide Reload project only when active is cutlist, Design unchanged.
+- cost: stage=implement harness=codex model=gpt-6.1-terra/medium time=n/a usage=n/a (probe at end)
+- Sent follow-up: browser checks and final suite/lint/build/diff check.
+
+### 10. P2 follow-up report and review start (2026-12-16)
+- Worker (dispatch ctx_6ce442d39937): browser flow checked at 320x480 and 1280x800, light and dark, two Edge contexts, long-name project (conflict, confirm, cancel focus return, failed reload via injected failure, draft kept, successful discard); NOT verified: visual wrapping, visible focus ring, Export JSON interaction, help reachability; failure was injected, not real storage. Checks: npm run test 581 pass, lint pass (1 existing warning), build pass, git diff --check pass. Home screenshots restored to HEAD bytes.
+- Codex probe now: session 35%, weekly 58%.
+- Review started: antigravity gemini-4-hydrogen medium, dispatch ctx_33f25df94af6; asked to also cover the unverified visual checks if it can.
+
+### 11. P2 review, commit and wrap-up (2026-12-16)
+- Reviewer antigravity gemini-4-hydrogen medium, dispatch ctx_33f25df94af6: VERDICT clean, no findings. Reviewer ran route (26) and shell (1) tests and a light-theme two-tab Playwright check at 320x480 and 1280x800 (wrapping, no overflow, Export JSON download, help reachable, Cancel/Reload focus cycle). Unverified by reviewer: dark theme, live :focus-visible outline (implementer covered dark flow and bounds, not visual focus ring).
+- Coordinator re-ran: npm run test 581 pass, lint 0 errors (1 pre-existing exhaustive-deps warning at route line 154 from P1), build pass, git diff --check clean.
+- P2 committed 57e0a8c by explicit paths (6 files). Plan file left uncommitted. Not pushed.
+- cost: stage=review harness=antigravity model=gemini-4-hydrogen/medium time=n/a usage=n/a
 
 <!-- run-log-end -->
