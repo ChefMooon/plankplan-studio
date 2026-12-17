@@ -63,11 +63,12 @@ export function MaterialsStockEditor({
   const basisTriggers = useRef(new Map<string, HTMLButtonElement>());
   const [confirmedClearVersions, setConfirmedClearVersions] = useState<Record<string, number>>({});
   const basisPromptId = useId();
+  const basisProposalIsValid = (material: Material | undefined, stock: StockOption | undefined, proposal: BasisProposal) => material?.type === 'linear' && stock !== undefined && (stock.priceBasis ?? 'piece') === proposal.sourceBasis && stock.price?.cents === proposal.sourceCents && (proposal.proposedBasis !== 'board-foot' || (!!stock.widthUm && stock.widthUm > 0 && !!stock.thicknessUm && stock.thicknessUm > 0));
   const getBasisProposal = (material: Material, stock: StockOption) => {
     const key = JSON.stringify([project.id, material.id, stock.id]);
     const proposal = basisProposals[key];
     if (!proposal || proposal.projectId !== project.id || proposal.resetGeneration !== priceDraftResetGeneration) return null;
-    const current = material.type === 'linear' && (stock.priceBasis ?? 'piece') === proposal.sourceBasis && stock.price?.cents === proposal.sourceCents;
+    const current = basisProposalIsValid(material, stock, proposal);
     if (!current) return null;
     return proposal;
   };
@@ -75,17 +76,19 @@ export function MaterialsStockEditor({
     if (proposal.projectId !== project.id || proposal.resetGeneration !== priceDraftResetGeneration) return false;
     const material = project.materials.find(item => item.id === proposal.materialId);
     const stock = material?.stocks.find(item => item.id === proposal.stockId);
-    return material?.type === 'linear' && stock !== undefined && (stock.priceBasis ?? 'piece') === proposal.sourceBasis && stock.price?.cents === proposal.sourceCents;
+    return basisProposalIsValid(material, stock, proposal);
   }));
   if (Object.keys(validBasisProposals).length !== Object.keys(basisProposals).length || Object.keys(validBasisProposals).some(key => !Object.hasOwn(basisProposals, key))) {
     setBasisProposals(validBasisProposals);
   }
   const resolveBasisProposal = (key: string, proposal: BasisProposal, confirm: boolean) => {
-    if (confirm && proposal) {
+    const material = project.materials.find(item => item.id === proposal.materialId);
+    const stock = material?.stocks.find(item => item.id === proposal.stockId);
+    if (confirm && basisProposalIsValid(material, stock, proposal)) {
       const clearKey = key;
       setConfirmedClearVersions(current => ({ ...current, [clearKey]: (current[clearKey] ?? 0) + 1 }));
       updateStock(proposal.materialId, proposal.stockId, current => {
-      if ((current.priceBasis ?? 'piece') !== proposal.sourceBasis || current.price?.cents !== proposal.sourceCents) return current;
+      if ((current.priceBasis ?? 'piece') !== proposal.sourceBasis || current.price?.cents !== proposal.sourceCents || (proposal.proposedBasis === 'board-foot' && (!(current.widthUm && current.widthUm > 0) || !(current.thicknessUm && current.thicknessUm > 0)))) return current;
       const next = { ...current, priceBasis: proposal.proposedBasis };
       delete next.price;
       return next;
@@ -255,6 +258,8 @@ export function MaterialsStockEditor({
                 {orderedStocks(m).map((s, stockIndex) => {
                   const proposalKey = JSON.stringify([project.id, m.id, s.id]);
                   const activeProposal = getBasisProposal(m, s);
+                  const missingMeasurements = [!(s.widthUm && s.widthUm > 0) && 'width', !(s.thicknessUm && s.thicknessUm > 0) && 'thickness'].filter(Boolean).join(' and ');
+                  const basisHelpId = `${basisPromptId}-${m.id}-${s.id}-help`;
                   const rowBasisPromptId = `${basisPromptId}-${m.id}-${s.id}`;
                   return (
                   <div
@@ -406,6 +411,7 @@ export function MaterialsStockEditor({
                               Stock price basis
                               <Select
                                 aria-label="Stock price basis"
+                                aria-describedby={m.type === 'linear' && missingMeasurements ? basisHelpId : undefined}
                                 ref={element => {
                                   const key = JSON.stringify([project.id, m.id, s.id]);
                                   if (element) basisTriggers.current.set(key, element);
@@ -415,17 +421,19 @@ export function MaterialsStockEditor({
                                 onValueChange={value => {
                                   const nextBasis = value as StockOption['priceBasis'];
                                   const currentBasis = s.priceBasis ?? 'piece';
+                                  if (nextBasis === 'board-foot' && missingMeasurements) return;
                                   if (nextBasis === currentBasis) { if (activeProposal) setBasisProposals(current => { const next = { ...current }; delete next[proposalKey]; return next; }); return; }
                                   if (m.type !== 'sheet' && s.price) setBasisProposals(current => ({ ...current, [proposalKey]: { projectId: project.id, resetGeneration: priceDraftResetGeneration, materialId: m.id, stockId: s.id, sourceBasis: currentBasis, sourceCents: s.price!.cents, proposedBasis: nextBasis } }));
                                   else updateStock(m.id, s.id, current => ({ ...current, priceBasis: nextBasis }));
                                 }}
                                 disabled={m.type === 'sheet'}
                                 options={[
-                                  { value: 'board-foot', label: 'Per board foot' },
+                                  { value: 'board-foot', label: 'Per board foot', disabled: !!missingMeasurements },
                                   { value: 'piece', label: 'Per stock piece' },
                                 ]}
                               />
                               </label>
+                              {m.type === 'linear' && missingMeasurements && <p id={basisHelpId}>Enter a positive actual {missingMeasurements} to use per board foot pricing.</p>}
                               {activeProposal && <div className="inline-confirmation" role="group" aria-describedby={rowBasisPromptId}>
                                 <p id={rowBasisPromptId} role="status" aria-live="polite">Change basis and clear this price?</p>
                                 <div className="inline-confirmation-actions">

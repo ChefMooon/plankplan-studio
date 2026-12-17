@@ -2,7 +2,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { exportProject, importProject, parseFractionalInches, restoreProjectDocument, umFromInches, umFromMillimeters, type Material, type Project, type StockOption } from '@/lib/planner/model';
+import { stockDimensionIssues, exportProject, importProject, parseFractionalInches, restoreProjectDocument, umFromInches, umFromMillimeters, type Material, type Project, type StockOption } from '@/lib/planner/model';
 import { partKind } from '@/lib/planner/part-stock';
 import { exportCutCsv } from '@/lib/planner/exports';
 import { optimizePlanningScope, type PlanningSelection } from '@/lib/planner/planning-scope';
@@ -347,11 +347,12 @@ function Cutlist() {
       return [link.lastApplied.sources.definitionId, ...link.lastApplied.sources.instanceIds, ...(current ? [current.definitionId, ...current.instanceIds] : [])];
     })
     : [], [project, selectedCutlistIds, scopeFingerprint, sharedSourceAcknowledgment]);
+  const dimensionIssues = useMemo(() => project ? stockDimensionIssues(project) : [], [project]);
   const scopedPlanningState = useMemo(() => {
-    if (!project || !selectedCutlistIds.length) return { value: null, failed: false };
+    if (!project || dimensionIssues.length || !selectedCutlistIds.length) return { value: null, failed: false };
     try { return { value: optimizePlanningScope(project, effectiveSelection, { acknowledgedSourceIds }), failed: false }; }
     catch { return { value: null, failed: true }; }
-  }, [project, effectiveSelection, selectedCutlistIds, acknowledgedSourceIds]);
+  }, [project, effectiveSelection, selectedCutlistIds, acknowledgedSourceIds, dimensionIssues]);
   const scopedPlanning = scopedPlanningState.value;
   const planningProject = project && scopedPlanning ? { ...project, parts: project.parts.filter(part => scopedPlanning.scope.cutlistIds.includes(part.cutlistId)) } : null;
   const displayPlanningProject = planningProject ?? (project ? { ...project, parts: [] } : null);
@@ -360,7 +361,7 @@ function Cutlist() {
   const sheetResult = mixedResult?.sheets ?? null;
   const csvHasCuts = !!(result?.plans.some(plan => plan.cuts.length > 0) || sheetResult?.plans.some(plan => plan.placements.length > 0));
   const csvAvailable = !!(project && planningProject && mixedResult?.valid && csvHasCuts);
-  const csvHelp = `CSV buy cost is in ${project?.currency ?? 'CAD'} cents.${!project ? '' : !selectedCutlistIds.length ? ' Select a cutlist to export CSV.' : scopedPlanningState.failed ? ' Planning failed. Check the project before exporting CSV.' : mixedResult && !mixedResult.valid ? ' CSV unavailable. Review the plan warnings before exporting.' : !csvHasCuts ? ' There are no cuts to export.' : ''}`;
+  const csvHelp = `CSV buy cost is in ${project?.currency ?? 'CAD'} cents.${!project ? '' : dimensionIssues.length ? ' Correct the stock dimensions below before planning or exporting CSV.' : !selectedCutlistIds.length ? ' Select a cutlist to export CSV.' : scopedPlanningState.failed ? ' Planning failed. Check the project before exporting CSV.' : mixedResult && !mixedResult.valid ? ' CSV unavailable. Review the plan warnings before exporting.' : !csvHasCuts ? ' There are no cuts to export.' : ''}`;
   const csvHelpIsAlert = !!project && (!!scopedPlanningState.failed || (!!mixedResult && !mixedResult.valid));
   if (!project) return <>{loadStatus.startsWith('Project not found') || loadStatus.startsWith('Project could not') ? <section className="project-load-error"><h1>{loadStatus}</h1><button type="button" onClick={() => { setLoadStatus('Loading project…'); readProjectRef.current?.(true); }}>Retry</button></section> : <PageSkeleton page="cutlist" />}</>;
 
@@ -565,7 +566,7 @@ function Cutlist() {
     if (!file) return;
     setImportError('');
     try { setPendingReplacement(importProject(await file.text())); }
-    catch { setImportError('This project backup could not be imported. Check that it is a valid PlankPlan JSON backup.'); }
+    catch (error) { const match = error instanceof Error && /^invalid-stock-dimension at (\$\.materials\[\d+\]\.stocks\[\d+\]\.(?:widthUm|thicknessUm))$/.exec(error.message); setImportError(match ? `This project backup has an invalid stock dimension at ${match[1]}. Correct it in the backup and try again. The project was not changed.` : 'This project backup could not be imported. Check that it is a valid PlankPlan JSON backup.'); }
   };
   const dimValue = (um: number) => project.unitSystem === 'imperial' ? (um / 25400).toFixed(3) : (um / 1000).toFixed(1);
   const dimFromValue = (value: string) => project.unitSystem === 'imperial' ? parseFractionalInches(value) : umFromMillimeters(Number(value));
@@ -653,9 +654,10 @@ function Cutlist() {
     {planningGroupError && <p className="planning-scope-error" role="alert">{planningGroupError}</p>}
     {!!scopedPlanning?.scope.sharedDesignSources.length && <aside className="planning-scope-warning" aria-labelledby="shared-design-warning-title"><strong id="shared-design-warning-title">Some design sources appear in more than one selected cutlist.</strong><p>Review shared components before treating this combined plan as independent work.</p><ul>{scopedPlanning.scope.sharedDesignSources.map(source => <li key={source.key}>{source.sourceId} · {source.partIds.map(id => project.parts.find(part => part.id === id)?.name ?? id).join(', ')}</li>)}</ul><label><input type="checkbox" checked={!scopedPlanning.scope.acknowledgmentRequired} onChange={event => setSharedSourceAcknowledgment({ fingerprint: scopeFingerprint, acknowledged: event.target.checked })} />I reviewed the shared design sources for this planning scope.</label></aside>}
     <div className="workspace-head cutlist-workspace-head">
-      <div className="workspace-actions cutlist-action-row"><div className="cutlist-export-actions"><button className="secondary compact" aria-describedby={backupError ? 'cutlist-backup-error' : undefined} onClick={downloadBackup}>Export JSON</button><label className="secondary compact import-backup">Replace from JSON<input id="replace-project-json" type="file" accept="application/json,.json" aria-label="Replace project from JSON" onChange={e => { void importBackup(e.target.files?.[0]); e.currentTarget.value = ''; }}/></label><button className="secondary compact" disabled={!csvAvailable} aria-describedby="cutlist-csv-help" onClick={downloadCsv}>Export CSV</button><button className="secondary compact" onClick={() => window.print()}>Print / Save PDF</button></div><p id="cutlist-csv-help" role={csvHelpIsAlert ? 'alert' : undefined} style={{ flexBasis: '100%', minWidth: 0, margin: 0, color: 'var(--pp-text)', fontSize: 11 }}>{csvHelp}</p>{backupError && <p className="warning" id="cutlist-backup-error" role="alert" style={{ flexBasis: '100%', minWidth: 0 }}>{backupError}</p>}</div>
+      <div className="workspace-actions cutlist-action-row"><div className="cutlist-export-actions"><button className="secondary compact" aria-describedby={backupError ? 'cutlist-backup-error' : undefined} onClick={downloadBackup}>Export JSON</button><label className="secondary compact import-backup">Replace from JSON<input id="replace-project-json" type="file" accept="application/json,.json" aria-label="Replace project from JSON" onChange={e => { void importBackup(e.target.files?.[0]); e.currentTarget.value = ''; }}/></label><button className="secondary compact" disabled={!csvAvailable} aria-describedby="cutlist-csv-help" onClick={downloadCsv}>Export CSV</button><button className="secondary compact" disabled={dimensionIssues.length > 0} onClick={() => window.print()}>Print / Save PDF</button></div><p id="cutlist-csv-help" role={csvHelpIsAlert ? 'alert' : undefined} style={{ flexBasis: '100%', minWidth: 0, margin: 0, color: 'var(--pp-text)', fontSize: 11 }}>{csvHelp}</p>{backupError && <p className="warning" id="cutlist-backup-error" role="alert" style={{ flexBasis: '100%', minWidth: 0 }}>{backupError}</p>}</div>
     </div>
     {importError && <p className="warning" role="alert">{importError}</p>}
+    {dimensionIssues.length > 0 && <div className="warning" role="alert"><p>Correct these stock dimensions in Set your stock and price before planning, exporting CSV, or printing. Each dimension must be greater than zero.</p><ul>{dimensionIssues.map(issue => { const material = project.materials.find(item => item.id === issue.materialId); const stock = material?.stocks.find(item => item.id === issue.stockId); return <li key={issue.path}>{material?.name ?? issue.materialId} · {stock?.name ?? issue.stockId} · {issue.field === 'widthUm' ? 'Width' : 'Thickness'}</li>; })}</ul></div>}
     <div className="planning-scope-output">
       <div className="planning-scope-output-title">
         <strong>Cut plan for {scopedPlanning?.scope.cutlists.map(list => list.name).join(' + ') ?? 'selected cutlists'}</strong>

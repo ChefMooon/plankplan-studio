@@ -16,6 +16,8 @@ Notable changes will be recorded here. Entries describe user-visible changes; th
 
 ### Fixed
 
+- Invalid saved stock dimensions now identify each affected stock and block planning until corrected; JSON backups remain available. JSON imports identify the invalid dimension path. Board-foot pricing requires positive actual width and thickness.
+
 - Part quantity, owned quantity, and purchase limit now preserve invalid count drafts for correction instead of coercing or saving them; valid counts remain within model limits.
 - Failed JSON backups now show inline feedback and can be retried without losing unsaved edits.
 - Clearing a stock price, purchase limit, or tax rate now saves cleanly and remains absent in JSON backups, while explicit zero values are preserved.

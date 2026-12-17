@@ -2490,3 +2490,209 @@ it('keeps a dirty count through a parent refresh and Escape restores the latest 
   await userEvent.keyboard('{Escape}');
   expect(count).toHaveValue('5');
 });
+
+it('blocks planning for every invalid saved stock and allows repair', async () => {
+  const project = fixture('Dimension guard');
+  project.materials = [{ id: 'wood', name: 'Oak', type: 'linear', stocks: [
+    { id: 'bad', name: 'Unused board', length: inch(96), widthUm: 0, thicknessUm: -1, ownedQuantity: 0 },
+  ] }];
+  const optimizer = vi.spyOn(planningScopeModule, 'optimizePlanningScope');
+  restorers.push(() => optimizer.mockRestore());
+  await renderCutlistProject(project);
+  expect(screen.getByText('Oak · Unused board · Width')).toBeInTheDocument();
+  expect(screen.getByText('Oak · Unused board · Thickness')).toBeInTheDocument();
+  expect(optimizer).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Print / Save PDF' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Export JSON' })).toBeEnabled();
+  const user = userEvent.setup();
+  const width = screen.getByRole('textbox', { name: 'Stock width' });
+  const thickness = screen.getByRole('textbox', { name: 'Stock thickness' });
+  await user.clear(width); await user.type(width, '2'); await user.tab();
+  await user.clear(thickness); await user.type(thickness, '1'); await user.tab();
+  await waitFor(() => expect(screen.queryByText('Oak · Unused board · Width')).not.toBeInTheDocument());
+  expect(optimizer).toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Print / Save PDF' })).toBeEnabled();
+});
+
+it('requires actual measurements before selecting board-foot pricing', async () => {
+  const project = fixture('Missing measurements');
+  project.materials = [{ id: 'wood', name: 'Oak', type: 'linear', stocks: [{ id: 'board', name: 'Board', length: inch(96), ownedQuantity: 0, price: { cents: 500 } }] }];
+  await renderCutlistProject(project);
+  const user = userEvent.setup();
+  const basis = screen.getByRole('combobox', { name: 'Stock price basis' });
+  expect(basis).toHaveAccessibleDescription(/width and thickness/);
+  await user.click(basis);
+  const option = screen.getByRole('option', { name: 'Per board foot' });
+  expect(option).toHaveAttribute('aria-disabled', 'true');
+  await user.click(option);
+  expect(basis).toHaveTextContent('Per stock piece');
+  expect(screen.queryByText('Change basis and clear this price?')).not.toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  const width = screen.getByRole('textbox', { name: 'Stock width' });
+  const thickness = screen.getByRole('textbox', { name: 'Stock thickness' });
+  await user.clear(width); await user.type(width, '2'); await user.tab();
+  await user.clear(thickness); await user.type(thickness, '1'); await user.tab();
+  await user.click(basis);
+  await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  await user.click(screen.getByRole('button', { name: 'Change and clear' }));
+  expect(basis).toHaveTextContent('Per board foot');
+  expect(screen.getByRole('textbox', { name: 'Stock price · Oak · Board · CAD per board foot' })).toHaveValue('');
+});
+
+it('rejects an invalid replacement with its path and keeps the original project', async () => {
+  const project = fixture('Original');
+  const { get } = await renderCutlistProject(project);
+  const save = vi.spyOn(projectRepository, 'save');
+  restorers.push(() => save.mockRestore());
+  const replacement = structuredClone(project);
+  replacement.name = 'Replacement';
+  replacement.materials = [{ id: 'm', name: 'Oak', type: 'linear', stocks: [{ id: 's', name: 'Board', length: inch(96), widthUm: -1, ownedQuantity: 0 }] }];
+  await userEvent.upload(screen.getByLabelText('Replace project from JSON'), new File([JSON.stringify(replacement)], 'invalid.json', { type: 'application/json' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('$.materials[0].stocks[0].widthUm');
+  expect(screen.queryByRole('button', { name: 'Replace project' })).not.toBeInTheDocument();
+  expect(screen.getByDisplayValue('Original')).toBeInTheDocument();
+  expect(save).not.toHaveBeenCalled();
+  expect(get).toHaveBeenCalled();
+});
+
+it('blocks stale outputs for mixed unused invalid stocks and restores inherited CSV guards after repair', async () => {
+  const project = pricingProject('linear', { cents: 2500 }, 0);
+  project.id = 'p';
+  project.materials[0].stocks[0].widthUm = umFromInches(2);
+  project.materials[0].stocks[0].thicknessUm = umFromInches(1);
+  project.materials[0].stocks.push({ id: 'legacy-board', name: 'Legacy board', length: inch(96), ownedQuantity: 0 });
+  project.materials.push({ id: 'unused-sheet', name: 'Unused plywood', type: 'sheet', stocks: [{ id: 'panel', name: 'Spare panel', length: inch(96), widthUm: umFromInches(48), ownedQuantity: 0 }] });
+  const invalid = structuredClone(project);
+  invalid.materials[0].stocks[0].widthUm = 0;
+  invalid.materials[1].stocks[0].widthUm = -1;
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(project, 1)).mockResolvedValueOnce(success(invalid, 2));
+  const save = vi.spyOn(projectRepository, 'save').mockImplementation(async (_key, value, token) => ({ ok: true, value, token: { localGeneration: token.localGeneration + 1 } }));
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); });
+  const optimizer = vi.spyOn(planningScopeModule, 'optimizePlanningScope');
+  const blobs = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:guard');
+  const anchor = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); subscribe.mockRestore(); optimizer.mockRestore(); blobs.mockRestore(); anchor.mockRestore(); print.mockRestore(); });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load(); render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const csv = await screen.findByRole('button', { name: 'Export CSV' });
+  expect(csv).toBeEnabled();
+  optimizer.mockClear();
+  act(() => notify([key]));
+  await screen.findByText('Unused plywood · Spare panel · Width');
+  expect(screen.getByText('Priced material · Priced stock · Width')).toBeInTheDocument();
+  expect(screen.queryByText('Priced material · Legacy board · Width')).not.toBeInTheDocument();
+  expect(optimizer).not.toHaveBeenCalled();
+  expect(csv).toBeDisabled();
+  const printButton = screen.getByRole('button', { name: 'Print / Save PDF' });
+  expect(printButton).toBeDisabled();
+  await userEvent.click(csv); await userEvent.click(printButton);
+  expect(blobs).not.toHaveBeenCalled(); expect(print).not.toHaveBeenCalled();
+  const widths = screen.getAllByRole('textbox', { name: 'Stock width' });
+  const user = userEvent.setup();
+  await user.clear(widths[0]); await user.type(widths[0], '2'); await user.tab();
+  expect(optimizer).not.toHaveBeenCalled();
+  await user.clear(widths[2]); await user.type(widths[2], '48'); await user.tab();
+  await waitFor(() => expect(csv).toBeEnabled());
+  expect(optimizer).toHaveBeenCalled();
+  expect(printButton).toBeEnabled();
+  const partLength = screen.getAllByRole('textbox', { name: 'Part length' })[0];
+  await user.clear(partLength); await user.type(partLength, '99'); await user.tab();
+  await waitFor(() => expect(csv).toBeDisabled());
+  expect(screen.getByText(/CSV unavailable. Review the plan warnings/)).toBeInTheDocument();
+});
+
+it.each(['width', 'thickness'] as const)('prevents pointer and keyboard board-foot selection with missing or nonpositive %s', async field => {
+  for (const value of [undefined, 0, -1]) {
+  const project = fixture('Missing size');
+  project.materials = [{ id: 'wood', name: 'Oak', type: 'linear', stocks: [{ id: 'board', name: 'Board', length: inch(96), widthUm: field === 'width' ? value : umFromInches(2), thicknessUm: field === 'thickness' ? value : umFromInches(1), ownedQuantity: 0, price: { cents: 500 } }] }];
+  await renderCutlistProject(project);
+  const basis = screen.getByRole('combobox', { name: 'Stock price basis' });
+  const price = screen.getByRole('textbox', { name: 'Stock price · Oak · Board · CAD per stock piece' });
+  expect(basis).toHaveAccessibleDescription(new RegExp(field));
+  const user = userEvent.setup();
+  await user.click(basis);
+  expect(screen.getByRole('option', { name: 'Per board foot' })).toHaveAttribute('aria-disabled', 'true');
+  await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  await user.keyboard('{Home}{Enter}');
+  expect(basis).toHaveTextContent('Per stock piece');
+  expect(price).toHaveValue('5.00');
+  expect(screen.queryByText('Change basis and clear this price?')).not.toBeInTheDocument();
+  cleanup();
+  }
+});
+
+it('preserves an invalid compatible saved project through save, reload and JSON export', async () => {
+  const project = fixture('Compatible', crypto.randomUUID());
+  project.materials = [{ id: 'wood', name: 'Oak', type: 'linear', stocks: [{ id: 'board', name: 'Board', length: inch(96), widthUm: 0, ownedQuantity: 0 }] }];
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const blobs = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup');
+  const anchor = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  restorers.push(() => { blobs.mockRestore(); anchor.mockRestore(); });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load(); render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const part = await screen.findByLabelText('Part name');
+  await userEvent.clear(part); await userEvent.type(part, 'Edited'); await userEvent.tab();
+  await waitFor(async () => { const saved = await projectRepository.get({ namespaceId: 'local', projectId: project.id }); expect(saved.ok && saved.value.parts[0].name).toBe('Edited'); });
+  cleanup();
+  const reloaded = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await reloaded.load(); render(<ThemeProvider><RouterProvider router={reloaded}/></ThemeProvider>);
+  expect(await screen.findByDisplayValue('Edited')).toBeInTheDocument();
+  expect(screen.getByText('Oak · Board · Width')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Export JSON' }));
+  const json = await readBlobText(blobs.mock.calls[0][0] as Blob);
+  expect(JSON.parse(json).materials[0].stocks[0].widthUm).toBe(0);
+  expect(() => importProject(json)).toThrow(/materials\[0\]\.stocks\[0\]\.widthUm/);
+});
+
+it('withdraws a basis proposal when actual dimensions change and keeps the price draft', async () => {
+  const project = fixture('Proposal');
+  project.materials = [{ id: 'wood', name: 'Oak', type: 'linear', stocks: [{ id: 'board', name: 'Board', length: inch(96), widthUm: umFromInches(2), thicknessUm: umFromInches(1), ownedQuantity: 0, price: { cents: 500 } }] }];
+  const invalid = structuredClone(project); invalid.materials[0].stocks[0].widthUm = 0;
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(project, 1)).mockResolvedValueOnce(success(invalid, 2));
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); });
+  const save = vi.spyOn(projectRepository, 'save');
+  restorers.push(() => { get.mockRestore(); subscribe.mockRestore(); save.mockRestore(); });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load(); render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const price = await screen.findByRole('textbox', { name: 'Stock price · Oak · Board · CAD per stock piece' });
+  const user = userEvent.setup();
+  await user.clear(price); await user.type(price, '1.999');
+  await user.click(screen.getByRole('combobox', { name: 'Stock price basis' }));
+  await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  expect(screen.getByText('Change basis and clear this price?')).toBeInTheDocument();
+  act(() => notify([key]));
+  await screen.findByText('Oak · Board · Width');
+  expect(screen.queryByText('Change basis and clear this price?')).not.toBeInTheDocument();
+  expect(price).toHaveValue('1.999');
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('keeps the rate when an eligible basis change is cancelled', async () => {
+  const project = fixture('Cancel basis');
+  project.materials = [{ id: 'wood', name: 'Oak', type: 'linear', stocks: [{ id: 'board', name: 'Board', length: inch(96), widthUm: umFromInches(2), thicknessUm: umFromInches(1), ownedQuantity: 0, price: { cents: 500 } }] }];
+  const save = vi.spyOn(projectRepository, 'save'); restorers.push(() => save.mockRestore());
+  await renderCutlistProject(project);
+  const user = userEvent.setup();
+  const basis = screen.getByRole('combobox', { name: 'Stock price basis' });
+  await user.click(basis); await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  await user.click(within(basis.closest('.stock-editor') as HTMLElement).getByRole('button', { name: 'Cancel' }));
+  expect(basis).toHaveTextContent('Per stock piece');
+  expect(screen.getByRole('textbox', { name: 'Stock price · Oak · Board · CAD per stock piece' })).toHaveValue('5.00');
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('keeps an existing board-foot basis readable when dimensions are missing', async () => {
+  const project = fixture('Existing basis');
+  project.materials = [{ id: 'wood', name: 'Oak', type: 'linear', stocks: [{ id: 'board', name: 'Board', length: inch(96), priceBasis: 'board-foot', ownedQuantity: 0, price: { cents: 500 } }] }];
+  await renderCutlistProject(project);
+  const basis = screen.getByRole('combobox', { name: 'Stock price basis' });
+  expect(basis).toHaveTextContent('Per board foot');
+  expect(basis).toHaveAccessibleDescription(/width and thickness/);
+  await userEvent.click(basis);
+  expect(screen.getByRole('option', { name: 'Per board foot' })).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByRole('option', { name: 'Per stock piece' })).not.toHaveAttribute('aria-disabled', 'true');
+});
