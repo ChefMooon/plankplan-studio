@@ -5,9 +5,9 @@ import { toBoardPlan, toSheetPlan } from './core-adapter';
 import type { Project, LinearPlan } from './model';
 import type { SheetPlan } from './sheet';
 
-const CSV_HEADER = [
-  'Material', 'Stock', 'Stock count', 'Owned', 'Buy cost', 'Part', 'Length um', 'Width um', 'X um', 'Y um', 'Rotated', 'Cutlist',
-];
+function csvHeader(currency: Project['currency']): string[] {
+  return ['Material', 'Stock', 'Stock count', 'Owned', `Buy cost (${currency} cents)`, 'Part', 'Length um', 'Width um', 'X um', 'Y um', 'Rotated', 'Cutlist'];
+}
 
 function escapeCsvCell(value: string | number): string {
   return `"${String(value).replaceAll('"', '""')}"`;
@@ -68,7 +68,7 @@ function rowToCsv(row: CutRow, genericStock: boolean, cutlist: string): string[]
 export function exportCutCsv(project: Project, linearPlans: LinearPlan[], sheetPlans: SheetPlan[]): string {
   const prepared = preparePlanningProject(project);
   const cutlistNames = new Map(project.cutlists.map(cutlist => [cutlist.id, cutlist.name]));
-  const rows = [CSV_HEADER];
+  const rows = [csvHeader(project.currency)];
 
   for (const plan of linearPlans) rows.push(...exportBoardRows(prepared.project, plan, prepared.genericStockIds, cutlistNames));
   for (const plan of sheetPlans) rows.push(...exportSheetRows(prepared.project, plan, prepared.genericStockIds, cutlistNames));
