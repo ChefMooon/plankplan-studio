@@ -649,7 +649,10 @@ it.each(['v3', 'v1'] as const)('saves cleared optional values and round-trips ze
   const getStockField = (stockName: string, label: string) => {
     const stockNameInput = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === stockName);
     if (!stockNameInput) throw new Error(`Missing stock ${stockName}`);
-    return within(stockNameInput.closest('.stock-editor') as HTMLElement).getByLabelText(label === 'Stock price' ? /Stock price ·/ : label);
+    const row = within(stockNameInput.closest('.stock-editor') as HTMLElement);
+    return label === 'Stock purchase limit'
+      ? row.getByRole('textbox', { name: /^Stock purchase limit ·/ })
+      : row.getByLabelText(label === 'Stock price' ? /Stock price ·/ : label);
   };
   await userEvent.clear(getStockField('Clear me', 'Stock price'));
   await userEvent.keyboard('{ArrowDown}');
@@ -688,9 +691,9 @@ it.each(['v3', 'v1'] as const)('saves cleared optional values and round-trips ze
   render(<ThemeProvider><RouterProvider router={remountRouter}/></ThemeProvider>);
   await screen.findByRole('heading', { name: 'What are you making?' });
   expect(getStockField('Clear me updated', 'Stock price')).toHaveValue('');
-  expect(getStockField('Clear me updated', 'Stock purchase limit')).toHaveValue(null);
+  expect(getStockField('Clear me updated', 'Stock purchase limit')).toHaveValue('');
   expect(getStockField('Keep zero', 'Stock price')).toHaveValue('0.00');
-  expect(getStockField('Keep zero', 'Stock purchase limit')).toHaveValue(0);
+  expect(getStockField('Keep zero', 'Stock purchase limit')).toHaveValue('0');
   expect(getStockField('Keep populated', 'Stock price')).toHaveValue('3.45');
   await userEvent.click(screen.getByRole('tab', { name: 'Currency & tax' }));
   expect(screen.getByLabelText('Tax rate')).toHaveValue(null);
@@ -735,7 +738,9 @@ it.each([
   if (property === 'taxRate') await userEvent.click(screen.getByRole('tab', { name: 'Currency & tax' }));
   const field = property === 'taxRate'
     ? screen.getByLabelText(label)
-    : within(screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Clear me')!.closest('.stock-editor') as HTMLElement).getByLabelText(property === 'price' ? /Stock price ·/ : label);
+    : property === 'quantityLimit'
+      ? within(screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Clear me')!.closest('.stock-editor') as HTMLElement).getByRole('textbox', { name: /^Stock purchase limit ·/ })
+      : within(screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Clear me')!.closest('.stock-editor') as HTMLElement).getByLabelText(property === 'price' ? /Stock price ·/ : label);
   await userEvent.clear(field);
   // Decrementing a blank stepped field exercises the callback's null result.
   await userEvent.keyboard('{ArrowDown}');

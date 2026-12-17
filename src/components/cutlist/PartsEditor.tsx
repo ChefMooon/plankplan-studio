@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useId, useRef, useState } from 'react';
 import { Select } from '@/components/ui/select';
 import { NumberStepper } from '@/components/ui/number-stepper';
+import { CountField } from './CountField';
 import { insertEditorCopy } from '@/lib/planner/editor-order';
 import type { SharedEditorProps } from './editorTypes';
 import { PartTypeField, PartLumberField, PartCustomSize } from './PartSizeSettings';
@@ -408,34 +409,19 @@ export function PartsEditor({
                     </>
                   }
                   quantity={
-                    <div className="number-field part-quantity-field">
-                      <label htmlFor={`number-stepper-part-quantity-${part.id}`}>Qty</label>
-                      <NumberStepper
+                    <div className="part-quantity-field">
+                      <CountField
                         id={`number-stepper-part-quantity-${part.id}`}
-                        aria-label="Part quantity"
-                        type="number"
-                        min={1}
-                        step={1}
-                        fineStep={1}
+                        label={`Part quantity · ${partIndex + 1}: ${part.name}`}
+                        displayLabel="Qty"
                         value={part.quantity}
-                        onChange={(e) =>
-                          update({
-                            ...project,
-                            parts: project.parts.map((p) =>
-                              p.id === part.id
-                                ? { ...p, quantity: Math.max(1, Math.floor(Number(e.target.value) || 1)) }
-                                : p,
-                            ),
-                          })
-                        }
-                        onStep={(next) =>
-                          update({
-                            ...project,
-                            parts: project.parts.map((p) =>
-                              p.id === part.id ? { ...p, quantity: next ?? p.quantity } : p,
-                            ),
-                          })
-                        }
+                        min={1}
+                        resetKey={`${project.id}:${priceDraftResetGeneration}`}
+                        resetIdentity={projectSessionId}
+                        onCommit={quantity => {
+                          if (quantity === undefined) return;
+                          update({ ...project, parts: project.parts.map(p => p.id === part.id ? { ...p, quantity } : p) });
+                        }}
                       />
                     </div>
                   }

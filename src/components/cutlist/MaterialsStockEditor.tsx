@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useId, useRef, useState } from 'react';
 import { Select } from '@/components/ui/select';
 import { NumberStepper } from '@/components/ui/number-stepper';
+import { CountField } from './CountField';
 import { insertEditorCopy, withEditorOrder } from '@/lib/planner/editor-order';
 import type { SharedEditorProps } from './editorTypes';
 import { CaretDown } from '@phosphor-icons/react';
@@ -12,6 +13,7 @@ import { MaterialTypeToggle } from './MaterialTypeToggle';
 import { StockPriceField } from './StockPriceField';
 
 interface MaterialsStockEditorProps extends SharedEditorProps {
+  projectSessionId: symbol;
   priceDraftResetGeneration: number;
   materialFormOpen: boolean;
   setMaterialFormOpen: Dispatch<SetStateAction<boolean>>;
@@ -29,6 +31,7 @@ interface MaterialsStockEditorProps extends SharedEditorProps {
 }
 
 export function MaterialsStockEditor({
+  projectSessionId,
   priceDraftResetGeneration,
   project,
   update,
@@ -442,69 +445,34 @@ export function MaterialsStockEditor({
                                 return { ...current, price: { cents } };
                               })}
                             />
-                            <div className="number-field">
-                              <label htmlFor={`number-stepper-owned-${s.id}`}>Owned quantity</label>
-                              <NumberStepper
-                                id={`number-stepper-owned-${s.id}`}
-                                aria-label="Owned stock quantity"
-                                type="number"
-                                min={0}
-                                step={1}
-                                fineStep={1}
-                                value={s.ownedQuantity}
-                                // Typed onChange parsing stays in the caller.
-                                onChange={(e) =>
-                                  updateStock(m.id, s.id, (x) => ({
-                                    ...x,
-                                    ownedQuantity: Math.max(0, Math.floor(Number(e.target.value) || 0)),
-                                  }))
-                                }
-                                onStep={(next) =>
-                                  updateStock(m.id, s.id, (x) => ({
-                                    ...x,
-                                    ownedQuantity: next ?? 0,
-                                  }))
-                                }
-                              />
-                            </div>
-                            <div className="number-field">
-                              <label htmlFor={`number-stepper-limit-${s.id}`}>Purchase limit</label>
-                              <NumberStepper
-                                id={`number-stepper-limit-${s.id}`}
-                                aria-label="Stock purchase limit"
-                                type="number"
-                                min={0}
-                                step={1}
-                                fineStep={1}
-                                emptyStepFrom={1}
-                                value={s.quantityLimit ?? ''}
-                                placeholder="No limit"
-                                // Typed onChange parsing stays in the caller.
-                                onChange={(e) =>
-                                  updateStock(m.id, s.id, (x) => {
-                                    if (e.target.value === '') {
-                                      const next = { ...x };
-                                      delete next.quantityLimit;
-                                      return next;
-                                    }
-                                    return {
-                                      ...x,
-                                      quantityLimit: Math.max(0, Math.floor(Number(e.target.value) || 0)),
-                                    };
-                                  })
-                                }
-                                onStep={(value) =>
-                                  updateStock(m.id, s.id, (x) => {
-                                    if (value === null) {
-                                      const next = { ...x };
-                                      delete next.quantityLimit;
-                                      return next;
-                                    }
-                                    return { ...x, quantityLimit: value };
-                                  })
-                                }
-                              />
-                            </div>
+                            <CountField
+                              id={`number-stepper-owned-${s.id}`}
+                              label={`Owned stock quantity · ${materialIndex + 1}: ${m.name} · ${stockIndex + 1}: ${s.name}`}
+                              displayLabel="Owned quantity"
+                              value={s.ownedQuantity}
+                              min={0}
+                              resetKey={`${project.id}:${priceDraftResetGeneration}`}
+                              resetIdentity={projectSessionId}
+                              onCommit={ownedQuantity => {
+                                if (ownedQuantity !== undefined) updateStock(m.id, s.id, x => ({ ...x, ownedQuantity }));
+                              }}
+                            />
+                            <CountField
+                              id={`number-stepper-limit-${s.id}`}
+                              label={`Stock purchase limit · ${materialIndex + 1}: ${m.name} · ${stockIndex + 1}: ${s.name}`}
+                              displayLabel="Purchase limit"
+                              value={s.quantityLimit}
+                              min={0}
+                              optional
+                              resetKey={`${project.id}:${priceDraftResetGeneration}`}
+                              resetIdentity={projectSessionId}
+                              onCommit={quantityLimit => updateStock(m.id, s.id, x => {
+                                const next = { ...x };
+                                if (quantityLimit === undefined) delete next.quantityLimit;
+                                else next.quantityLimit = quantityLimit;
+                                return next;
+                              })}
+                            />
                           </div>
                         </div>
                       </div>
