@@ -1,22 +1,22 @@
 ---
 name: cutlist-price-6-count-entry
 type: orc-plan
-status: APPROVED
+status: COMPLETED
 source_brainstorm: docs/plans/cutlist-price-6-count-entry/cutlist-price-6-count-entry-orc-brainstorm.md
 planner: gpt-6.1-terra/medium
-implementer: none
-dispatch: none
+implementer: codex gpt-6.1-terra medium
+dispatch: ctx_75250d6e0c19
 created: 2026-12-15
-phases: 0/2
+phases: 2/2
 size: L
 files: 8
 plan_time: n/a
 plan_usage: +0% session (approximate)
-review: none
-reviewer: n/a
-review_rounds: 0
-findings: 0
-fixed: 0
+review: fixed
+reviewer: antigravity/gemini-4-hydrogen
+review_rounds: 4
+findings: 9
+fixed: 9
 dropped: 0
 fix_cats: {}
 fix_roots: {}
@@ -135,5 +135,22 @@ Other findings F1–F5/F7, shared stepper modifier behavior, dimensions (group 1
 - Native planner requested: gpt-6.1-terra / medium. Spawn accepted. Runtime model and effort metadata unavailable.
 - Coordinator configured: gpt-6.2-sol / low. Plan approved under the owner's delegated planning authority.
 - Plan time: n/a. Account usage change: +0% session at displayed precision (approximate).
+
+### 2. Implementer started (2026-12-16)
+
+- Preflight: F1-F5 committed (HEAD a067a57); route harness exists; reset signal priceDraftResetGeneration/projectSessionId exists. No conflict. Owner approval via Gina 2026-12-16.
+- codex gpt-6.1-terra medium, dispatch ctx_75250d6e0c19, P1 first then P2. Usage before: codex session 77%, weekly 80%.
+
+### 3. P1 done, reviewed, committed (2026-12-16)
+
+- Attempt 1 failed (spliced edit corrupted a file, restored, no changes); retry ctx_206d7262f821 done. Models: codex gpt-6.1-terra medium (admitted), Luna runtime unverified.
+- Review 1 (antigravity gemini-4-hydrogen high, ctx_478a819ddf24): fixes-needed; planner-workflow.test.tsx ripple, field-help/Qty layout, invalid border. Fixed (ctx_893708d49200). Re-review (ctx_0e5641abfd73): two CSS layout defects (mobile Qty column, stock-fields align); fixed (ctx_b4895d37b36e). Optional test-strength notes not sent.
+- Deviations: src/index.css, src/planner-workflow.test.tsx, route prop for session identity. Open: browser/layout checks unverified (no browser host). Committed P1 locally.
+
+### 4. P2 done, reviewed, committed; final checks (2026-12-16)
+
+- P2 committed 4e67af2 (P1 d0d84a9). Review: ctx_9d44e36baad1 fixes-needed (4 test defects, fixed via ctx_a567c26831ad); re-review ctx_337ff9d367c2 clean (3 optional notes not sent). Negative controls run and restored.
+- Final checks (ctx_90b6327f42fc): readme screenshots ok (docs/images churn restored), 85 files / 661 tests pass, lint pass (existing warning), build pass, git diff --check pass. core-adapter.ts shows M with empty diff (stat noise).
+- Open: browser/responsive UI checks unverified (no browser host).
 
 <!-- run-log-end -->
