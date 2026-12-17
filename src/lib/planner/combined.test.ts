@@ -156,6 +156,41 @@ describe('mixed-material plan aggregation', () => {
     expect(result.unresolved).toEqual([]);
   });
 
+  it('expands committed part quantities and respects zero purchase capacity after owned stock', () => {
+    const project = sharedStockProject(1, 0);
+    project.parts[1].quantity = 2;
+    const result = optimizeMixedProject(project);
+    const pinnedPlans = result.linear.plans.filter(plan => plan.cuts.some(cut => cut.partId === 'pinned-part'));
+
+    expect(result.valid).toBe(false);
+    expect(summarizePlans(pinnedPlans)).toEqual({ stockCount: 1, ownedUsed: 1, costCents: 0 });
+    expect(result.linear.plans.flatMap(plan => plan.cuts.filter(cut => cut.partId === 'pinned-part'))).toHaveLength(1);
+    expect(result.warnings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: 'capacity' }),
+      expect.objectContaining({ code: 'invalid-plan', partId: 'pinned-part' }),
+    ]));
+    expect(result.unresolved).toEqual([]);
+  });
+
+  it.each([
+    { label: 'absent', limit: undefined, valid: true, pinned: { stockCount: 2, ownedUsed: 1, costCents: 1200 }, legacyCount: 1 },
+    { label: 'finite', limit: 1, valid: false, pinned: { stockCount: 2, ownedUsed: 1, costCents: 1200 }, legacyCount: 0 },
+    { label: 'zero', limit: 0, valid: false, pinned: { stockCount: 1, ownedUsed: 1, costCents: 0 }, legacyCount: 0 },
+  ])('plans mixed legacy and fresh quantities with $label purchase capacity', ({ limit, valid, pinned, legacyCount }) => {
+    const project = sharedStockProject(1, limit);
+    project.parts[0].quantity = 1;
+    project.parts[1].quantity = 2;
+    const result = optimizeMixedProject(project);
+    const pinnedPlans = result.linear.plans.filter(plan => plan.cuts.some(cut => cut.partId === 'pinned-part'));
+    const legacyPlans = result.linear.plans.filter(plan => plan.cuts.some(cut => cut.partId === 'legacy-part'));
+
+    expect(result.valid).toBe(valid);
+    expect(summarizePlans(pinnedPlans)).toEqual(pinned);
+    expect(summarizePlans(legacyPlans).stockCount).toBe(legacyCount);
+    expect(result.linear.plans.flatMap(plan => plan.cuts.filter(cut => cut.partId === 'pinned-part'))).toHaveLength(pinned.stockCount);
+    expect(result.warnings.some(warning => warning.code === 'capacity')).toBe(!valid);
+  });
+
   it('keeps invalid project pool input invalid when the core returns no material results', () => {
     const project = sharedStockProject(1);
     project.materials[0].stocks.push({ ...project.materials[0].stocks[0] });

@@ -1691,15 +1691,22 @@ it('keeps conflict draft and reports a failed confirmed reload', async () => {
   const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn()); restorers.push(() => subscribe.mockRestore());
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) }); await router.load();
   render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const count = await screen.findByRole('textbox', { name: 'Part quantity · 1: A' });
+  await userEvent.clear(count);
+  await userEvent.type(count, '2.9');
+  await userEvent.keyboard('{Enter}');
   await userEvent.type(await screen.findByLabelText('Part name'), ' edit');
   await userEvent.click(await screen.findByRole('button', { name: 'Reload saved copy' }));
   await userEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
   expect(await screen.findByText(/could not be reloaded/)).toBeInTheDocument();
+  expect(count).toHaveValue('2.9');
+  expect(count).toHaveAttribute('aria-invalid', 'true');
   expect(screen.getByLabelText('Part name')).toHaveValue('A edit');
   expect(screen.getByText('Newer saved copy available. Export your edits before reloading.')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Reload saved copy' }));
   await userEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
   expect(await screen.findByLabelText('Part name')).toHaveValue('B');
+  expect(screen.getByRole('textbox', { name: 'Part quantity · 1: B' })).toHaveValue('1');
 });
 
 it('cancels a quota-notification discard without reading or writing and focuses reload', async () => {
@@ -2145,4 +2152,341 @@ it('keeps a failed reviewed save staged without marking the document dirty', asy
   await userEvent.type(screen.getByLabelText('Part name'), 'X');
   await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
   expect(save.mock.calls[1][2]).toEqual({ localGeneration: 4 });
+});
+
+it('validates part counts as drafts and persists only the exact committed integer', async () => {
+  const project = fixture('Repeated part');
+  project.parts.push({ ...project.parts[0], id: 'part-2' });
+  project.id = crypto.randomUUID();
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const actualSave = projectRepository.save.bind(projectRepository);
+  const save = vi.spyOn(projectRepository, 'save').mockImplementation((projectKey, document, token) => actualSave(projectKey, document, token));
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => { subscribe.mockRestore(); save.mockRestore(); });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const count = await screen.findByRole('textbox', { name: 'Part quantity · 1: Repeated part' });
+  await userEvent.clear(count);
+  await userEvent.type(count, '2.9');
+  await userEvent.keyboard('{Enter}');
+  expect(count).toHaveValue('2.9');
+  expect(count).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByText('Enter a whole number from 1 to 10000.')).toBeInTheDocument();
+  expect(count).toHaveAttribute('aria-invalid', 'true');
+  expect(save).not.toHaveBeenCalled();
+  await userEvent.clear(count);
+  await userEvent.type(count, '10001');
+  await userEvent.tab();
+  expect(count).toHaveValue('10001');
+  expect(save).not.toHaveBeenCalled();
+  await userEvent.clear(count);
+  await userEvent.type(count, '2');
+  await userEvent.keyboard('{ArrowUp}');
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  const saved = save.mock.calls[0][1];
+  expect(saved.parts[0].quantity).toBe(3);
+  expect(saved.parts[1].quantity).toBe(1);
+  expect(importProject(exportProject(saved)).parts.map(part => part.quantity)).toEqual([3, 1]);
+  expect(count).toHaveValue('3');
+  const persisted = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+  expect(persisted.ok && persisted.value.parts.map(part => part.quantity)).toEqual([3, 1]);
+  cleanup();
+  const reloadedRouter = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await reloadedRouter.load();
+  render(<ThemeProvider><RouterProvider router={reloadedRouter}/></ThemeProvider>);
+  expect(await screen.findByRole('textbox', { name: 'Part quantity · 1: Repeated part' })).toHaveValue('3');
+  expect(screen.getByRole('textbox', { name: 'Part quantity · 2: Repeated part' })).toHaveValue('1');
+});
+
+it('persists optional count absence as a missing key and keeps explicit zero', async () => {
+  const project = optionalValuesFixture('v3');
+  project.id = crypto.randomUUID();
+  project.parts = [
+    { id: 'legacy-part', name: 'Legacy part', materialId: '', cutlistId: project.cutlists[0].id, length: inch(1), quantity: 4 },
+    { id: 'fresh-part', name: 'Fresh part', materialId: 'material-optional', kind: 'linear', stockId: 'stock-zero', cutlistId: project.cutlists[0].id, length: inch(1), quantity: 1 },
+  ];
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const save = vi.spyOn(projectRepository, 'save');
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => { subscribe.mockRestore(); save.mockRestore(); });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await screen.findByRole('heading', { name: 'What are you making?' });
+  const limit = await screen.findByRole('textbox', { name: 'Stock purchase limit · 1: Maple · 1: Clear me' });
+  await userEvent.clear(limit);
+  await userEvent.tab();
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  const persisted = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+  expect(persisted.ok).toBe(true);
+  if (!persisted.ok) throw new Error('Expected saved project');
+  expect(persisted.value.parts.map(part => ({ id: part.id, quantity: part.quantity }))).toEqual([
+    { id: 'legacy-part', quantity: 4 }, { id: 'fresh-part', quantity: 1 },
+  ]);
+  expect(save.mock.calls[0][1].parts.map(part => ({ id: part.id, quantity: part.quantity }))).toEqual([
+    { id: 'legacy-part', quantity: 4 }, { id: 'fresh-part', quantity: 1 },
+  ]);
+  expect(persisted.value.materials[0].stocks[0]).not.toHaveProperty('quantityLimit');
+  const serialized = exportProject(persisted.value);
+  const parsed = JSON.parse(serialized) as Project;
+  expect(Object.hasOwn(parsed.materials[0].stocks[0], 'quantityLimit')).toBe(false);
+  expect(parsed.materials[0].stocks[1].quantityLimit).toBe(0);
+  expect(importProject(serialized).materials[0].stocks[1].quantityLimit).toBe(0);
+});
+
+it('rejects every malformed count form and preserves boundary values across all three fields', async () => {
+  const project = fixture('Repeat');
+  project.id = crypto.randomUUID();
+  for (const invalidQuantity of [2.9, 10001]) {
+    const invalid = structuredClone(project);
+    invalid.parts[0].quantity = invalidQuantity;
+    expect(() => importProject(JSON.stringify(invalid))).toThrow(/invalid-part/i);
+  }
+  project.parts.push({ ...project.parts[0], id: 'part-2' });
+  project.materials = [{ id: 'm', name: 'Maple', type: 'linear', stocks: [
+    { id: 's', name: 'Board', length: inch(96), price: { cents: 1000 }, ownedQuantity: 1, quantityLimit: 2 },
+  ] }];
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const save = vi.spyOn(projectRepository, 'save');
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => { subscribe.mockRestore(); save.mockRestore(); });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const first = await screen.findByRole('textbox', { name: 'Part quantity · 1: Repeat' });
+  const repeated = screen.getByRole('textbox', { name: 'Part quantity · 2: Repeat' });
+  const owned = screen.getByRole('textbox', { name: 'Owned stock quantity · 1: Maple · 1: Board' });
+  const limit = screen.getByRole('textbox', { name: 'Stock purchase limit · 1: Maple · 1: Board' });
+  await userEvent.clear(first);
+  await userEvent.keyboard('{Enter}');
+  expect(first).toHaveValue('');
+  expect(first).toHaveAttribute('aria-invalid', 'true');
+  expect(save).not.toHaveBeenCalled();
+  for (const invalid of ['0', '2.9', '-1', '10001', '9'.repeat(80)]) {
+    await userEvent.clear(first);
+    await userEvent.type(first, invalid);
+    await userEvent.keyboard('{Enter}');
+    expect(first).toHaveValue(invalid);
+    expect(first).toHaveAttribute('aria-invalid', 'true');
+    expect(projectRepository.save).not.toHaveBeenCalled();
+  }
+  await userEvent.clear(first);
+  await userEvent.type(first, '10000');
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  expect(first).toHaveValue('10000');
+  for (const control of [owned, limit]) {
+    await userEvent.clear(control);
+    await userEvent.type(control, '-1');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(control).toHaveValue('-1');
+    expect(control).toHaveAttribute('aria-invalid', 'true');
+  }
+  await userEvent.clear(owned);
+  await userEvent.type(owned, '10000');
+  await userEvent.keyboard('{Enter}');
+  await userEvent.clear(limit);
+  await userEvent.type(limit, '0');
+  await userEvent.keyboard('{Enter}');
+  expect(owned).toHaveValue('10000');
+  expect(limit).toHaveValue('0');
+  expect(repeated).toHaveValue('1');
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(3));
+  const saved = save.mock.calls.at(-1)![1];
+  expect(saved.parts[0].quantity).toBe(10000);
+  expect(saved.parts[1].quantity).toBe(1);
+  expect(saved.materials[0].stocks[0].ownedQuantity).toBe(10000);
+  expect(saved.materials[0].stocks[0].quantityLimit).toBe(0);
+  const persisted = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+  expect(persisted.ok && persisted.value.parts.map(part => part.quantity)).toEqual([10000, 1]);
+  expect(persisted.ok && persisted.value.materials[0].stocks[0]).toMatchObject({ ownedQuantity: 10000, quantityLimit: 0 });
+});
+
+it('keeps count edits local until commit, supports Escape, and steps from a valid draft once', async () => {
+  const project = optionalValuesFixture('v3');
+  project.name = 'Stepped';
+  project.id = crypto.randomUUID();
+  project.parts = [
+    { id: 'part', name: 'Stepped', materialId: 'material-optional', cutlistId: project.cutlists[0].id, length: inch(8), quantity: 1 },
+    { id: 'part-2', name: 'Second', materialId: 'material-optional', cutlistId: project.cutlists[0].id, length: inch(8), quantity: 1 },
+  ];
+  project.materials[0].stocks[0].length = inch(12);
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const save = vi.spyOn(projectRepository, 'save');
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => { subscribe.mockRestore(); save.mockRestore(); });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const count = await screen.findByRole('textbox', { name: 'Part quantity · 1: Stepped' });
+  const baseline = document.getElementById('cut-plan-heading');
+  const planBeforeDraft = document.querySelector('.result-panel')?.textContent;
+  await userEvent.clear(count);
+  await userEvent.type(count, '2.9');
+  await userEvent.keyboard('{Enter}');
+  expect(screen.getByText('Editing quantity · plan uses the previous value')).toBeInTheDocument();
+  expect(baseline).toBeInTheDocument();
+  expect(document.querySelector('.result-panel')?.textContent).toBe(planBeforeDraft);
+  expect(save).not.toHaveBeenCalled();
+  const otherCount = screen.getByRole('textbox', { name: 'Part quantity · 2: Second' });
+  await userEvent.clear(otherCount);
+  await userEvent.type(otherCount, '2');
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(save.mock.calls.length).toBeGreaterThanOrEqual(1));
+  const recalculatedPlan = document.querySelector('.result-panel')?.textContent;
+  expect(recalculatedPlan).not.toBe(planBeforeDraft);
+  expect(count).toHaveValue('2.9');
+  expect(count).toHaveAttribute('aria-invalid', 'true');
+  expect(save.mock.calls.at(-1)![1].parts.map(part => part.quantity)).toEqual([1, 2]);
+  const persistedWhileDraftInvalid = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+  expect(persistedWhileDraftInvalid.ok && persistedWhileDraftInvalid.value.parts.map(part => part.quantity)).toEqual([1, 2]);
+  expect(document.querySelector('.result-panel')?.textContent).toBe(recalculatedPlan);
+  await userEvent.click(count);
+  await userEvent.keyboard('{Escape}');
+  expect(count).toHaveValue('1');
+  await userEvent.clear(count);
+  await userEvent.type(count, '2');
+  await userEvent.keyboard('{Enter}');
+  await userEvent.tab();
+  await waitFor(() => expect(save.mock.calls.length).toBeGreaterThanOrEqual(2));
+  expect(save.mock.calls.at(-1)![1].parts[0].quantity).toBe(2);
+});
+
+it('blocks invalid button steps, clamps repeated maximum steps, and exercises drag stepping', async () => {
+  const project = fixture('Gestures');
+  project.parts[0].quantity = 10000;
+  const actualSave = projectRepository.save.bind(projectRepository);
+  const save = vi.spyOn(projectRepository, 'save').mockImplementation((projectKey, document, token) => actualSave(projectKey, document, token));
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValue(success(project, 1));
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => { get.mockRestore(); subscribe.mockRestore(); save.mockRestore(); });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const count = await screen.findByRole('textbox', { name: 'Part quantity · 1: Gestures' });
+  const stepper = count.closest('.number-stepper') as HTMLElement;
+  const increase = within(stepper).getByRole('button', { name: 'Increase Part quantity · 1: Gestures' });
+  await userEvent.click(increase);
+  await userEvent.click(increase);
+  expect(count).toHaveValue('10000');
+  expect(save).not.toHaveBeenCalled();
+  await userEvent.clear(count);
+  await userEvent.type(count, 'bad');
+  await userEvent.click(increase);
+  expect(count).toHaveValue('bad');
+  expect(count).toHaveAttribute('aria-invalid', 'true');
+  expect(save).not.toHaveBeenCalled();
+  const grip = within(stepper).getByRole('button', { name: 'Drag to adjust Part quantity · 1: Gestures' });
+  await userEvent.pointer([
+    { keys: '[MouseLeft>]', target: grip, coords: { x: 200, y: 20 } },
+    { coords: { x: 200, y: 0 } },
+    { keys: '[/MouseLeft]' },
+  ]);
+  expect(count).toHaveValue('bad');
+  expect(save).not.toHaveBeenCalled();
+  await userEvent.clear(count);
+  await userEvent.type(count, '1');
+  await userEvent.pointer([
+    { keys: '[MouseLeft>]', target: grip, coords: { x: 200, y: 20 } },
+    { coords: { x: 200, y: 0 } },
+    { keys: '[/MouseLeft]' },
+  ]);
+  expect(count).toHaveValue('3');
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  expect(save.mock.calls[0][1].parts[0].quantity).toBe(3);
+});
+
+it('keeps a dirty duplicate-name count attached to its row through reorder and removal', async () => {
+  const project = fixture('Same');
+  project.parts.push({ ...project.parts[0], id: 'part-2' });
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValue(success(project, 1));
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => { get.mockRestore(); subscribe.mockRestore(); });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const first = await screen.findByRole('textbox', { name: 'Part quantity · 1: Same' });
+  const second = screen.getByRole('textbox', { name: 'Part quantity · 2: Same' });
+  await userEvent.clear(first);
+  await userEvent.type(first, '2.9');
+  await userEvent.tab();
+  expect(first).toHaveValue('2.9');
+  expect(first).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByText('Enter a whole number from 1 to 10000.')).toBeInTheDocument();
+  await userEvent.click(screen.getAllByRole('button', { name: 'Same actions' })[0]);
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Move down' }));
+  const moved = screen.getByRole('textbox', { name: 'Part quantity · 2: Same' });
+  expect(moved).toHaveValue('2.9');
+  expect(moved).toHaveAttribute('aria-invalid', 'true');
+  const movedHelp = screen.getByText('Enter a whole number from 1 to 10000.');
+  expect(movedHelp).toBeInTheDocument();
+  const movedHelpIds = moved.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+  expect(movedHelpIds).toContain(movedHelp.id);
+  expect(movedHelpIds.some(id => document.getElementById(id)?.textContent === movedHelp.textContent)).toBe(true);
+  const movedPending = screen.getByText('Editing quantity · plan uses the previous value');
+  expect(movedHelpIds).toContain(movedPending.id);
+  expect(screen.getByRole('textbox', { name: 'Part quantity · 1: Same' })).toHaveValue('1');
+  expect(second).toHaveValue('1');
+  await userEvent.click(document.getElementById('part-actions-part-2')!);
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+  const remaining = await screen.findByRole('textbox', { name: 'Part quantity · 1: Same' });
+  expect(remaining).toHaveValue('2.9');
+  expect(remaining).toHaveAttribute('aria-invalid', 'true');
+  const remainingHelp = screen.getByText('Enter a whole number from 1 to 10000.');
+  expect(remainingHelp).toBeInTheDocument();
+  const remainingDescribedBy = remaining.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+  expect(remainingDescribedBy).toContain(remainingHelp.id);
+  const remainingPending = screen.getByText('Editing quantity · plan uses the previous value');
+  expect(remainingDescribedBy).toContain(remainingPending.id);
+});
+
+it('retains an invalid count through cancelled reload and resets it after successful same-ID discard', async () => {
+  const initial = fixture('Draft');
+  const savedCopy = structuredClone(initial);
+  savedCopy.parts[0].quantity = 7;
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(initial, 1)).mockResolvedValueOnce(success(savedCopy, 2));
+  const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'conflict' });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => { get.mockRestore(); save.mockRestore(); subscribe.mockRestore(); });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const count = await screen.findByRole('textbox', { name: 'Part quantity · 1: Draft' });
+  await userEvent.clear(count);
+  await userEvent.type(count, '2.9');
+  await userEvent.keyboard('{Enter}');
+  await userEvent.type(screen.getByLabelText('Part name'), ' edit');
+  await userEvent.click(await screen.findByRole('button', { name: 'Reload saved copy' }));
+  const conflict = screen.getByRole('region', { name: 'Saved copy conflict' });
+  await userEvent.click(within(conflict).getByRole('button', { name: 'Cancel' }));
+  expect(count).toHaveValue('2.9');
+  expect(count).toHaveAttribute('aria-invalid', 'true');
+  await userEvent.click(screen.getByRole('button', { name: 'Reload saved copy' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Discard local edits' }));
+  expect(await screen.findByRole('textbox', { name: 'Part quantity · 1: Draft' })).toHaveValue('7');
+  expect(screen.queryByText(/Enter a whole number/)).not.toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Part quantity · 1: Draft' })).not.toHaveAttribute('aria-invalid', 'true');
+});
+
+it('keeps a dirty count through a parent refresh and Escape restores the latest committed quantity', async () => {
+  const initial = fixture('External');
+  const refreshed = structuredClone(initial);
+  refreshed.parts[0].quantity = 5;
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValueOnce(success(initial, 1)).mockResolvedValueOnce(success(refreshed, 2));
+  let notify!: (changed: ProjectKey[]) => void;
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockImplementation((_namespace, listener) => { notify = listener; return vi.fn(); });
+  restorers.push(() => { get.mockRestore(); subscribe.mockRestore(); });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const count = await screen.findByRole('textbox', { name: 'Part quantity · 1: External' });
+  await userEvent.clear(count);
+  await userEvent.type(count, '2');
+  act(() => notify([key]));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  expect(count).toHaveValue('2');
+  await userEvent.keyboard('{Escape}');
+  expect(count).toHaveValue('5');
 });
