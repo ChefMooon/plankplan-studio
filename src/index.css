@@ -551,6 +551,8 @@ button,a,input,select { outline-offset:3px; }
 .cutlist-title-row{display:flex;align-items:flex-start;flex-direction:column;gap:6px;min-width:0}
 .cutlist-title-row .project-name{width:min(480px,100%)}
 .cutlist-action-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.cutlist-action-row > p.cutlist-csv-help{flex-basis:100%;min-width:0;margin:0;color:var(--pp-text);font-size:11px}
+.cutlist-action-row > p.cutlist-backup-error{flex-basis:100%;min-width:0}
 .cutlist-action-row .tabs{width:auto}
 .cutlist-export-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .project-info-overlay{position:fixed;inset:0;background:rgb(14 29 39 / 55%);z-index:100;animation:project-info-fade .14s ease-out}
@@ -568,7 +570,7 @@ button,a,input,select { outline-offset:3px; }
 .project-settings-content{min-height:0;overflow:hidden}
 @keyframes project-info-fade{from{opacity:0}to{opacity:1}}
 .dark .project-info-dialog textarea{background:var(--pp-input-bg)}
-@media(max-width:760px){.cutlist-export-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.cutlist-export-actions>.compact{min-width:0;white-space:normal;text-align:center}.project-info-dialog{padding:18px}.project-info-dialog textarea{min-height:180px}}
+@media(max-width:760px){.cutlist-export-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.cutlist-export-actions>.compact{min-width:0;white-space:normal;text-align:center}.cutlist-action-row > p.cutlist-csv-help,.cutlist-action-row > p.cutlist-backup-error{flex:0 0 auto;width:100%}.project-info-dialog{padding:18px}.project-info-dialog textarea{min-height:180px}}
 @container parts-panel (max-width:660px){.parts-editor-panel .panel-title:has(.parts-panel-actions){align-items:stretch;flex-direction:column;gap:14px}.parts-panel-actions{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;width:100%}.parts-add-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%}.parts-add-controls>.pp-select-trigger{width:100%}}
 @container parts-panel (max-width:440px){.parts-panel-actions{grid-template-columns:minmax(0,1fr)}.parts-panel-actions>.secondary{justify-self:start}.parts-add-controls{grid-template-columns:minmax(0,1fr) auto}}
 @media(prefers-reduced-motion:reduce){.project-settings{transition:none}}
