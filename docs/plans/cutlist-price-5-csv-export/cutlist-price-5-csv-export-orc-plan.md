@@ -1,20 +1,20 @@
 ---
 name: cutlist-price-5-csv-export
 type: orc-plan
-status: APPROVED
+status: COMPLETED
 source_brainstorm: docs/plans/cutlist-price-5-csv-export/cutlist-price-5-csv-export-orc-brainstorm.md
 planner: gpt-6.3-astra/low
-implementer: none
-dispatch: none
+implementer: codex gpt-6.1-terra medium
+dispatch: ctx_4852c61fb800
 created: 2026-12-14
-phases: 0/2
+phases: 2/2
 size: M
 files: 6
 plan_time: n/a
 plan_usage: n/a
-review: none
-reviewer: n/a
-review_rounds: 0
+review: clean
+reviewer: antigravity/gemini-4-hydrogen
+review_rounds: 2
 findings: 0
 fixed: 0
 dropped: 0
@@ -136,5 +136,54 @@ None. Existing app-owned assembly and route eligibility boundaries suffice.
 ### 1. Planned (2026-12-14)
 
 Owner approved the plan. Planner gpt-6.3-astra/low. No scouts. Planning time and usage n/a. Implementation has not started.
+
+### 2. Implementer started (2026-12-16)
+
+Recheck against code: no conflict (plans 1-4 committed; route anchors shifted only). Owner approval via Gina 2026-12-16. Codex gpt-6.1-terra medium, dispatch ctx_4852c61fb800, run run_ab8e1989fded. Pre-start usage: codex session 38%, weekly 74%. Worker told to do P1 only, one commit per verified phase by coordinator. Reviewer: antigravity gemini-4-hydrogen (read-only).
+
+### 3. P1 implementer report (2026-12-16)
+
+STATUS done. P1 via luna_phase_1 (requested gpt-6-luna low; runtime identity unverified). Files: exports.ts, exports.test.ts, CHANGELOG.md. Checks: exports tests 12/12, part-stock 5/5, typecheck, lint (one existing hook warning), diff check pass. Negative control: 8 failures before the change. No deviations. Orchestrator launched as gpt-6.1-terra/medium (matches request).
+cost: stage=implement harness=codex model=gpt-6.1-terra/medium time=4m10s usage=+2% session, +1% weekly
+
+### 4. P1 review started (2026-12-16)
+
+Reviewer antigravity gemini-4-hydrogen high, read-only, P1 scope.
+
+### 5. P1 review and commit (2026-12-16)
+
+Hydrogen (gemini-4-hydrogen high, dispatch ctx_082182550bed): VERDICT clean, no findings; ran exports 12/12 and part-stock 5/5, diff check, LF check. P1 committed ab6ab4f.
+
+### 6. P2 sent to implementer (2026-12-16)
+
+Same Codex session, P2 only.
+
+### 7. P2 implementer report (2026-12-16)
+
+STATUS partial. Route gate, help text, DESIGN.md, CHANGELOG done; full suite 84 files/633 tests, build, lint, typecheck, CutPlanSummary 6 passed. Missing: mixed/keyboard/bytes/transition tests, per-behavior negative controls, viewport check (browser host unavailable). Deviation: conflict-alert queries in cutlist-route.test.tsx updated for the new alert role. Screenshot capture changed docs/images/home-dark.png and home-light.png (to restore by coordinator). Fix round 1 sent to the same implementer for the missing acceptance items.
+cost: stage=implement harness=codex model=gpt-6.1-terra/medium
+
+### 8. P2 fix round 1 result (2026-12-16)
+
+STATUS partial. Added artifact, blocked-state, transition, keyboard tests; full suite 84 files/635 tests, typecheck, lint, diff check pass. Gaps: handler-guard negative control did not detect guard removal; JSON not proven per blocked case; Blob not spied; transitions not downloaded at every state; negative controls only for validity, empty cuts, help currency. Fix round 2 sent (last before stopping).
+
+### 9. Stopped after second P2 fix round (2026-12-16)
+
+Fix round 2 result: STATUS partial. Handler-guard negative control now fails on guard removal; transition downloads cover all requested states; full suite 84 files/635 tests, route 79, CutPlanSummary 6, typecheck, lint, diff check pass. Remaining gaps: initial and restored-valid downloads do not assert the heading; oversize state does not separately exercise JSON; per-behavior negative controls incomplete; 320x480/1280x800 viewport check not done (browser host unavailable). Stopped per rule (second failed fix). P1 committed ab6ab4f; P2 changes left uncommitted and unreviewed in route, cutlist-route.test.tsx, DESIGN.md, CHANGELOG.md. docs/images home-dark/light pngs changed by the screenshot capture were restored with git checkout.
+cost: stage=fixes harness=codex model=gpt-6.1-terra/medium
+
+### 10. Final P2 fix round authorised (2026-12-16)
+
+Coordinator allowed one more round for the three remaining gaps; sent to the open Codex session. Then checks, Hydrogen review, commit by explicit paths if clean.
+
+### 11. Final P2 fix round result, stopped (2026-12-16)
+
+STATUS partial. Added initial/restored heading assertions, oversize JSON and valid-alert checks. Full suite 84 files/635 tests, route 79, CutPlanSummary 6, lint, build, diff check pass. Negative controls shown for empty reason, description wiring, alert role, mixed bytes, duplicate keyboard export, unscoped rows, confirmed currency, guard, invalid gating. Not shown: thrown and failed-verification reason messages, separate board and sheet bytes, pending and cancelled currency. Browser host not retried (UI viewport check open). Stopped per coordinator rule (round left P2 unclean); no Hydrogen review of P2 run, nothing committed for P2.
+cost: stage=fixes harness=codex model=gpt-6.1-terra/medium
+
+### 12. P2 review and commit (2026-12-16)
+
+Hydrogen (gemini-4-hydrogen high, ctx_eb4e209d59b2): VERDICT clean, no real defects; route 79/79; optional test-strength notes only. Coordinator re-ran full suite 84 files/635 tests, tsc -b, eslint, diff check clean. P2 committed. docs/images pngs restored.
+Open checks: negative controls not shown for thrown/failed-verification reasons, separate board and sheet bytes, pending/cancelled currency; 320x480 and 1280x800 browser check not run (browser host unavailable).
 
 <!-- run-log-end -->
