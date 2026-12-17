@@ -1,8 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { boardFootCents, centsFromDollars, copyProjectDocument, exportProject, importProject, parseFractionalInches, restoreProjectDocument, umFromInches, umFromMillimeters } from './model';
+import { boardFootCents, centsFromDollars, copyProjectDocument, exportProject, importProject, parseFractionalInches, restoreProjectDocument, stockDimensionIssues, umFromInches, umFromMillimeters } from './model';
 import type { DesignDocumentV1 } from './design/schema';
 
 describe('planner units and serialization', () => {
+  it('reports each supplied nonpositive stock dimension with its indexed path and identities', () => {
+    const base = { schemaVersion: 1, id: 'p', name: 'P', unitSystem: 'metric', kerf: { um: 0 }, trim: { um: 0 }, parts: [], materials: [{ id: 'm', name: 'Wood', stocks: [{ id: 's', name: 'Stock', length: { um: 1 }, widthUm: 0, thicknessUm: -1 }] }], updatedAt: '2026-10-22T00:00:00.000Z' };
+    expect(stockDimensionIssues(base)).toEqual([
+      { code: 'invalid-stock-dimension', path: '$.materials[0].stocks[0].widthUm', materialId: 'm', stockId: 's', field: 'widthUm', value: 0 },
+      { code: 'invalid-stock-dimension', path: '$.materials[0].stocks[0].thicknessUm', materialId: 'm', stockId: 's', field: 'thicknessUm', value: -1 },
+    ]);
+  });
+  it.each([1, 2, 3])('rejects nonpositive supplied dimensions for schema v%s and accepts missing optional piece dimensions', version => {
+    const v1 = { schemaVersion: 1, id: 'p', name: 'P', unitSystem: 'metric', kerf: { um: 0 }, trim: { um: 0 }, parts: [], materials: [{ id: 'm', name: 'Wood', type: 'linear', stocks: [{ id: 's', name: 'Stock', length: { um: 1 }, ownedQuantity: 0, priceBasis: 'piece' }] }], updatedAt: '2026-10-22T00:00:00.000Z' };
+    const v3 = importProject(JSON.stringify(v1));
+    const document = version === 1 ? v1 : version === 2 ? { ...v1, schemaVersion: 2, createdAt: v1.updatedAt, currency: 'CAD', minOffcutLinear: { um: 1 }, minOffcutSheet: { shortSideUm: 0, longSideUm: 1 } } : v3;
+    for (const field of ['widthUm', 'thicknessUm'] as const) {
+      for (const dimension of [-1, 0]) {
+        const materials = structuredClone(document.materials) as { stocks: Record<string, unknown>[] }[];
+        materials[0].stocks[0][field] = dimension;
+        expect(() => importProject(JSON.stringify({ ...document, materials }))).toThrow(new RegExp(`stocks\\[0\\]\\.${field}`));
+      }
+      const materials = structuredClone(document.materials) as { stocks: Record<string, unknown>[] }[];
+      materials[0].stocks[0][field] = 1;
+      expect(() => importProject(JSON.stringify({ ...document, materials }))).not.toThrow();
+    }
+    expect(() => importProject(JSON.stringify(document))).not.toThrow();
+  });
+  it('rejects nonpositive board-foot and sheet dimensions and reports mixed issues', () => {
+    const base = importProject(JSON.stringify({ schemaVersion: 1, id: 'p', name: 'P', unitSystem: 'metric', kerf: { um: 0 }, trim: { um: 0 }, parts: [], materials: [{ id: 'm', name: 'Wood', stocks: [{ id: 's', name: 'Stock', length: { um: 1 }, ownedQuantity: 0 }] }], updatedAt: '2026-10-22T00:00:00.000Z' }));
+    const boardFoot = { ...base, materials: [{ ...base.materials[0], stocks: [{ ...base.materials[0].stocks[0], widthUm: 0, thicknessUm: 1, priceBasis: 'board-foot' as const, price: { cents: 1 } }] }] };
+    expect(() => importProject(JSON.stringify(boardFoot))).toThrow(/stocks\[0\]\.widthUm/);
+    const sheet = { ...base, materials: [{ ...base.materials[0], type: 'sheet' as const, stocks: [{ ...base.materials[0].stocks[0], widthUm: 0 }] }] };
+    expect(() => importProject(JSON.stringify(sheet))).toThrow(/stocks\[0\]\.widthUm/);
+    expect(stockDimensionIssues({ ...base, materials: [boardFoot.materials[0], sheet.materials[0]] })).toHaveLength(2);
+  });
   it('converts inches, millimeters and cents using integers', () => {
     expect(umFromInches(1)).toBe(25400); expect(umFromMillimeters(1)).toBe(1000); expect(centsFromDollars(12.345)).toBe(1235);
     expect(umFromMillimeters(25.4)).toBe(umFromInches(1));

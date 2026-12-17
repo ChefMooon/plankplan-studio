@@ -69,13 +69,36 @@ export function validateProjectDocument(value: unknown): Issue[] {
   const planningGroupIds = new Set<string>();
   value.planningGroups.forEach((g,i)=>{const p=`$.planningGroups[${i}]`;if(!rec(g)||Object.keys(g).some(k=>!['id','name','cutlistIds'].includes(k))||!str(g.id,128)||!g.id||planningGroupIds.has(g.id)||!str(g.name,256)||!g.name.trim()||!Array.isArray(g.cutlistIds)||g.cutlistIds.some(id=>typeof id!=='string'||!cutlistIds.has(id))||new Set(g.cutlistIds).size!==g.cutlistIds.length){add('invalid-planning-group',p);return;}planningGroupIds.add(g.id);});
   const materialIds=new Set<string>(), stockIds=new Set<string>(), partIds=new Set<string>(); let stocks=0;
-  value.materials.forEach((m,i)=>{ const p=`$.materials[${i}]`; if(!rec(m)){add('invalid-record',p);return;} for(const k of Object.keys(m)) if(!['id','name','type','stocks'].includes(k)) add('unknown-field',`${p}.${k}`); if(!str(m.id,128)||!m.id||materialIds.has(m.id)||!str(m.name,256)||!m.name.trim()||!['linear','sheet'].includes(String(m.type))||!Array.isArray(m.stocks)){add('invalid-material',p);return;} materialIds.add(m.id); stocks+=m.stocks.length; m.stocks.forEach((s,j)=>{const q=`${p}.stocks[${j}]`; if(!rec(s)){add('invalid-record',q);return;} for(const k of Object.keys(s))if(!['id','name','length','widthUm','thicknessUm','price','priceBasis','quantityLimit','ownedQuantity'].includes(k))add('unknown-field',`${q}.${k}`); if(!str(s.id,128)||!s.id||stockIds.has(s.id)||!str(s.name,256)||!s.name.trim()||!dim(s.length)||!count(s.ownedQuantity,true)){add('invalid-stock',q);return;} stockIds.add(s.id); if(s.widthUm!==undefined&&!Number.isSafeInteger(s.widthUm)||s.thicknessUm!==undefined&&!Number.isSafeInteger(s.thicknessUm)||s.quantityLimit!==undefined&&!count(s.quantityLimit,true)||s.price!==undefined&&(!rec(s.price)||!Number.isSafeInteger(s.price.cents)||Number(s.price.cents)<0)||s.priceBasis!==undefined&&!['piece','board-foot'].includes(String(s.priceBasis))) add('invalid-stock-details',q); if(m.type==='sheet'&&(!Number.isSafeInteger(s.widthUm)||s.priceBasis==='board-foot'))add('invalid-sheet-stock',q); if(m.type==='linear'&&s.priceBasis==='board-foot'&&(!s.widthUm||!s.thicknessUm))add('invalid-board-foot-stock',q); }); });
+  value.materials.forEach((m,i)=>{ const p=`$.materials[${i}]`; if(!rec(m)){add('invalid-record',p);return;} for(const k of Object.keys(m)) if(!['id','name','type','stocks'].includes(k)) add('unknown-field',`${p}.${k}`); if(!str(m.id,128)||!m.id||materialIds.has(m.id)||!str(m.name,256)||!m.name.trim()||!['linear','sheet'].includes(String(m.type))||!Array.isArray(m.stocks)){add('invalid-material',p);return;} materialIds.add(m.id); stocks+=m.stocks.length; m.stocks.forEach((s,j)=>{const q=`${p}.stocks[${j}]`; if(!rec(s)){add('invalid-record',q);return;} for(const k of Object.keys(s))if(!['id','name','length','widthUm','thicknessUm','price','priceBasis','quantityLimit','ownedQuantity'].includes(k))add('unknown-field',`${q}.${k}`); if(!str(s.id,128)||!s.id||stockIds.has(s.id)||!str(s.name,256)||!s.name.trim()||!dim(s.length)||!count(s.ownedQuantity,true)){add('invalid-stock',q);return;} stockIds.add(s.id); if(s.widthUm!==undefined&&!Number.isSafeInteger(s.widthUm)||s.thicknessUm!==undefined&&!Number.isSafeInteger(s.thicknessUm)||s.quantityLimit!==undefined&&!count(s.quantityLimit,true)||s.price!==undefined&&(!rec(s.price)||!Number.isSafeInteger(s.price.cents)||Number(s.price.cents)<0)||s.priceBasis!==undefined&&!['piece','board-foot'].includes(String(s.priceBasis))) add('invalid-stock-details',q); if(m.type==='sheet'&&(!Number.isSafeInteger(s.widthUm)||s.priceBasis==='board-foot'))add('invalid-sheet-stock',q); if(m.type==='linear'&&s.priceBasis==='board-foot'&&(s.widthUm===undefined||s.thicknessUm===undefined))add('invalid-board-foot-stock',q); }); });
   if(stocks>10000)add('count-limit','$.materials');
   value.parts.forEach((p,i)=>{const q=`$.parts[${i}]`; if(!rec(p)){add('invalid-record',q);return;} for(const k of Object.keys(p))if(!['id','name','materialId','cutlistId','kind','stockId','lumberPreset','length','width','crossSection','grainLocked','quantity','group','notes'].includes(k))add('unknown-field',`${q}.${k}`); if(!str(p.id,128)||!p.id||partIds.has(p.id)||!str(p.name,256)||!p.name.trim()||!str(p.cutlistId,128)||!cutlistIds.has(p.cutlistId)||(p.materialId!==''&&!materialIds.has(String(p.materialId)))||!dim(p.length)||!count(p.quantity)||p.width!==undefined&&!dim(p.width)||p.grainLocked!==undefined&&typeof p.grainLocked!=='boolean'||p.group!==undefined&&!str(p.group,256)||p.notes!==undefined&&!str(p.notes,16384)){add('invalid-part',q);return;} if(p.kind!==undefined&&!['linear','sheet'].includes(String(p.kind))||p.stockId!==undefined&&(!str(p.stockId,128)||!stockIds.has(String(p.stockId)))||p.lumberPreset!==undefined&&!str(p.lumberPreset,128))add('invalid-part-settings',q); partIds.add(p.id); if(p.crossSection!==undefined&&(!rec(p.crossSection)||!dim(p.crossSection.width)||!dim(p.crossSection.thickness)))add('invalid-cross-section',`${q}.crossSection`); });
   if(value.editorOrder!==undefined){const e=value.editorOrder; if(!rec(e)||Object.keys(e).some(k=>!['parts','materials','stocks'].includes(k)))add('invalid-editor-order','$.editorOrder'); else {for(const key of ['parts','materials'] as const)if(e[key]!==undefined&&(!Array.isArray(e[key])||!e[key].every(x=>typeof x==='string'&&x.length<=128)))add('invalid-editor-order',`$.editorOrder.${key}`);if(e.stocks!==undefined&&(!rec(e.stocks)||Object.values(e.stocks).some(v=>!Array.isArray(v)||!v.every(x=>typeof x==='string'&&x.length<=128))))add('invalid-editor-order','$.editorOrder.stocks');}}
   const iso=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString()===v;
   if(!iso(value.createdAt)||!iso(value.updatedAt))add('invalid-timestamp','$.createdAt');
   if(value.design!==undefined) issues.push(...validateDesignDocument(value.design,value.parts as Part[],materialIds));
+  return issues;
+}
+
+export type StockDimensionIssue = { code: 'invalid-stock-dimension'; path: string; materialId: string; stockId: string; field: 'widthUm' | 'thicknessUm'; value: number };
+/** Finds supplied stock dimensions that cannot describe usable stock. Missing optional dimensions are intentionally ignored. */
+export function stockDimensionIssues(value: unknown): StockDimensionIssue[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
+  const materials = (value as Record<string, unknown>).materials;
+  if (!Array.isArray(materials)) return [];
+  const issues: StockDimensionIssue[] = [];
+  materials.forEach((material, materialIndex) => {
+    if (!material || typeof material !== 'object' || Array.isArray(material)) return;
+    const m = material as Record<string, unknown>;
+    if (!Array.isArray(m.stocks)) return;
+    m.stocks.forEach((stock, stockIndex) => {
+      if (!stock || typeof stock !== 'object' || Array.isArray(stock)) return;
+      const s = stock as Record<string, unknown>;
+      for (const field of ['widthUm', 'thicknessUm'] as const) {
+        const n = s[field];
+        if (n !== undefined && typeof n === 'number' && n <= 0) issues.push({ code: 'invalid-stock-dimension', path: `$.materials[${materialIndex}].stocks[${stockIndex}].${field}`, materialId: typeof m.id === 'string' ? m.id : '', stockId: typeof s.id === 'string' ? s.id : '', field, value: n });
+      }
+    });
+  });
   return issues;
 }
 
@@ -115,7 +138,15 @@ export function normalizeProjectDocument(input: unknown): Project {
 }
 export function validateProject(input: unknown): Project { return normalizeProjectDocument(input); }
 export function exportProject(project: Project): string { return serializeProjectDocument(normalizeProjectDocument(project)); }
-export function importProject(json: string): Project { return normalizeProjectDocument(readBoundedProjectInput(json)); }
+export function importProject(json: string): Project {
+  const input = readBoundedProjectInput(json);
+  const inputDimensionIssue = stockDimensionIssues(input)[0];
+  if (inputDimensionIssue) throw new Error(`${inputDimensionIssue.code} at ${inputDimensionIssue.path}`);
+  const project = normalizeProjectDocument(input);
+  const dimensionIssue = stockDimensionIssues(project)[0];
+  if (dimensionIssue) throw new Error(`${dimensionIssue.code} at ${dimensionIssue.path}`);
+  return project;
+}
 export function copyProjectDocument(source: Project, name = `${source.name} copy`, now = new Date().toISOString()): Project {
   return normalizeProjectDocument({ ...source, id: crypto.randomUUID(), name, createdAt: now, updatedAt: now });
 }

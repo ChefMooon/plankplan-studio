@@ -1,8 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { createProject } from './storage';
 import { projectRepository } from './repository.indexeddb';
+import { importProject } from './model';
 
 describe('per-project IndexedDB repository', () => {
+  it('keeps strict import and unsupported recovery candidates untouched for export', async () => {
+    for (const [sourceKind, document] of [['import', { schemaVersion: 1, id: 'bad-import', name: 'Bad', unitSystem: 'metric', kerf: { um: 0 }, trim: { um: 0 }, parts: [], materials: [{ id: 'm', name: 'Wood', stocks: [{ id: 's', name: 'Board', length: { um: 1 }, ownedQuantity: 0, thicknessUm: 0 }] }], updatedAt: '2026-10-22T00:00:00.000Z' }], ['unsupported-document', { schemaVersion: 99 }]] as const) {
+      const raw=JSON.stringify([document]); const bytes=new TextEncoder().encode(raw); const recoveryId=`${sourceKind}:candidate`;
+      await projectRepository.putRecovery({recoveryId,namespaceId:'local',sourceKind,sourceBytes:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),status:'available',observedAt:new Date().toISOString()});
+      expect(await projectRepository.restoreRecovery(recoveryId)).toEqual({restored:0,remaining:1});
+      expect(await projectRepository.exportRecovery(recoveryId).then(blob=>blob?.text())).toBe(raw);
+    }
+  });
+  it('restores mixed recovery records by index, preserves original bytes, and reimports a repaired backup', async () => {
+    const good=createProject('Valid import candidate');
+    const bad={schemaVersion:1,id:'bad-stock-backup',name:'Bad stock backup',unitSystem:'metric',kerf:{um:0},trim:{um:0},parts:[],materials:[{id:'m',name:'Wood',stocks:[{id:'s',name:'Board',length:{um:10},ownedQuantity:0,widthUm:-1}]}],updatedAt:'2026-10-22T00:00:00.000Z'};
+    const raw=JSON.stringify([good,bad]); const bytes=new TextEncoder().encode(raw); const recoveryId='import:mixed-candidates';
+    await projectRepository.putRecovery({recoveryId,namespaceId:'local',sourceKind:'import',sourceBytes:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),status:'available',observedAt:new Date().toISOString()});
+    expect(await projectRepository.restoreRecovery(recoveryId)).toEqual({restored:1,remaining:1});
+    expect(await projectRepository.restoreRecovery(recoveryId)).toEqual({restored:0,remaining:1});
+    expect(await projectRepository.exportRecovery(recoveryId).then(blob=>blob?.text())).toBe(raw);
+    expect(()=>importProject(JSON.stringify(bad))).toThrow(/stocks\[0\]\.widthUm/);
+    const repaired=importProject(JSON.stringify({...bad,materials:[{...bad.materials[0],stocks:[{...bad.materials[0].stocks[0],widthUm:25}]}]}));
+    expect(repaired.materials[0].stocks[0].widthUm).toBe(25);
+  });
   it('creates and reopens a v3 project with a generation token', async () => {
     const project = createProject('Repository test');
     const created = await projectRepository.create('local', project);

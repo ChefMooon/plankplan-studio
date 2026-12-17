@@ -1,4 +1,5 @@
 import { copyProjectDocument, importProject, normalizeProjectDocument, type Project } from './model';
+import { readBoundedProjectInput } from './serialization';
 import type { ConcurrencyToken, DeleteResult, ListResult, NamespaceId, ProjectKey, ProjectRepository, ProjectSummary, ReadResult, WriteResult } from './repository';
 
 type StoredProject = { namespaceId: NamespaceId; projectId: string; generation: number; schemaVersion: number; name: string; updatedAt: string; document: Project };
@@ -72,7 +73,13 @@ export class IndexedDbProjectRepository implements ProjectRepository {
     const candidates = Array.isArray(parsed) ? parsed : [parsed];
     const valid: { index: number; project: Project }[] = [];
     candidates.forEach((candidate, index) => {
-      try { const source = importProject(JSON.stringify(candidate)); valid.push({ index, project: copyProjectDocument(source, source.name) }); }
+      try {
+        const raw = JSON.stringify(candidate);
+        const source = original.sourceKind === 'legacy-library' || original.sourceKind === 'legacy-project'
+          ? normalizeProjectDocument(readBoundedProjectInput(raw))
+          : importProject(raw);
+        valid.push({ index, project: copyProjectDocument(source, source.name) });
+      }
       catch { /* Invalid entries remain available for export and repair. */ }
     });
     const db = await openDb();

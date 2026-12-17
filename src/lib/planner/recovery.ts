@@ -1,5 +1,6 @@
-import { exportProject, importProject, type Project } from './model';
+import { exportProject, normalizeProjectDocument, type Project } from './model';
 import { projectRepository } from './repository.indexeddb';
+import { readBoundedProjectInput } from './serialization';
 
 export const LEGACY_PROJECTS_KEY = 'plankplan-studio.projects.v1';
 export type MigrationStatus = { state: 'complete'|'needs-recovery'|'empty'; sourceHash?: string; projectIds: string[]; recoveryIds: string[] };
@@ -29,7 +30,7 @@ export async function migrateLegacyProjects(storage: Storage = localStorage): Pr
     let library:unknown;try{library=JSON.parse(raw);}catch{const id=await preserve(raw,'legacy-library');await finishMigrationAttempt(ownerKey,owner,{complete:false,sourceHash:hash,projectIds:[],recoveryIds:[id]});return{state:'needs-recovery',sourceHash:hash,projectIds:[],recoveryIds:[id]};}
     if(!Array.isArray(library)){const id=await preserve(raw,'legacy-library');await finishMigrationAttempt(ownerKey,owner,{complete:false,sourceHash:hash,projectIds:[],recoveryIds:[id]});return{state:'needs-recovery',sourceHash:hash,projectIds:[],recoveryIds:[id]};}
     const valid:Project[]=[];const seen=new Set<string>();
-    for(const candidate of library){try{const p=importProject(JSON.stringify(candidate));if(seen.has(p.id)){const id=await preserve(JSON.stringify(candidate),'legacy-project',p.id);recoveryIds.push(id);continue;}seen.add(p.id);valid.push(p);}catch{const id=await preserve(JSON.stringify(candidate),'legacy-project');recoveryIds.push(id);}}
+    for(const candidate of library){try{const p=normalizeProjectDocument(readBoundedProjectInput(JSON.stringify(candidate)));if(seen.has(p.id)){const id=await preserve(JSON.stringify(candidate),'legacy-project',p.id);recoveryIds.push(id);continue;}seen.add(p.id);valid.push(p);}catch{const id=await preserve(JSON.stringify(candidate),'legacy-project');recoveryIds.push(id);}}
     const whole=await preserve(raw,'legacy-library');recoveryIds.unshift(whole);
     const projectIds:string[]=[];
     for(const p of valid){const existing=await projectRepository.get({namespaceId:'local',projectId:p.id});if(existing.ok){projectIds.push(p.id);continue;}const result=await projectRepository.create('local',p);if(result.ok){const reopened=await projectRepository.get({namespaceId:'local',projectId:p.id});if(reopened.ok&&exportProject(reopened.value)===exportProject(result.value))projectIds.push(p.id);else{const id=await preserve(JSON.stringify(p),'legacy-project',p.id);recoveryIds.push(id);}}else{const id=await preserve(JSON.stringify(p),'legacy-project',p.id);recoveryIds.push(id);}}

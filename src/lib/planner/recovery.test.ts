@@ -2,8 +2,33 @@ import { describe, expect, it } from 'vitest';
 import { createProject } from './storage';
 import { migrateLegacyProjects, LEGACY_PROJECTS_KEY } from './recovery';
 import { projectRepository } from './repository.indexeddb';
+import { importProject } from './model';
 
 describe('recoverable legacy cutover',()=>{
+  it('restores bounded legacy candidates compatibly and keeps exact bytes for repair while strict imports remain rejected', async()=>{
+    const candidate={schemaVersion:1,id:'legacy-dimension',name:'Old stock',unitSystem:'metric',kerf:{um:0},trim:{um:0},parts:[],materials:[{id:'m',name:'Wood',stocks:[{id:'s',name:'Board',length:{um:100},ownedQuantity:0,widthUm:0}]}],updatedAt:'2026-10-22T00:00:00.000Z'};
+    const raw=JSON.stringify([candidate]);
+    const recoveryId='legacy-project:dimension-fixture';
+    const bytes=new TextEncoder().encode(raw);
+    await projectRepository.putRecovery({recoveryId,namespaceId:'local',sourceKind:'legacy-project',sourceBytes:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),status:'available',observedAt:new Date().toISOString()});
+    expect(await projectRepository.restoreRecovery(recoveryId)).toEqual({restored:1,remaining:0});
+    const restored=(await projectRepository.list('local'));
+    if (!restored.ok) throw new Error('recovery list failed');
+    const restoredId=restored.summaries.find(project=>project.name==='Old stock')!.id;
+    const opened=await projectRepository.get({namespaceId:'local',projectId:restoredId});
+    expect(opened).toMatchObject({ok:true,value:{materials:[{stocks:[{widthUm:0}]}]}});
+    expect(await projectRepository.exportRecovery(recoveryId).then(blob=>blob?.text())).toBe(raw);
+    expect(()=>importProject(JSON.stringify(candidate))).toThrow(/stocks\[0\]\.widthUm/);
+    const repaired=importProject(JSON.stringify({...candidate,materials:[{...candidate.materials[0],stocks:[{...candidate.materials[0].stocks[0],widthUm:10}]}]}));
+    expect(repaired.materials[0].stocks[0].widthUm).toBe(10);
+  });
+  it('migrates bounded legacy documents without erasing invalid dimensions needed for repair', async()=>{
+    const legacy={schemaVersion:1,id:'legacy-migration-dimension',name:'Legacy dimensions',unitSystem:'metric',kerf:{um:0},trim:{um:0},parts:[],materials:[{id:'m',name:'Wood',stocks:[{id:'s',name:'Board',length:{um:100},ownedQuantity:0,thicknessUm:-1}]}],updatedAt:'2026-10-22T00:00:00.000Z'};
+    localStorage.setItem(LEGACY_PROJECTS_KEY,JSON.stringify([legacy]));
+    const migrated=await migrateLegacyProjects(localStorage);
+    expect(migrated.projectIds).toContain(legacy.id);
+    expect(await projectRepository.get({namespaceId:'local',projectId:legacy.id})).toMatchObject({ok:true,value:{materials:[{stocks:[{thicknessUm:-1}]}]}});
+  });
   it('retains exact whole-library bytes and resumes idempotently without overwriting projects',async()=>{
     const project=createProject('Legacy fixture');
     const raw=`  ${JSON.stringify([project])} \n`;
