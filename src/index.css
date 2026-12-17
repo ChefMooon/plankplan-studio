@@ -1113,6 +1113,7 @@ button,a,input,select { outline-offset:3px; }
 .stock-collapse-toggle svg{color:var(--pp-blue)}
 .stock-editor:has(.stock-collapse-toggle[aria-expanded="false"]){align-items:center}
 .stock-editor:has(.stock-collapse-toggle[aria-expanded="false"]) .stock-editor-head{margin-bottom:0}
+@media (max-width: 480px) { .cutlist-page .stock-editor .stock-fields { grid-template-columns: minmax(0, 1fr); } }
 .stock-collapsed-name{overflow:hidden;color:var(--pp-muted);font-size:11px;font-weight:400;text-overflow:ellipsis;white-space:nowrap}
 .collapsible-region{display:grid;grid-template-rows:1fr;min-height:0;opacity:1;transition:grid-template-rows 220ms ease-out,opacity 160ms ease-out}
 .collapsible-region-inner{min-height:0;overflow:hidden}
