@@ -1,5 +1,6 @@
 import type { Project } from '@/lib/planner/model';
 import type { Dispatch, SetStateAction } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Select } from '@/components/ui/select';
 import { NumberStepper } from '@/components/ui/number-stepper';
 import { insertEditorCopy, withEditorOrder } from '@/lib/planner/editor-order';
@@ -54,6 +55,42 @@ export function MaterialsStockEditor({
   updateMaterial,
   updateStock,
 }: MaterialsStockEditorProps) {
+  type BasisProposal = { projectId: string; resetGeneration: number; materialId: string; stockId: string; sourceBasis: StockOption['priceBasis']; sourceCents: number; proposedBasis: StockOption['priceBasis'] };
+  const [basisProposals, setBasisProposals] = useState<Record<string, BasisProposal>>({});
+  const basisTriggers = useRef(new Map<string, HTMLButtonElement>());
+  const [confirmedClearVersions, setConfirmedClearVersions] = useState<Record<string, number>>({});
+  const basisPromptId = useId();
+  const getBasisProposal = (material: Material, stock: StockOption) => {
+    const key = JSON.stringify([project.id, material.id, stock.id]);
+    const proposal = basisProposals[key];
+    if (!proposal || proposal.projectId !== project.id || proposal.resetGeneration !== priceDraftResetGeneration) return null;
+    const current = material.type === 'linear' && (stock.priceBasis ?? 'piece') === proposal.sourceBasis && stock.price?.cents === proposal.sourceCents;
+    if (!current) return null;
+    return proposal;
+  };
+  const validBasisProposals = Object.fromEntries(Object.entries(basisProposals).filter(([, proposal]) => {
+    if (proposal.projectId !== project.id || proposal.resetGeneration !== priceDraftResetGeneration) return false;
+    const material = project.materials.find(item => item.id === proposal.materialId);
+    const stock = material?.stocks.find(item => item.id === proposal.stockId);
+    return material?.type === 'linear' && stock !== undefined && (stock.priceBasis ?? 'piece') === proposal.sourceBasis && stock.price?.cents === proposal.sourceCents;
+  }));
+  if (Object.keys(validBasisProposals).length !== Object.keys(basisProposals).length || Object.keys(validBasisProposals).some(key => !Object.hasOwn(basisProposals, key))) {
+    setBasisProposals(validBasisProposals);
+  }
+  const resolveBasisProposal = (key: string, proposal: BasisProposal, confirm: boolean) => {
+    if (confirm && proposal) {
+      const clearKey = key;
+      setConfirmedClearVersions(current => ({ ...current, [clearKey]: (current[clearKey] ?? 0) + 1 }));
+      updateStock(proposal.materialId, proposal.stockId, current => {
+      if ((current.priceBasis ?? 'piece') !== proposal.sourceBasis || current.price?.cents !== proposal.sourceCents) return current;
+      const next = { ...current, priceBasis: proposal.proposedBasis };
+      delete next.price;
+      return next;
+      });
+    }
+    setBasisProposals(current => { const next = { ...current }; delete next[key]; return next; });
+    window.setTimeout(() => basisTriggers.current.get(key)?.focus(), 0);
+  };
   return (
     <section className="panel materials-stock-editor">
       <div className="panel-title materials-panel-title">
@@ -212,7 +249,11 @@ export function MaterialsStockEditor({
                     </label>
                   </>
                 )}
-                {orderedStocks(m).map((s, stockIndex) => (
+                {orderedStocks(m).map((s, stockIndex) => {
+                  const proposalKey = JSON.stringify([project.id, m.id, s.id]);
+                  const activeProposal = getBasisProposal(m, s);
+                  const rowBasisPromptId = `${basisPromptId}-${m.id}-${s.id}`;
+                  return (
                   <div
                     className="stock-editor reorderable-row"
                     key={s.id}
@@ -351,26 +392,47 @@ export function MaterialsStockEditor({
                                 </div>
                               </>
                             )}
-                            <label>
-                              Price basis
+                            <div className="number-field stock-basis-field" onKeyDown={event => {
+                              if (event.key === 'Escape' && !event.defaultPrevented && activeProposal && basisTriggers.current.get(proposalKey)?.getAttribute('aria-expanded') !== 'true') {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                resolveBasisProposal(proposalKey, activeProposal, false);
+                              }
+                            }}>
+                              <label>
+                              Stock price basis
                               <Select
                                 aria-label="Stock price basis"
-                                value={s.priceBasis ?? 'piece'}
-                                onValueChange={(value) =>
-                                  updateStock(m.id, s.id, (x) => ({
-                                    ...x,
-                                    priceBasis: value as StockOption['priceBasis'],
-                                  }))
-                                }
+                                ref={element => {
+                                  const key = JSON.stringify([project.id, m.id, s.id]);
+                                  if (element) basisTriggers.current.set(key, element);
+                                  else basisTriggers.current.delete(key);
+                                }}
+                                value={activeProposal ? activeProposal.proposedBasis ?? 'piece' : s.priceBasis ?? 'piece'}
+                                onValueChange={value => {
+                                  const nextBasis = value as StockOption['priceBasis'];
+                                  const currentBasis = s.priceBasis ?? 'piece';
+                                  if (nextBasis === currentBasis) { if (activeProposal) setBasisProposals(current => { const next = { ...current }; delete next[proposalKey]; return next; }); return; }
+                                  if (m.type !== 'sheet' && s.price) setBasisProposals(current => ({ ...current, [proposalKey]: { projectId: project.id, resetGeneration: priceDraftResetGeneration, materialId: m.id, stockId: s.id, sourceBasis: currentBasis, sourceCents: s.price!.cents, proposedBasis: nextBasis } }));
+                                  else updateStock(m.id, s.id, current => ({ ...current, priceBasis: nextBasis }));
+                                }}
                                 disabled={m.type === 'sheet'}
                                 options={[
                                   { value: 'board-foot', label: 'Per board foot' },
                                   { value: 'piece', label: 'Per stock piece' },
                                 ]}
                               />
-                            </label>
+                              </label>
+                              {activeProposal && <div className="inline-confirmation" role="group" aria-describedby={rowBasisPromptId}>
+                                <p id={rowBasisPromptId} role="status" aria-live="polite">Change basis and clear this price?</p>
+                                <div className="inline-confirmation-actions">
+                                  <button type="button" className="secondary compact" onClick={() => resolveBasisProposal(proposalKey, activeProposal, false)}>Cancel</button>
+                                  <button type="button" className="primary compact" onClick={() => resolveBasisProposal(proposalKey, activeProposal, true)}>Change and clear</button>
+                                </div>
+                              </div>}
+                            </div>
                             <StockPriceField
-                              key={`${project.id}:${s.id}:${priceDraftResetGeneration}`}
+                              key={`${project.id}:${m.id}:${s.id}:${priceDraftResetGeneration}:${confirmedClearVersions[JSON.stringify([project.id, m.id, s.id])] ?? 0}`}
                               stock={s}
                               materialName={m.name}
                               currency={project.currency}
@@ -448,7 +510,8 @@ export function MaterialsStockEditor({
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
                 <button
                   id={`add-stock-${m.id}`}
                   className="secondary compact add-stock-option"

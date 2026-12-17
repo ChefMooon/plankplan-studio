@@ -955,6 +955,9 @@ button,a,input,select { outline-offset:3px; }
 @keyframes skeleton-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .page-skeleton i { animation: none; } }
 @media (max-width: 760px) { .page-skeleton { flex: 0 0 auto; min-height: 0; grid-auto-rows: minmax(12rem, auto); padding: .75rem; overflow: visible; } .design-skeleton, .cutlist-skeleton { grid-template-columns: minmax(0, 1fr); } .skeleton-canvas { min-height: 18rem; } .skeleton-inspector, .skeleton-editor { min-height: 12rem; } .skeleton-results { min-height: 9rem; } .design-page .page-skeleton { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0,1fr); padding: 0; overflow: hidden; } .design-page .skeleton-canvas { min-height: 0; } }
+
+.stock-fields .stock-basis-field { grid-column: 1 / -1; }
+@media (max-width: 760px) { .stock-basis-field > label > .pp-select-trigger { height: 48px; } }
 /* A compact introduction keeps the projects close at hand. */
 .home-intro{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:160px;margin-top:28px;padding:24px 30px;overflow:hidden;border:1px solid transparent;border-radius:12px;background:#173b56;color:#f8f6ee}
 .home-intro-copy{position:relative;z-index:1;max-width:650px}

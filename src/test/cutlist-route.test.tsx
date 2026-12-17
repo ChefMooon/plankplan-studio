@@ -188,6 +188,28 @@ describe('real planner price eligibility', () => {
     expect(sheetResult.totalCents).toBe(sheetResult.subtotalCents + sheetResult.taxCents);
     expect(sheetResult.sheets.plans.some(plan => sheetResult.genericStockIds.has(plan.stockId) && plan.costCents !== 0)).toBe(false);
   });
+
+  it('never reuses a per-piece price as a board-foot price after a basis change', () => {
+    const project = pricingProject('linear', { cents: 500 }, 0);
+    const stock = project.materials[0].stocks[0];
+    stock.length = inch(96);
+    stock.widthUm = inch(12).um;
+    stock.thicknessUm = inch(1).um;
+    project.parts = [{ ...project.parts[0], length: inch(12), quantity: 1 }];
+    const original = optimizeMixedProject(project);
+    expect(original.linear.totalCostCents).toBe(500);
+
+    const cleared = structuredClone(project);
+    cleared.materials[0].stocks[0].priceBasis = 'board-foot';
+    delete cleared.materials[0].stocks[0].price;
+    const afterConfirmation = optimizeMixedProject(cleared);
+    expect(afterConfirmation.linear.totalCostCents).toBe(0);
+    expect(afterConfirmation.linear.totalCostCents).not.toBe(4000);
+
+    const reentered = structuredClone(cleared);
+    reentered.materials[0].stocks[0].price = { cents: 500 };
+    expect(optimizeMixedProject(reentered).linear.totalCostCents).toBe(4000);
+  });
 });
 
 it.each(['v3', 'v1'] as const)('saves cleared optional values and round-trips zeros for a %s project', async version => {
@@ -654,6 +676,12 @@ it('keeps invalid price text repairable and commits once across keyboard edits',
 it('updates contextual price labels for sheet, board-foot and currency changes', async () => {
   const user = userEvent.setup();
   const project = optionalValuesFixture('v3');
+  project.materials[0].stocks[0].widthUm = inch(1).um;
+  project.materials[0].stocks[0].thicknessUm = inch(1).um;
+  project.materials[0].stocks[1].widthUm = inch(1).um;
+  project.materials[0].stocks[1].thicknessUm = inch(1).um;
+  project.materials[0].stocks.push({ id: 'stock-reverse', name: 'Reverse basis', length: inch(96), widthUm: inch(12).um, thicknessUm: inch(1).um, price: { cents: 500 }, priceBasis: 'board-foot', ownedQuantity: 0 });
+  project.materials[0].stocks.push({ id: 'stock-unpriced', name: 'Unpriced', length: inch(1), widthUm: inch(1).um, thicknessUm: inch(1).um, ownedQuantity: 0 });
   project.materials.push({ id: 'sheet-material', name: 'Plywood', type: 'sheet', stocks: [{ id: 'sheet-stock', name: 'Panel', length: inch(48), widthUm: inch(48).um, ownedQuantity: 0 }] });
   expect((await projectRepository.create('local', project)).ok).toBe(true);
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
@@ -663,7 +691,93 @@ it('updates contextual price labels for sheet, board-foot and currency changes',
   const firstStock = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Clear me')!.closest('.stock-editor') as HTMLElement;
   await user.click(within(firstStock).getByRole('combobox', { name: 'Stock price basis' }));
   await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  expect(within(firstStock).getByRole('textbox', { name: 'Stock price · Maple · Clear me · CAD per stock piece' })).toBeInTheDocument();
+  expect(within(firstStock).getByText('Change basis and clear this price?')).toBeInTheDocument();
+  const replacementPrice = within(firstStock).getByRole('textbox', { name: 'Stock price · Maple · Clear me · CAD per stock piece' });
+  await user.clear(replacementPrice);
+  await user.type(replacementPrice, '7.00{Enter}');
+  expect(within(firstStock).queryByText('Change basis and clear this price?')).not.toBeInTheDocument();
+  expect(within(firstStock).getByRole('combobox', { name: 'Stock price basis' })).toHaveTextContent('Per stock piece');
+  await user.clear(replacementPrice);
+  await user.type(replacementPrice, '12.34{Enter}');
+  expect(within(firstStock).queryByText('Change basis and clear this price?')).not.toBeInTheDocument();
+  await user.click(within(firstStock).getByRole('combobox', { name: 'Stock price basis' }));
+  await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  await user.click(within(firstStock).getByRole('button', { name: 'Change and clear' }));
+  expect(within(firstStock).getByRole('combobox', { name: 'Stock price basis' })).toHaveFocus();
   expect(within(firstStock).getByRole('textbox', { name: 'Stock price · Maple · Clear me · CAD per board foot' })).toBeInTheDocument();
+  const saveSpy = vi.spyOn(projectRepository, 'save');
+  restorers.push(() => saveSpy.mockRestore());
+  const zeroStock = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Keep zero')!.closest('.stock-editor') as HTMLElement;
+  const zeroBasis = within(zeroStock).getByRole('combobox', { name: 'Stock price basis' });
+  await user.click(zeroBasis);
+  await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  expect(within(zeroStock).getByText('Change basis and clear this price?')).toBeInTheDocument();
+  await user.click(zeroBasis);
+  await user.keyboard('{Escape}');
+  expect(zeroBasis).toHaveAttribute('aria-expanded', 'false');
+  expect(within(zeroStock).getByText('Change basis and clear this price?')).toBeInTheDocument();
+  const escapedBeyondBasis = vi.fn();
+  document.addEventListener('keydown', escapedBeyondBasis);
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(within(zeroStock).queryByText('Change basis and clear this price?')).not.toBeInTheDocument());
+  expect(escapedBeyondBasis).not.toHaveBeenCalled();
+  document.removeEventListener('keydown', escapedBeyondBasis);
+  expect(zeroBasis).toHaveFocus();
+  expect(saveSpy).not.toHaveBeenCalled();
+  expect(zeroBasis).toHaveTextContent('Per stock piece');
+  expect(within(zeroStock).getByRole('textbox', { name: 'Stock price · Maple · Keep zero · CAD per stock piece' })).toHaveValue('0.00');
+  const zeroPrice = within(zeroStock).getByRole('textbox', { name: 'Stock price · Maple · Keep zero · CAD per stock piece' });
+  await user.clear(zeroPrice);
+  await user.type(zeroPrice, '9.999');
+  await user.click(zeroBasis);
+  expect(zeroPrice).toHaveAttribute('aria-invalid', 'true');
+  await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  expect(within(zeroStock).getByRole('alert')).toBeInTheDocument();
+  await user.click(within(zeroStock).getByRole('button', { name: 'Change and clear' }));
+  expect(within(zeroStock).getByRole('textbox', { name: 'Stock price · Maple · Keep zero · CAD per board foot' })).toHaveValue('');
+  expect(within(zeroStock).queryByRole('alert')).not.toBeInTheDocument();
+  const adjacentStock = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Keep populated')!.closest('.stock-editor') as HTMLElement;
+  expect(within(adjacentStock).getByRole('textbox', { name: 'Stock price · Maple · Keep populated · CAD per stock piece' })).toHaveValue('3.45');
+  expect(within(adjacentStock).getByRole('combobox', { name: 'Stock price basis' })).toHaveTextContent('Per stock piece');
+  const reverseStock = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Reverse basis')!.closest('.stock-editor') as HTMLElement;
+  const reverseBasis = within(reverseStock).getByRole('combobox', { name: 'Stock price basis' });
+  await user.click(reverseBasis);
+  await user.click(screen.getByRole('option', { name: 'Per stock piece' }));
+  expect(within(reverseStock).getByText('Change basis and clear this price?')).toBeInTheDocument();
+  await user.click(within(reverseStock).getByRole('button', { name: 'Change and clear' }));
+  expect(reverseBasis).toHaveTextContent('Per stock piece');
+  expect(within(reverseStock).getByRole('textbox', { name: 'Stock price · Maple · Reverse basis · CAD per stock piece' })).toHaveValue('');
+  expect(within(zeroStock).getByText(/Price unknown/)).toBeInTheDocument();
+  const unpricedStock = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Unpriced')!.closest('.stock-editor') as HTMLElement;
+  const unpricedBasis = within(unpricedStock).getByRole('combobox', { name: 'Stock price basis' });
+  const unpricedPrice = within(unpricedStock).getByRole('textbox', { name: 'Stock price · Maple · Unpriced · CAD per stock piece' });
+  await user.clear(unpricedPrice);
+  await user.type(unpricedPrice, '1.999');
+  await user.click(unpricedBasis);
+  expect(unpricedPrice).toHaveAttribute('aria-invalid', 'true');
+  await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  expect(unpricedBasis).toHaveTextContent('Per board foot');
+  expect(within(unpricedStock).getByRole('textbox', { name: 'Stock price · Maple · Unpriced · CAD per board foot' })).toHaveValue('1.999');
+  expect(within(unpricedStock).getByRole('alert')).toBeInTheDocument();
+  expect(within(unpricedStock).queryByText('Change basis and clear this price?')).not.toBeInTheDocument();
+  const sheetStock = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Panel')!.closest('.stock-editor') as HTMLElement;
+  expect(within(sheetStock).getByRole('combobox', { name: 'Stock price basis' })).toBeDisabled();
+  await waitFor(async () => {
+    const saved = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+    expect(saved.ok).toBe(true);
+    if (saved.ok) {
+      const storedZero = saved.value.materials[0].stocks.find(stock => stock.id === 'stock-zero');
+      expect(storedZero?.priceBasis).toBe('board-foot');
+      expect(storedZero && Object.hasOwn(storedZero, 'price')).toBe(false);
+      expect(saved.value.materials[0].stocks.find(stock => stock.id === 'stock-unpriced')?.priceBasis).toBe('board-foot');
+      const backup = JSON.parse(exportProject(saved.value)) as Project;
+      const backupZero = backup.materials[0].stocks.find(stock => stock.id === 'stock-zero');
+      expect(backupZero && Object.hasOwn(backupZero, 'price')).toBe(false);
+      const reopened = importProject(exportProject(saved.value));
+      expect(reopened.materials[0].stocks.find(stock => stock.id === 'stock-zero')?.price).toBeUndefined();
+    }
+  });
   await user.click(screen.getByRole('tab', { name: 'Currency & tax' }));
   await user.click(screen.getByRole('combobox', { name: 'Project currency' }));
   await user.click(screen.getByRole('option', { name: 'EUR · Euro' }));
@@ -693,6 +807,213 @@ it('updates contextual price labels for sheet, board-foot and currency changes',
   expect(screen.getByRole('combobox', { name: 'Project currency' })).toHaveFocus();
   expect(screen.getByRole('textbox', { name: 'Stock price · Plywood · Panel · USD per sheet' })).toBeInTheDocument();
   expect(within(firstStock).getByRole('textbox', { name: 'Stock price · Maple · Clear me · USD per board foot' })).toBeInTheDocument();
+});
+
+it('retries a failed basis change without restoring the old piece rate', async () => {
+  const user = userEvent.setup();
+  const project = pricingProject('linear', { cents: 500 }, 0);
+  project.id = crypto.randomUUID();
+  project.createdAt = new Date().toISOString();
+  project.updatedAt = project.createdAt;
+  const stock = project.materials[0].stocks[0];
+  stock.name = '12 inch board';
+  stock.length = inch(96);
+  stock.widthUm = inch(12).um;
+  stock.thicknessUm = inch(1).um;
+  project.parts = [{ ...project.parts[0], length: inch(12), quantity: 1 }];
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const actualSave = projectRepository.save.bind(projectRepository);
+  const attempts: Project[] = [];
+  const save = vi.spyOn(projectRepository, 'save')
+    .mockImplementationOnce(async (_key, document) => { attempts.push(document); return { ok: false, kind: 'quota' }; })
+    .mockImplementation(async (key, document, token) => { attempts.push(document); return actualSave(key, document, token); });
+  restorers.push(() => save.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await screen.findByRole('heading', { name: 'What are you making?' });
+  const stockEditor = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === '12 inch board')!.closest('.stock-editor') as HTMLElement;
+  await user.click(within(stockEditor).getByRole('combobox', { name: 'Stock price basis' }));
+  await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  await user.click(within(stockEditor).getByRole('button', { name: 'Change and clear' }));
+  expect(await screen.findByText(/Not saved · storage is full/)).toBeInTheDocument();
+  expect(save).toHaveBeenCalledTimes(1);
+  const failedAttemptStock = attempts[0].materials[0].stocks[0];
+  expect(failedAttemptStock.priceBasis).toBe('board-foot');
+  expect(Object.hasOwn(failedAttemptStock, 'price')).toBe(false);
+  expect(optimizeMixedProject(attempts[0]).linear.totalCostCents).toBe(0);
+
+  const name = within(stockEditor).getByLabelText('Stock name');
+  await user.clear(name);
+  await user.type(name, '12 inch board retry');
+  await waitFor(async () => {
+    expect(save.mock.calls.length).toBeGreaterThan(1);
+    const saved = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+    expect(saved.ok).toBe(true);
+    if (saved.ok) {
+      const savedStock = saved.value.materials[0].stocks[0];
+      expect(savedStock.name).toBe('12 inch board retry');
+      expect(savedStock.priceBasis).toBe('board-foot');
+      expect(Object.hasOwn(savedStock, 'price')).toBe(false);
+      expect(optimizeMixedProject(saved.value).linear.totalCostCents).toBe(0);
+    }
+  });
+  expect(screen.queryByText(/Not saved · storage is full/)).not.toBeInTheDocument();
+});
+
+it('keeps basis confirmations independent across stock rows and restores focus after keyboard confirmation', async () => {
+  const user = userEvent.setup();
+  const project = optionalValuesFixture('v3');
+  project.materials[0].stocks[0].widthUm = inch(12).um;
+  project.materials[0].stocks[0].thicknessUm = inch(1).um;
+  project.materials[0].stocks.push({ id: 'stock-second-pending', name: 'Second pending', length: inch(96), widthUm: inch(12).um, thicknessUm: inch(1).um, price: { cents: 800 }, ownedQuantity: 2, quantityLimit: 3 });
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const save = vi.spyOn(projectRepository, 'save');
+  restorers.push(() => save.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await screen.findByRole('heading', { name: 'What are you making?' });
+  const row = (name: string) => screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === name)!.closest('.stock-editor') as HTMLElement;
+  const originalRow = row('Clear me');
+  const originalBasis = within(originalRow).getByRole('combobox', { name: 'Stock price basis' });
+  await user.click(originalBasis);
+  await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  expect(within(originalRow).getByText('Change basis and clear this price?')).toBeInTheDocument();
+  await user.click(originalBasis);
+  await user.click(screen.getByRole('option', { name: 'Per stock piece' }));
+  expect(within(originalRow).queryByText('Change basis and clear this price?')).not.toBeInTheDocument();
+  expect(within(originalRow).getByRole('textbox', { name: /Stock price · Maple · Clear me · CAD per stock piece/ })).toHaveValue('12.34');
+  expect(save).not.toHaveBeenCalled();
+  for (const name of ['Clear me', 'Second pending']) {
+    const stock = row(name);
+    await user.click(within(stock).getByRole('combobox', { name: 'Stock price basis' }));
+    await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+    expect(within(stock).getByText('Change basis and clear this price?')).toBeInTheDocument();
+  }
+  const first = row('Clear me');
+  const firstBasis = within(first).getByRole('combobox', { name: 'Stock price basis' });
+  const confirm = within(first).getByRole('button', { name: 'Change and clear' });
+  confirm.focus();
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(firstBasis).toHaveFocus());
+  expect(within(first).queryByText('Change basis and clear this price?')).not.toBeInTheDocument();
+  expect(within(row('Second pending')).getByText('Change basis and clear this price?')).toBeInTheDocument();
+  await waitFor(async () => {
+    const saved = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+    expect(saved.ok).toBe(true);
+    if (saved.ok) {
+      const firstSaved = saved.value.materials[0].stocks.find(stock => stock.id === 'stock-cleared')!;
+      const secondSaved = saved.value.materials[0].stocks.find(stock => stock.id === 'stock-second-pending')!;
+      expect(firstSaved).toMatchObject({ length: { um: 1_000_000 }, widthUm: inch(12).um, thicknessUm: inch(1).um, ownedQuantity: 1, quantityLimit: 4, priceBasis: 'board-foot' });
+      expect(Object.hasOwn(firstSaved, 'price')).toBe(false);
+      expect(secondSaved).toMatchObject({ length: inch(96), widthUm: inch(12).um, thicknessUm: inch(1).um, price: { cents: 800 }, ownedQuantity: 2, quantityLimit: 3 });
+      expect(Object.hasOwn(secondSaved, 'priceBasis')).toBe(false);
+    }
+  });
+});
+
+it('does not reinterpret a 12×1×96 board price until a board-foot rate is re-entered', async () => {
+  const user = userEvent.setup();
+  const project = pricingProject('linear', { cents: 500 }, 0);
+  project.id = crypto.randomUUID();
+  project.createdAt = new Date().toISOString();
+  project.updatedAt = project.createdAt;
+  const stock = project.materials[0].stocks[0];
+  stock.name = '12 × 1 × 96 board';
+  stock.length = inch(96);
+  stock.widthUm = inch(12).um;
+  stock.thicknessUm = inch(1).um;
+  project.parts = [{ ...project.parts[0], length: inch(12), quantity: 1 }];
+  expect(optimizeMixedProject(project).linear.totalCostCents).toBe(500);
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const save = vi.spyOn(projectRepository, 'save');
+  restorers.push(() => save.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await screen.findByRole('heading', { name: 'What are you making?' });
+  const stockEditor = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === '12 × 1 × 96 board')!.closest('.stock-editor') as HTMLElement;
+  const basis = within(stockEditor).getByRole('combobox', { name: 'Stock price basis' });
+  const price = within(stockEditor).getByRole('textbox', { name: /Stock price · Priced material · 12 × 1 × 96 board · CAD per stock piece/ });
+  expect(price).toHaveValue('5.00');
+  await user.click(basis);
+  await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  expect(within(stockEditor).getByText('Change basis and clear this price?')).toBeInTheDocument();
+  expect(price).toHaveValue('5.00');
+  expect((await projectRepository.get({ namespaceId: 'local', projectId: project.id })).ok).toBe(true);
+  expect(save).not.toHaveBeenCalled();
+  await user.click(within(stockEditor).getByRole('button', { name: 'Change and clear' }));
+  await waitFor(async () => {
+    const saved = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+    expect(saved.ok).toBe(true);
+    if (saved.ok) {
+      expect(saved.value.materials[0].stocks[0].price).toBeUndefined();
+      expect(optimizeMixedProject(saved.value).linear.totalCostCents).toBe(0);
+      expect(optimizeMixedProject(saved.value).linear.totalCostCents).not.toBe(4000);
+    }
+  });
+  const boardFootPrice = within(stockEditor).getByRole('textbox', { name: /Stock price · Priced material · 12 × 1 × 96 board · CAD per board foot/ });
+  await user.type(boardFootPrice, '5.00{Enter}');
+  await waitFor(async () => {
+    const saved = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+    expect(saved.ok).toBe(true);
+    if (saved.ok) expect(optimizeMixedProject(saved.value).linear.totalCostCents).toBe(4000);
+  });
+});
+
+it('clears a pending basis proposal after same-project reload', async () => {
+  const user = userEvent.setup();
+  const project = optionalValuesFixture('v3');
+  project.id = crypto.randomUUID();
+  project.materials[0].stocks[0].widthUm = inch(12).um;
+  project.materials[0].stocks[0].thicknessUm = inch(1).um;
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const save = vi.spyOn(projectRepository, 'save').mockResolvedValue({ ok: false, kind: 'conflict' });
+  restorers.push(() => save.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await screen.findByRole('heading', { name: 'What are you making?' });
+  const stockEditor = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Clear me')!.closest('.stock-editor') as HTMLElement;
+  await user.click(within(stockEditor).getByRole('combobox', { name: 'Stock price basis' }));
+  await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  expect(within(stockEditor).getByText('Change basis and clear this price?')).toBeInTheDocument();
+  const stockName = within(stockEditor).getByLabelText('Stock name');
+  await user.clear(stockName);
+  await user.type(stockName, 'Local draft');
+  expect(await screen.findByText(/Newer saved copy available/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Reload saved copy' }));
+  await user.click(screen.getByRole('button', { name: 'Discard local edits' }));
+  await waitFor(() => expect(screen.queryByText(/Newer saved copy available/)).not.toBeInTheDocument());
+  const reloadedEditor = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Clear me')!.closest('.stock-editor') as HTMLElement;
+  expect(within(reloadedEditor).queryByText('Change basis and clear this price?')).not.toBeInTheDocument();
+  expect(within(reloadedEditor).getByRole('combobox', { name: 'Stock price basis' })).toHaveTextContent('Per stock piece');
+});
+
+it('prunes a pending basis proposal when its stock row is deleted', async () => {
+  const user = userEvent.setup();
+  const project = optionalValuesFixture('v3');
+  project.materials[0].stocks[0].widthUm = inch(12).um;
+  project.materials[0].stocks[0].thicknessUm = inch(1).um;
+  expect((await projectRepository.create('local', project)).ok).toBe(true);
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await screen.findByRole('heading', { name: 'What are you making?' });
+  const stock = screen.getAllByLabelText('Stock name').find(input => (input as HTMLInputElement).value === 'Clear me')!.closest('.stock-editor') as HTMLElement;
+  await user.click(within(stock).getByRole('combobox', { name: 'Stock price basis' }));
+  await user.click(screen.getByRole('option', { name: 'Per board foot' }));
+  expect(within(stock).getByText('Change basis and clear this price?')).toBeInTheDocument();
+  await user.click(within(stock).getByRole('button', { name: 'Clear me actions' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+  await user.click(screen.getByRole('button', { name: /^Delete$/ }));
+  await waitFor(() => expect(screen.queryByText('Change basis and clear this price?')).not.toBeInTheDocument());
+  expect(screen.getAllByLabelText('Stock name').some(input => (input as HTMLInputElement).value === 'Clear me')).toBe(false);
+  await waitFor(async () => {
+    const saved = await projectRepository.get({ namespaceId: 'local', projectId: project.id });
+    expect(saved.ok && saved.value.materials[0].stocks.some(item => item.id === 'stock-cleared')).toBe(false);
+  });
 });
 
 it('closes the currency list before the second Escape cancels a pending relabel', async () => {
