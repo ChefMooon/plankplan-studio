@@ -1,22 +1,22 @@
 ---
 name: cutlist-price-4-currency-basis
 type: orc-plan
-status: STOPPED
+status: COMPLETED
 source_brainstorm: docs/plans/cutlist-price-4-currency-basis/cutlist-price-4-currency-basis-orc-brainstorm.md
 planner: gpt-6.3-astra/low
-implementer: antigravity gemini-4-hydrogen
-dispatch: ctx_7d624e3949cb
+implementer: codex gpt-6.1-terra medium
+dispatch: ctx_9a71b238124d
 created: 2026-12-14
-phases: 0/2
+phases: 2/2
 size: M
 files: 5
 plan_time: n/a
 plan_usage: n/a
-review: none
-reviewer: n/a
-review_rounds: 0
-findings: 0
-fixed: 0
+review: fixed
+reviewer: antigravity/gemini-4-hydrogen
+review_rounds: 5
+findings: 9
+fixed: 9
 dropped: 0
 fix_cats: {}
 fix_roots: {}
@@ -145,5 +145,18 @@ Recheck vs code: no conflict (PartsEditor writes currency immediately, Materials
 ### 3. Stopped, Codex-only rule (2026-12-16)
 
 Owner rule via Gina: only Codex implements; Codex is out until 5:31 p.m. Hydrogen implementer (ctx_7d624e3949cb) was stopped mid-P1, before any report, review or commit. No commits made. Its uncommitted P1 work (PartsEditor.tsx, route, cutlist-route.test.tsx, DESIGN.md, CHANGELOG.md; unverified, unreviewed) was parked as a patch at C:/Users/justi/AppData/Local/Temp/claude/773e1ddd8813b902/f841b1c1-7ff1-40b2-8c02-4e8a41e9b2fe/scratchpad/plankplan20-p1-partial.patch and the source edits reverted by explicit path. Approved deviation that stands for the resume: P1 also edits src/routes/projects.$projectId.cutlist.tsx (pass priceDraftResetGeneration to PartsEditor) with a test that a confirmed reload and a JSON restore with unchanged currency clear a pending relabel. Resume point: start P1 from scratch with Codex (the patch is optional reference only), then P2. phases: 0/2.
+
+### 4. Implementer restarted (2026-12-16)
+
+Recheck vs code: no conflict (PartsEditor.tsx:222 writes currency immediately; MaterialsStockEditor keeps rate on basis change; route has priceDraftResetGeneration at line 64, already passed to MaterialsStockEditor; T exists). Start from scratch at P1, tree clean at 5c692e8. Implementer codex gpt-6.1-terra medium, dispatch ctx_9a71b238124d (P1 first, P2 sent after P1 is reviewed and committed). Reviewer antigravity gemini-4-hydrogen. Approved deviation: P1 passes priceDraftResetGeneration to PartsEditor, with a test for confirmed reload and JSON restore with unchanged currency. Pre-start usage: codex session 0%, weekly 68%.
+
+### 5. P1 and P2 done (2026-12-16)
+
+Implementer codex gpt-6.1-terra medium (dispatches ctx_9a71b238124d P1, ctx_ffae92a191de, ctx_7f3398bef082, ctx_bfc9a1731a0b P2, ctx_7bd929497bc4, ctx_b7c2f6368b5d; Luna subagents requested, runtime identity unverified). Reviewer antigravity gemini-4-hydrogen high, read-only, one fresh dispatch per round (P1: ctx_66469e9f38cf, ctx_85699ef14a83, ctx_9ad3336fc654; P2: ctx_000a6f8a65bb, ctx_c9b43abfc28f).
+- P1 3d8b07b: relabel confirmation, with the approved priceDraftResetGeneration prop and a reset test. Review found missing CSS, an Escape test gap and an open-list Escape bug seen only in a browser; all fixed; final verdict clean.
+- P2 a3f286c: per-row basis confirmation. Review found mobile layout, shared proposal state, Escape stopPropagation and test gaps, fixed. Two last minor test-only gaps were added by Codex and covered by the full suite, not re-reviewed.
+- Deviations: src/index.css added in both phases (scoped styles for the new prompt and basis field).
+- Coordinator checks: combined.test.ts 10 pass; full suite 84 files and 625 tests pass; lint 0 errors, 1 existing warning (route:158); build ok; git diff --check clean. capture:readme-screenshots ran and changed docs/images/home-dark.png and home-light.png; both restored with git checkout and not inspected, so the plan's visual inspection of the pair is open (artifact drift to report separately).
+- cost: stage=implement harness=codex model=gpt-6.1-terra/medium usage=codex session 0% to about 13%.
 
 <!-- run-log-end -->
