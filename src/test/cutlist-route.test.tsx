@@ -1,5 +1,5 @@
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routeTree } from '../routeTree.gen';
@@ -13,6 +13,8 @@ import { optimizeMixedProject } from '../lib/planner/combined';
 import { ThemeProvider } from '../components/theme-provider';
 import { applyDesignCommand, newDesignDocument } from '../lib/planner/design/commands';
 import { parseStockPriceDraft } from '../components/cutlist/StockPriceField';
+import { createCutlist } from '../lib/planner/cutlists';
+import * as planningScopeModule from '../lib/planner/planning-scope';
 
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
@@ -69,6 +71,23 @@ const success = (value: Project, localGeneration: number): ReadResult<Project> =
 const key: ProjectKey = { namespaceId: 'local', projectId: 'p' };
 const restorers: Array<() => void> = [];
 afterEach(() => { restorers.splice(0).forEach(restore => restore()); });
+const renderCutlistProject = async (project: Project) => {
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValue(success(project, 1));
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => { get.mockRestore(); subscribe.mockRestore(); });
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  await screen.findByRole('heading', { name: 'What are you making?' });
+  return { get, router };
+};
+const readBlobText = (blob: Blob) => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result));
+  reader.onerror = () => reject(reader.error);
+  reader.readAsText(blob);
+});
+const expectNoCsvBlob = (calls: Blob[]) => expect(calls.filter(blob => blob.type.startsWith('text/csv'))).toHaveLength(0);
 
 const inch = (value: number) => ({ um: umFromInches(value) });
 const pricingProject = (kind: 'linear' | 'sheet', price: StockOption['price'], ownedQuantity: number): Project => {
@@ -95,6 +114,405 @@ const summarize = (plans: Array<{ stockCount: number; ownedUsed: number; costCen
   (total, plan) => ({ stockCount: total.stockCount + plan.stockCount, ownedUsed: total.ownedUsed + plan.ownedUsed, costCents: total.costCents + plan.costCents }),
   { stockCount: 0, ownedUsed: 0, costCents: 0 },
 );
+
+it('keeps CSV unavailable without cuts while leaving JSON export available', async () => {
+  const project = fixture('Empty plan');
+  project.parts = [];
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValue(success(project, 1));
+  const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:cutlist');
+  const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  restorers.push(() => { get.mockRestore(); createObjectUrl.mockRestore(); revokeObjectUrl.mockRestore(); anchorClick.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/projects/p/cutlist'] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const csv = await screen.findByRole('button', { name: 'Export CSV' }) as HTMLButtonElement;
+  expect(csv).toBeDisabled();
+  expect(csv).toHaveAttribute('aria-describedby', 'cutlist-csv-help');
+  expect(screen.getByText('CSV buy cost is in CAD cents. There are no cuts to export.')).toBeInTheDocument();
+  expect(screen.getByText('CSV buy cost is in CAD cents. There are no cuts to export.')).toHaveAttribute('id', 'cutlist-csv-help');
+  expectNoCsvBlob(createObjectUrl.mock.calls.map(([blob]) => blob as Blob));
+  await userEvent.click(csv);
+  expect(createObjectUrl).not.toHaveBeenCalled();
+  expect(revokeObjectUrl).not.toHaveBeenCalled();
+  expect(anchorClick).not.toHaveBeenCalled();
+  const buttonElement = csv;
+  const reactProps = Object.keys(buttonElement).find(key => key.startsWith('__reactProps$'));
+  const onClick = reactProps ? (buttonElement as unknown as Record<string, { onClick?: () => void }>)[reactProps]?.onClick : undefined;
+  expect(onClick).toBeTypeOf('function');
+  onClick?.();
+  expect(createObjectUrl).not.toHaveBeenCalled();
+  expect(revokeObjectUrl).not.toHaveBeenCalled();
+  expect(anchorClick).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Export JSON' })).toBeEnabled();
+  createObjectUrl.mockClear(); anchorClick.mockClear();
+  await userEvent.click(screen.getByRole('button', { name: 'Export JSON' }));
+  expect(createObjectUrl).toHaveBeenCalledOnce();
+  expect(anchorClick).toHaveBeenCalledOnce();
+  expect((createObjectUrl.mock.calls[0][0] as Blob).type).toBe('application/json');
+});
+
+it.each(['linear', 'sheet'] as const)('exports verified %s cuts as a CSV file', async kind => {
+  let project = pricingProject(kind, { cents: 2500 }, 0);
+  project.name = 'Mixed export';
+  project.cutlists[0].name = 'Selected assembly';
+  project = createCutlist(project, 'Outside selection');
+  const outsideId = project.cutlists[1].id;
+  project.parts.push(
+    { id: 'generic-selected', name: 'Unspecified part', kind, materialId: '', cutlistId: project.cutlists[0].id, length: inch(8), ...(kind === 'sheet' ? { width: inch(8) } : {}), quantity: 1 },
+    { id: 'outside-part', name: 'Outside part', kind, materialId: kind === 'linear' ? 'linear-material' : 'sheet-material', cutlistId: outsideId, length: inch(8), ...(kind === 'sheet' ? { width: inch(8) } : {}), quantity: 1 },
+  );
+  const get = vi.spyOn(projectRepository, 'get').mockResolvedValue(success(project, 1));
+  const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:cutlist');
+  const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  const clickedAnchors: HTMLAnchorElement[] = [];
+  const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { clickedAnchors.push(this); });
+  restorers.push(() => { get.mockRestore(); createObjectUrl.mockRestore(); revokeObjectUrl.mockRestore(); anchorClick.mockRestore(); });
+  const subscribe = vi.spyOn(projectRepository, 'subscribe').mockReturnValue(vi.fn());
+  restorers.push(() => subscribe.mockRestore());
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/projects/${project.id}/cutlist`] }) });
+  await router.load();
+  render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
+  const csv = await screen.findByRole('button', { name: 'Export CSV' });
+  expect(csv).toBeEnabled();
+  expect(csv).toHaveAttribute('aria-describedby', 'cutlist-csv-help');
+  const help = screen.getByText('CSV buy cost is in CAD cents.');
+  expect(help).toBeInTheDocument();
+  expect(help).toHaveAttribute('id', 'cutlist-csv-help');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await userEvent.click(csv);
+  expect(createObjectUrl).toHaveBeenCalledOnce();
+  const blob = createObjectUrl.mock.calls[0][0] as Blob;
+  expect(blob.type).toBe('text/csv;charset=utf-8');
+  expect(clickedAnchors[0]?.download).toBe(`${project.name}-cutlist.csv`);
+  expect(clickedAnchors[0]?.href).toBe('blob:cutlist');
+  const csvText = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+  expect(csvText.split('\r\n')[0]).toBe('"Material","Stock","Stock count","Owned","Buy cost (CAD cents)","Part","Length um","Width um","X um","Y um","Rotated","Cutlist"');
+  expect(csvText).toContain('"Unspecified"');
+  expect(csvText).toContain('"2500"');
+  expect(csvText).toContain('"Unspecified part"');
+  expect(csvText).toContain('"Selected assembly"');
+  expect(csvText).not.toContain('Outside part');
+  const rows = csvText.split('\r\n').map(line => line.slice(1, -1).split('","'));
+  const genericRow = rows.find(row => row.includes('Unspecified part'));
+  const pricedRow = rows.find(row => row.some(cell => cell === `${kind} part 0`));
+  expect(genericRow?.[4]).toBe('Unspecified');
+  expect(pricedRow?.[4]).toBe('2500');
+  await waitFor(() => expect(revokeObjectUrl).toHaveBeenCalledWith('blob:cutlist'));
+});
+
+it('exports the current verified selection exactly once from the keyboard', async () => {
+  let project = pricingProject('linear', { cents: 2500 }, 0);
+  project.cutlists[0].name = 'Current selection';
+  project = createCutlist(project, 'Unselected list');
+  project.parts.push({ id: 'outside', name: 'Unselected part', materialId: 'linear-material', cutlistId: project.cutlists[1].id, length: inch(8), quantity: 1 });
+  const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:keyboard');
+  const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  const clickedAnchors: HTMLAnchorElement[] = [];
+  const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { clickedAnchors.push(this); });
+  restorers.push(() => { createObjectUrl.mockRestore(); revokeObjectUrl.mockRestore(); anchorClick.mockRestore(); });
+  const user = userEvent.setup();
+  await renderCutlistProject(project);
+  const csv = screen.getByRole('button', { name: 'Export CSV' });
+  csv.focus();
+  await user.keyboard('{Enter}');
+  expect(createObjectUrl).toHaveBeenCalledOnce();
+  expect(clickedAnchors).toHaveLength(1);
+  expect(clickedAnchors[0]?.download).toBe(`${project.name}-cutlist.csv`);
+  const blob = createObjectUrl.mock.calls[0][0] as Blob;
+  const text = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+  expect(text).toContain('Current selection');
+  expect(text).not.toContain('Unselected part');
+  await waitFor(() => expect(revokeObjectUrl).toHaveBeenCalledWith('blob:keyboard'));
+});
+
+it('exports mixed board and sheet cuts with one attributed CSV download', async () => {
+  const board = pricingProject('linear', { cents: 2500 }, 0);
+  const sheet = pricingProject('sheet', { cents: 5000 }, 0);
+  board.name = 'Combined';
+  board.parts = [board.parts[0]];
+  sheet.parts = [sheet.parts[0]];
+  board.cutlists[0].name = 'Combined selection';
+  const project: Project = { ...board, materials: [...board.materials, ...sheet.materials], parts: [...board.parts, ...sheet.parts] };
+  const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mixed');
+  const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  const clicked: HTMLAnchorElement[] = [];
+  const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { clicked.push(this); });
+  restorers.push(() => { createObjectUrl.mockRestore(); revokeObjectUrl.mockRestore(); anchorClick.mockRestore(); });
+  await renderCutlistProject(project);
+  await userEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+  expect(createObjectUrl).toHaveBeenCalledOnce();
+  expect(clicked).toHaveLength(1);
+  expect(clicked[0]?.download).toBe('Combined-cutlist.csv');
+  const blob = createObjectUrl.mock.calls[0][0] as Blob;
+  expect(blob.type).toBe('text/csv;charset=utf-8');
+  const bytes = new Uint8Array(await new Promise<ArrayBuffer>((resolve, reject) => {
+    const reader = new FileReader(); reader.onload = () => resolve(reader.result as ArrayBuffer); reader.onerror = () => reject(reader.error); reader.readAsArrayBuffer(blob);
+  }));
+  const csv = new TextDecoder().decode(bytes);
+  expect(csv.split('\r\n')[0]).toBe('"Material","Stock","Stock count","Owned","Buy cost (CAD cents)","Part","Length um","Width um","X um","Y um","Rotated","Cutlist"');
+  expect(csv).toContain('"linear part 0"');
+  expect(csv).toContain('"sheet part 0"');
+  expect(csv).toContain('"2500"');
+  expect(csv).toContain('"5000"');
+  expect(csv).toContain('"Combined selection"');
+  await waitFor(() => expect(revokeObjectUrl).toHaveBeenCalledWith('blob:mixed'));
+});
+
+it('shows the no-selection reason and keeps JSON export independent', async () => {
+  let project = fixture('No selected list');
+  project.parts[0].length = inch(2);
+  project = createCutlist(project, 'Second list');
+  const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:json');
+  const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  restorers.push(() => { createObjectUrl.mockRestore(); anchorClick.mockRestore(); });
+  const user = userEvent.setup();
+  await renderCutlistProject(project);
+  const scope = screen.getByRole('combobox', { name: 'Planning scope' });
+  await user.click(scope);
+  await user.click(screen.getByRole('option', { name: 'Choose cutlists' }));
+  await user.click(screen.getByLabelText('Default'));
+  const csv = screen.getByRole('button', { name: 'Export CSV' });
+  expect(csv).toBeDisabled();
+  expect(csv).toHaveAttribute('aria-describedby', 'cutlist-csv-help');
+  expect(csv).toHaveAttribute('aria-describedby', 'cutlist-csv-help');
+  expect(screen.getByText('CSV buy cost is in CAD cents. Select a cutlist to export CSV.')).toBeInTheDocument();
+  expect(screen.getByText('CSV buy cost is in CAD cents. Select a cutlist to export CSV.')).toHaveAttribute('id', 'cutlist-csv-help');
+  expectNoCsvBlob(createObjectUrl.mock.calls.map(([blob]) => blob as Blob));
+  expect(createObjectUrl).not.toHaveBeenCalled();
+  expect(anchorClick).not.toHaveBeenCalled();
+  const json = screen.getByRole('button', { name: 'Export JSON' });
+  expect(json).toBeEnabled();
+  await user.click(json);
+  expect(createObjectUrl).toHaveBeenCalledOnce();
+  expect(anchorClick).toHaveBeenCalledOnce();
+  expect((createObjectUrl.mock.calls[0][0] as Blob).type).toBe('application/json');
+  expect(csv).toBeDisabled();
+});
+
+it('distinguishes thrown planning errors from invalid verification with placed cuts', async () => {
+  const project = pricingProject('linear', { cents: 725 }, 0);
+  project.createdAt = new Date().toISOString();
+  project.updatedAt = new Date().toISOString();
+  project.parts = [project.parts[0]];
+  const actualPlan = planningScopeModule.optimizePlanningScope(project, { kind: 'cutlist', cutlistId: project.cutlists[0].id });
+  expect(actualPlan.result.linear.plans.some(plan => plan.cuts.length > 0)).toBe(true);
+  const optimize = vi.spyOn(planningScopeModule, 'optimizePlanningScope').mockReturnValue({
+    ...actualPlan,
+    result: {
+      ...actualPlan.result,
+      valid: false,
+      linear: {
+        ...actualPlan.result.linear,
+        warnings: [...actualPlan.result.linear.warnings, { code: 'pool-total-mismatch', message: 'Stock pool usage did not verify.' } as (typeof actualPlan.result.linear.warnings)[number]],
+      },
+    },
+  });
+  restorers.push(() => optimize.mockRestore());
+  const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:never');
+  const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  restorers.push(() => { createObjectUrl.mockRestore(); revokeObjectUrl.mockRestore(); anchorClick.mockRestore(); });
+  await renderCutlistProject(project);
+  const csv = screen.getByRole('button', { name: 'Export CSV' });
+  expect(csv).toBeDisabled();
+  expect(csv).toHaveAttribute('aria-describedby', 'cutlist-csv-help');
+  expect(screen.getByText('CSV buy cost is in CAD cents. CSV unavailable. Review the plan warnings before exporting.')).toHaveAttribute('role', 'alert');
+  expect(screen.getByText('CSV buy cost is in CAD cents. CSV unavailable. Review the plan warnings before exporting.')).toHaveAttribute('id', 'cutlist-csv-help');
+  expect(actualPlan.result.linear.plans.some(plan => plan.cuts.length > 0)).toBe(true);
+  expect(screen.getByText(/Stock pool usage did not verify/)).toBeInTheDocument();
+  expect(createObjectUrl).not.toHaveBeenCalled();
+  expect(revokeObjectUrl).not.toHaveBeenCalled();
+  expect(anchorClick).not.toHaveBeenCalled();
+  expectNoCsvBlob(createObjectUrl.mock.calls.map(([blob]) => blob as Blob));
+  await userEvent.click(screen.getByRole('button', { name: 'Export JSON' }));
+  expect(createObjectUrl).toHaveBeenCalledOnce();
+  expect(anchorClick).toHaveBeenCalledOnce();
+  expect((createObjectUrl.mock.calls[0][0] as Blob).type).toBe('application/json');
+  createObjectUrl.mockClear();
+  revokeObjectUrl.mockClear();
+  anchorClick.mockClear();
+  optimize.mockImplementation(() => { throw new Error('planner details must stay private'); });
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('combobox', { name: 'Planning scope' }));
+  await user.click(screen.getByRole('option', { name: 'Choose cutlists' }));
+  expect(screen.getByText('CSV buy cost is in CAD cents. Planning failed. Check the project before exporting CSV.')).toHaveAttribute('role', 'alert');
+  expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Export CSV' })).toHaveAttribute('aria-describedby', 'cutlist-csv-help');
+  expect(screen.getByText('CSV buy cost is in CAD cents. Planning failed. Check the project before exporting CSV.')).toHaveAttribute('id', 'cutlist-csv-help');
+  expect(createObjectUrl).not.toHaveBeenCalled();
+  expect(revokeObjectUrl).not.toHaveBeenCalled();
+  expect(anchorClick).not.toHaveBeenCalled();
+  expectNoCsvBlob(createObjectUrl.mock.calls.map(([blob]) => blob as Blob));
+  expect(screen.getByRole('button', { name: 'Export JSON' })).toBeEnabled();
+  await user.click(screen.getByRole('button', { name: 'Export JSON' }));
+  expect(createObjectUrl).toHaveBeenCalledOnce();
+  expect(anchorClick).toHaveBeenCalledOnce();
+});
+
+it('blocks partial oversize and unpriced unowned plans with their warnings intact', async () => {
+  const oversized = pricingProject('linear', { cents: 725 }, 0);
+  oversized.parts = [oversized.parts[0]];
+  oversized.parts.push({ id: 'oversize', name: 'Oversize', materialId: 'linear-material', cutlistId: 'cutlist', length: inch(12), quantity: 1 });
+  const partial = planningScopeModule.optimizePlanningScope(oversized, { kind: 'cutlist', cutlistId: 'cutlist' });
+  expect(partial.result.valid).toBe(false);
+  expect(partial.result.linear.plans.some(plan => plan.cuts.length > 0)).toBe(true);
+  const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:json');
+  const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  restorers.push(() => { createObjectUrl.mockRestore(); revokeObjectUrl.mockRestore(); anchorClick.mockRestore(); });
+  const oversizeSerialize = vi.spyOn(plannerModel, 'exportProject').mockReturnValue('{"schemaVersion":3}');
+  restorers.push(() => oversizeSerialize.mockRestore());
+  await renderCutlistProject(oversized);
+  const csv = screen.getByRole('button', { name: 'Export CSV' });
+  expect(csv).toBeDisabled();
+  expect(csv).toHaveAttribute('aria-describedby', 'cutlist-csv-help');
+  expect(screen.getByText('CSV buy cost is in CAD cents. CSV unavailable. Review the plan warnings before exporting.')).toHaveAttribute('role', 'alert');
+  expect(screen.getByText('CSV buy cost is in CAD cents. CSV unavailable. Review the plan warnings before exporting.')).toHaveAttribute('id', 'cutlist-csv-help');
+  expect(screen.getByText(/Partial plan only/)).toBeInTheDocument();
+  expect(screen.getAllByText(/Oversize/i, { selector: 'p.warning' }).some(element => element.textContent?.includes('does not fit'))).toBe(true);
+  expect(createObjectUrl).not.toHaveBeenCalled();
+  expect(revokeObjectUrl).not.toHaveBeenCalled();
+  expect(anchorClick).not.toHaveBeenCalled();
+  expectNoCsvBlob(createObjectUrl.mock.calls.map(([blob]) => blob as Blob));
+  await userEvent.click(screen.getByRole('button', { name: 'Export JSON' }));
+  expect(createObjectUrl).toHaveBeenCalledOnce();
+  expect(anchorClick).toHaveBeenCalledOnce();
+  expect((createObjectUrl.mock.calls[0][0] as Blob).type).toBe('application/json');
+  await waitFor(() => expect(revokeObjectUrl).toHaveBeenCalledWith('blob:json'));
+  createObjectUrl.mockClear();
+  revokeObjectUrl.mockClear();
+  anchorClick.mockClear();
+  oversizeSerialize.mockRestore();
+  (csv as HTMLButtonElement).disabled = false;
+  await userEvent.click(csv);
+  expect(createObjectUrl).not.toHaveBeenCalled();
+  expect(revokeObjectUrl).not.toHaveBeenCalled();
+  expect(anchorClick).not.toHaveBeenCalled();
+  cleanup();
+  const unpriced = pricingProject('linear', undefined, 0);
+  const invalid = planningScopeModule.optimizePlanningScope(unpriced, { kind: 'cutlist', cutlistId: 'cutlist' });
+  expect(invalid.result.valid).toBe(false);
+  const serialize = vi.spyOn(plannerModel, 'exportProject').mockReturnValue('{}');
+  restorers.push(() => serialize.mockRestore());
+  await renderCutlistProject(unpriced);
+  const unavailableCsv = screen.getByRole('button', { name: 'Export CSV' });
+  expect(unavailableCsv).toBeDisabled();
+  expect(unavailableCsv).toHaveAttribute('aria-describedby', 'cutlist-csv-help');
+  expect(screen.getByText('CSV buy cost is in CAD cents. CSV unavailable. Review the plan warnings before exporting.')).toHaveAttribute('role', 'alert');
+  expect(screen.getByText('CSV buy cost is in CAD cents. CSV unavailable. Review the plan warnings before exporting.')).toHaveAttribute('id', 'cutlist-csv-help');
+  expect(screen.getByText(/price/i, { selector: 'p.warning' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Export JSON' })).toBeEnabled();
+  expect(createObjectUrl).not.toHaveBeenCalled();
+  expect(revokeObjectUrl).not.toHaveBeenCalled();
+  expect(anchorClick).not.toHaveBeenCalled();
+  expectNoCsvBlob(createObjectUrl.mock.calls.map(([blob]) => blob as Blob));
+  await userEvent.click(screen.getByRole('button', { name: 'Export JSON' }));
+  expect(createObjectUrl).toHaveBeenCalledOnce();
+  expect(anchorClick).toHaveBeenCalledOnce();
+  expect(createObjectUrl.mock.calls[0][0]).toBeInstanceOf(Blob);
+  expect((createObjectUrl.mock.calls[0][0] as Blob).type).toBe('application/json');
+});
+
+it('tracks valid to blocked to valid scope and confirmed currency changes without stale labels', async () => {
+  let project = pricingProject('linear', { cents: 725 }, 0);
+  project.cutlists[0].name = 'Default';
+  project = createCutlist(project, 'Second list');
+  project.parts.push({ id: 'second-part', name: 'Second part', materialId: 'linear-material', cutlistId: project.cutlists[1].id, length: inch(8), quantity: 1 });
+  const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:transition');
+  const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  restorers.push(() => { createObjectUrl.mockRestore(); anchorClick.mockRestore(); });
+  const user = userEvent.setup();
+  await renderCutlistProject(project);
+  const csv = screen.getByRole('button', { name: 'Export CSV' });
+  expect(csv).toBeEnabled();
+  expect(csv).toHaveAttribute('aria-describedby', 'cutlist-csv-help');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  const help = screen.getByText('CSV buy cost is in CAD cents.');
+  const scope = screen.getByRole('combobox', { name: 'Planning scope' });
+  await user.click(csv);
+  let exported = await readBlobText(createObjectUrl.mock.calls.at(-1)![0] as Blob);
+  expect(exported).toContain('"Default"');
+  expect(exported).toContain('"linear part 0"');
+  expect(exported.split('\r\n')[0].split(',')[4]).toBe(`"Buy cost (${help.textContent?.replace('CSV buy cost is in ', '').replace('.', '')})"`);
+  expect(createObjectUrl.mock.calls.at(-1)![0]).toBeInstanceOf(Blob);
+  expect((createObjectUrl.mock.calls.at(-1)![0] as Blob).type).toBe('text/csv;charset=utf-8');
+  createObjectUrl.mockClear();
+  anchorClick.mockClear();
+  await user.click(scope);
+  await user.click(screen.getByRole('option', { name: 'Choose cutlists' }));
+  await user.click(screen.getByLabelText('Default'));
+  expect(csv).toBeDisabled();
+  expect(screen.getByText('CSV buy cost is in CAD cents. Select a cutlist to export CSV.')).toBeInTheDocument();
+  expect(screen.getByText('CSV buy cost is in CAD cents. Select a cutlist to export CSV.')).toHaveAttribute('id', 'cutlist-csv-help');
+  expectNoCsvBlob(createObjectUrl.mock.calls.map(([blob]) => blob as Blob));
+  await user.click(screen.getByLabelText('Default'));
+  expect(csv).toBeEnabled();
+  const restoredHelp = screen.getByText('CSV buy cost is in CAD cents.');
+  expect(restoredHelp).toBeInTheDocument();
+  expect(csv).toHaveAttribute('aria-describedby', 'cutlist-csv-help');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await user.click(csv);
+  expect(createObjectUrl).toHaveBeenCalledTimes(1);
+  exported = await readBlobText(createObjectUrl.mock.calls.at(-1)![0] as Blob);
+  expect(exported).toContain('"Default"');
+  expect(exported).not.toContain('"Second part"');
+  expect(exported.split('\r\n')[0].split(',')[4]).toBe(`"Buy cost (${restoredHelp.textContent?.replace('CSV buy cost is in ', '').replace('.', '')})"`);
+
+  await user.click(screen.getByRole('tab', { name: 'Currency & tax' }));
+  const currency = screen.getByRole('combobox', { name: 'Project currency' });
+  await user.click(currency);
+  await user.click(screen.getByRole('option', { name: 'EUR · Euro' }));
+  expect(screen.getByText('CSV buy cost is in CAD cents.')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await user.click(csv);
+  expect(createObjectUrl).toHaveBeenCalledTimes(2);
+  exported = await readBlobText(createObjectUrl.mock.calls.at(-1)![0] as Blob);
+  expect(exported.split('\r\n')[0].split(',')[4]).toBe('"Buy cost (CAD cents)"');
+  expect(exported).toContain('"Default"');
+  await user.keyboard('{Escape}');
+  expect(screen.getByText('CSV buy cost is in CAD cents.')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await user.click(csv);
+  expect(createObjectUrl).toHaveBeenCalledTimes(3);
+  exported = await readBlobText(createObjectUrl.mock.calls.at(-1)![0] as Blob);
+  expect(exported.split('\r\n')[0].split(',')[4]).toBe('"Buy cost (CAD cents)"');
+  await user.click(currency);
+  await user.click(screen.getByRole('option', { name: 'GBP · Pound sterling' }));
+  expect(screen.getByText('CSV buy cost is in CAD cents.')).toBeInTheDocument();
+  await user.click(csv);
+  expect(createObjectUrl).toHaveBeenCalledTimes(4);
+  exported = await readBlobText(createObjectUrl.mock.calls.at(-1)![0] as Blob);
+  expect(exported.split('\r\n')[0].split(',')[4]).toBe('"Buy cost (CAD cents)"');
+  const confirmRelabel = screen.getByRole('button', { name: 'Confirm relabel' });
+  confirmRelabel.focus();
+  expect(confirmRelabel).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(currency).toHaveFocus();
+  await waitFor(() => expect(screen.getByText('CSV buy cost is in GBP cents.')).toBeInTheDocument());
+  expect(csv).toBeEnabled();
+  await user.click(csv);
+  expect(createObjectUrl).toHaveBeenCalledTimes(5);
+  expect(anchorClick).toHaveBeenCalledTimes(5);
+  exported = await readBlobText(createObjectUrl.mock.calls.at(-1)![0] as Blob);
+  const confirmedHelp = screen.getByText('CSV buy cost is in GBP cents.');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(exported.split('\r\n')[0].split(',')[4]).toBe(`"Buy cost (${confirmedHelp.textContent?.replace('CSV buy cost is in ', '').replace('.', '')})"`);
+  expect(exported).toContain('"Default"');
+  expect(exported).not.toContain('"Second list"');
+});
 
 it.each([['1.05', 105], ['.5', 50], ['1.', 100], ['000.01', 1], ['0', 0], ['90071992547409.91', Number.MAX_SAFE_INTEGER]] as const)(
   'parses exact stock price draft %s as %i cents', (draft, cents) => {
@@ -484,14 +902,14 @@ it('keeps conflict drafts until confirmed discard and uses the reloaded generati
   render(<ThemeProvider><RouterProvider router={router}/></ThemeProvider>);
   const input = await screen.findByLabelText('Part name');
   await userEvent.clear(input); await userEvent.type(input, 'A edits');
-  expect(await screen.findByRole('alert')).toHaveTextContent('Newer saved copy available');
+  expect(await screen.findByText('Newer saved copy available. Export your edits before reloading.')).toHaveAttribute('role', 'alert');
   expect(screen.queryByRole('button', { name: 'Reload project' })).not.toBeInTheDocument();
   expect(screen.getByLabelText('Part name')).toHaveValue('A edits');
   expect(save).toHaveBeenCalledTimes(1);
   const blobCallsBeforeFailure = blob.mock.calls.length;
   await userEvent.click(screen.getByRole('button', { name: 'Export JSON' }));
   expect(await screen.findByText('Backup failed. Check unsaved fields.')).toHaveAttribute('role', 'alert');
-  expect(screen.getAllByRole('alert')).toHaveLength(2);
+  expect(screen.getAllByRole('alert')).toHaveLength(3);
   expect(screen.getByRole('button', { name: 'Export JSON' })).toHaveAttribute('aria-describedby', 'cutlist-backup-error');
   expect(screen.getByRole('button', { name: 'Export JSON' })).toHaveFocus();
   expect(blob).toHaveBeenCalledTimes(blobCallsBeforeFailure);
@@ -500,14 +918,14 @@ it('keeps conflict drafts until confirmed discard and uses the reloaded generati
   expect(screen.getByRole('button', { name: 'Export JSON' })).toHaveFocus();
   await userEvent.keyboard(' ');
   expect(screen.getByRole('button', { name: 'Export JSON' })).toHaveFocus();
-  expect(screen.getAllByRole('alert')).toHaveLength(2);
+  expect(screen.getAllByRole('alert')).toHaveLength(3);
   expect(blob).toHaveBeenCalledTimes(blobCallsBeforeFailure);
   expect(createObjectUrl).not.toHaveBeenCalled();
   expect(anchorClick).not.toHaveBeenCalled();
   await userEvent.keyboard('{Enter}');
   expect(screen.getByRole('button', { name: 'Export JSON' })).toHaveFocus();
   expect(screen.queryByText('Backup failed. Check unsaved fields.')).not.toBeInTheDocument();
-  expect(screen.getAllByRole('alert')).toHaveLength(1);
+  expect(screen.getAllByRole('alert')).toHaveLength(2);
   expect(screen.getByRole('button', { name: 'Export JSON' })).not.toHaveAttribute('aria-describedby');
   expect(blob).toHaveBeenCalledTimes(blobCallsBeforeFailure + 1);
   expect(createObjectUrl).toHaveBeenCalledTimes(1);
@@ -1291,7 +1709,7 @@ it('cancels a quota-notification discard without reading or writing and focuses 
   await userEvent.clear(input); await userEvent.type(input, 'Edited');
   await waitFor(() => expect(save).toHaveBeenCalledTimes(7));
   act(() => notify([key]));
-  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Newer saved copy available'));
+  await waitFor(() => expect(screen.getByText('Newer saved copy available. Export your edits before reloading.')).toHaveAttribute('role', 'alert'));
   await userEvent.click(screen.getByRole('button', { name: 'Reload saved copy' }));
   await userEvent.click(within(screen.getByRole('region', { name: 'Saved copy conflict' })).getByRole('button', { name: 'Cancel' }));
   expect(screen.getByRole('button', { name: 'Reload saved copy' })).toHaveFocus();

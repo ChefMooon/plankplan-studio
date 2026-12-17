@@ -6,7 +6,7 @@ Notable changes will be recorded here. Entries describe user-visible changes; th
 
 ### Changed
 
-- CSV exports now label the fifth column with the project's currency and cents (for example, `Buy cost (CAD cents)`); cost cells and column positions are unchanged.
+- CSV exports now label the fifth column with the project's currency and cents (for example, `Buy cost (CAD cents)`); cost cells and column positions are unchanged. Export is disabled with a visible explanation until the selected scope has verified cuts.
 - Project currency changes now require confirmation and relabel prices without converting saved amounts.
 - Stock prices now use direct decimal entry with exact cent validation; blank, explicit zero, and committed prices remain distinct.
 - Changing a priced linear stock's price basis now requires confirmation and clears the old rate; unpriced stock can change basis immediately.

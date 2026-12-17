@@ -347,16 +347,21 @@ function Cutlist() {
       return [link.lastApplied.sources.definitionId, ...link.lastApplied.sources.instanceIds, ...(current ? [current.definitionId, ...current.instanceIds] : [])];
     })
     : [], [project, selectedCutlistIds, scopeFingerprint, sharedSourceAcknowledgment]);
-  const scopedPlanning = useMemo(() => {
-    if (!project || !selectedCutlistIds.length) return null;
-    try { return optimizePlanningScope(project, effectiveSelection, { acknowledgedSourceIds }); }
-    catch { return null; }
+  const scopedPlanningState = useMemo(() => {
+    if (!project || !selectedCutlistIds.length) return { value: null, failed: false };
+    try { return { value: optimizePlanningScope(project, effectiveSelection, { acknowledgedSourceIds }), failed: false }; }
+    catch { return { value: null, failed: true }; }
   }, [project, effectiveSelection, selectedCutlistIds, acknowledgedSourceIds]);
+  const scopedPlanning = scopedPlanningState.value;
   const planningProject = project && scopedPlanning ? { ...project, parts: project.parts.filter(part => scopedPlanning.scope.cutlistIds.includes(part.cutlistId)) } : null;
   const displayPlanningProject = planningProject ?? (project ? { ...project, parts: [] } : null);
   const mixedResult = scopedPlanning?.result ?? null;
   const result = mixedResult?.linear ?? null;
   const sheetResult = mixedResult?.sheets ?? null;
+  const csvHasCuts = !!(result?.plans.some(plan => plan.cuts.length > 0) || sheetResult?.plans.some(plan => plan.placements.length > 0));
+  const csvAvailable = !!(project && planningProject && mixedResult?.valid && csvHasCuts);
+  const csvHelp = `CSV buy cost is in ${project?.currency ?? 'CAD'} cents.${!project ? '' : !selectedCutlistIds.length ? ' Select a cutlist to export CSV.' : scopedPlanningState.failed ? ' Planning failed. Check the project before exporting CSV.' : mixedResult && !mixedResult.valid ? ' CSV unavailable. Review the plan warnings before exporting.' : !csvHasCuts ? ' There are no cuts to export.' : ''}`;
+  const csvHelpIsAlert = !!project && (!!scopedPlanningState.failed || (!!mixedResult && !mixedResult.valid));
   if (!project) return <>{loadStatus.startsWith('Project not found') || loadStatus.startsWith('Project could not') ? <section className="project-load-error"><h1>{loadStatus}</h1><button type="button" onClick={() => { setLoadStatus('Loading project…'); readProjectRef.current?.(true); }}>Retry</button></section> : <PageSkeleton page="cutlist" />}</>;
 
   const deletionTarget: DeleteConfirmation | null = pendingDeletion?.kind === 'part'
@@ -537,7 +542,7 @@ function Cutlist() {
     window.setTimeout(() => reloadButtonRef.current?.focus(), 0);
   };
   const downloadCsv = () => {
-    if (!result || !sheetResult || !planningProject) return;
+    if (!csvAvailable || !result || !sheetResult || !planningProject) return;
     const url = URL.createObjectURL(new Blob([exportCutCsv(planningProject, result.plans, sheetResult.plans)], { type: 'text/csv;charset=utf-8' }));
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${project.name || 'project'}-cutlist.csv`; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
@@ -648,7 +653,7 @@ function Cutlist() {
     {planningGroupError && <p className="planning-scope-error" role="alert">{planningGroupError}</p>}
     {!!scopedPlanning?.scope.sharedDesignSources.length && <aside className="planning-scope-warning" aria-labelledby="shared-design-warning-title"><strong id="shared-design-warning-title">Some design sources appear in more than one selected cutlist.</strong><p>Review shared components before treating this combined plan as independent work.</p><ul>{scopedPlanning.scope.sharedDesignSources.map(source => <li key={source.key}>{source.sourceId} · {source.partIds.map(id => project.parts.find(part => part.id === id)?.name ?? id).join(', ')}</li>)}</ul><label><input type="checkbox" checked={!scopedPlanning.scope.acknowledgmentRequired} onChange={event => setSharedSourceAcknowledgment({ fingerprint: scopeFingerprint, acknowledged: event.target.checked })} />I reviewed the shared design sources for this planning scope.</label></aside>}
     <div className="workspace-head cutlist-workspace-head">
-      <div className="workspace-actions cutlist-action-row"><div className="cutlist-export-actions"><button className="secondary compact" aria-describedby={backupError ? 'cutlist-backup-error' : undefined} onClick={downloadBackup}>Export JSON</button><label className="secondary compact import-backup">Replace from JSON<input id="replace-project-json" type="file" accept="application/json,.json" aria-label="Replace project from JSON" onChange={e => { void importBackup(e.target.files?.[0]); e.currentTarget.value = ''; }}/></label><button className="secondary compact" onClick={downloadCsv}>Export CSV</button><button className="secondary compact" onClick={() => window.print()}>Print / Save PDF</button></div>{backupError && <p className="warning" id="cutlist-backup-error" role="alert" style={{ flexBasis: '100%', minWidth: 0 }}>{backupError}</p>}</div>
+      <div className="workspace-actions cutlist-action-row"><div className="cutlist-export-actions"><button className="secondary compact" aria-describedby={backupError ? 'cutlist-backup-error' : undefined} onClick={downloadBackup}>Export JSON</button><label className="secondary compact import-backup">Replace from JSON<input id="replace-project-json" type="file" accept="application/json,.json" aria-label="Replace project from JSON" onChange={e => { void importBackup(e.target.files?.[0]); e.currentTarget.value = ''; }}/></label><button className="secondary compact" disabled={!csvAvailable} aria-describedby="cutlist-csv-help" onClick={downloadCsv}>Export CSV</button><button className="secondary compact" onClick={() => window.print()}>Print / Save PDF</button></div><p id="cutlist-csv-help" role={csvHelpIsAlert ? 'alert' : undefined} style={{ flexBasis: '100%', minWidth: 0, margin: 0, color: 'var(--pp-text)', fontSize: 11 }}>{csvHelp}</p>{backupError && <p className="warning" id="cutlist-backup-error" role="alert" style={{ flexBasis: '100%', minWidth: 0 }}>{backupError}</p>}</div>
     </div>
     {importError && <p className="warning" role="alert">{importError}</p>}
     <div className="planning-scope-output">
