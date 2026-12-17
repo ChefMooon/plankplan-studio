@@ -644,7 +644,8 @@ button,a,input,select { outline-offset:3px; }
   position: relative; display: flex; align-items: center; min-height: 34px; padding: 6px 30px 6px 9px;
   border-radius: 5px; outline: none; color: var(--pp-text); font-size: 12px; cursor: pointer;
 }
-.pp-select-item[data-active="true"], .pp-select-item:hover { background: var(--pp-raised); color: var(--pp-navy); }
+.pp-select-item[data-active="true"], .pp-select-item:not([data-disabled="true"]):hover { background: var(--pp-raised); color: var(--pp-navy); }
+.pp-select-item[data-disabled="true"] { color: var(--pp-muted); cursor: not-allowed; }
 .pp-select-indicator { position: absolute; right: 9px; color: var(--pp-blue); }
 .dark .pp-select-trigger { background: var(--pp-input-bg); }
 
