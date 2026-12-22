@@ -320,6 +320,32 @@ export function extractCssPropertyValue(rules, selector, property) {
 }
 
 /**
+ * Extract declared non-generic font families for an exact selector from `font-family` or `font:` shorthand.
+ */
+export function extractDeclaredFontFamiliesForSelector(rules, selector) {
+  const families = new Set();
+  const record = (raw) => {
+    const cleaned = raw.trim().replace(/^['"]|['"]$/g, '').trim();
+    if (!cleaned) return;
+    if (GENERIC_FONTS.has(cleaned.toLowerCase())) return;
+    if (cleaned.startsWith('var(') || cleaned.endsWith(')')) return;
+    families.add(cleaned);
+  };
+  const ffDecl = extractCssPropertyValue(rules, selector, 'font-family');
+  if (ffDecl) {
+    for (const part of ffDecl.split(',')) record(part);
+  }
+  const fontDecl = extractCssPropertyValue(rules, selector, 'font');
+  if (fontDecl) {
+    const m = /\b\d+(?:\.\d+)?(?:px|rem|em)(?:\s*\/\s*[\d.]+(?:px|rem|em)?)?\s+([^;}\n]+)/i.exec(fontDecl);
+    if (m) {
+      for (const part of m[1].split(',')) record(part);
+    }
+  }
+  return Array.from(families);
+}
+
+/**
  * Extract the declared pixel font-size for a selector from `font-size` or `font:` shorthand.
  * Returns { declaredPx, raw } or null if no explicit px size is declared.
  */

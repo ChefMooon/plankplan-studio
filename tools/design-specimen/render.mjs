@@ -85,9 +85,27 @@ function buildMeasuredChipList(m, labelPrefix = '') {
   return chips;
 }
 
-function renderTypographyRows(rows, measurements) {
+function renderTypographyRows(rows, measurements, fontSizeMismatches = [], unloadedFontsByTarget = {}) {
+  const mismatchById = new Map(fontSizeMismatches.map((m) => [m.id, m]));
   return rows.map((row) => {
-    const flagHtml = row.flag ? ` <em class="specimen-flag">${esc(row.flag)}</em>` : '';
+    const targetIds = Array.isArray(row.measureIds) && row.measureIds.length > 0
+      ? row.measureIds.map((entry) => (typeof entry === 'string' ? entry : entry.id))
+      : (row.measureId ? [row.measureId] : []);
+
+    const matchedLowWeight = row.flagIfLowWeight && targetIds.some((id) => {
+      const m = measurements[id];
+      return m && m.found && Number(m.fontWeight) <= 400;
+    });
+    const matchedSizeMismatch = targetIds.map((id) => mismatchById.get(id)).find(Boolean);
+    const matchedUnloaded = targetIds.flatMap((id) => unloadedFontsByTarget[id] || []);
+    const uniqueUnloaded = Array.from(new Set(matchedUnloaded));
+
+    const flags = [];
+    if (row.flag) flags.push(row.flag);
+    if (matchedLowWeight) flags.push('400');
+    if (row.flagIfFontMismatch && (matchedSizeMismatch || uniqueUnloaded.length > 0)) flags.push('check');
+    const flagHtml = flags.map((f) => ` <em class="specimen-flag">${esc(f)}</em>`).join('');
+
     const classesHtml = (row.classes || []).length
       ? `<div class="specimen-classes">${row.classes.map((c) => `<code>${esc(c)}</code>`).join(' ')}</div>`
       : '';
@@ -113,6 +131,25 @@ function renderTypographyRows(rows, measurements) {
     if (row.noteChips && row.noteChips.length > 0) {
       chipLines.push(`<div class="specimen-chips">${row.noteChips.map((c) => `<span>${c}</span>`).join('')}</div>`);
     }
+    if (matchedSizeMismatch && row.noteIfFontSizeMismatch) {
+      const msg = interpolate(row.noteIfFontSizeMismatch, {
+        selector: matchedSizeMismatch.selector,
+        raw: matchedSizeMismatch.raw,
+        declaredPx: matchedSizeMismatch.declaredPx,
+        renderedPx: matchedSizeMismatch.renderedPx,
+      });
+      chipLines.push(`<div class="specimen-chips"><span>${esc(msg)}</span></div>`);
+    }
+    if (uniqueUnloaded.length > 0 && row.noteIfUnloadedFont) {
+      const msg = interpolate(row.noteIfUnloadedFont, {
+        fonts: uniqueUnloaded.join(', '),
+      });
+      chipLines.push(`<div class="specimen-chips"><span>${esc(msg)}</span></div>`);
+    }
+
+    const extraNoteHtml = (uniqueUnloaded.length > 0 && row.fallbackNoteIfUnloadedFont)
+      ? `<p class="specimen-fallback-note">${interpolate(row.fallbackNoteIfUnloadedFont, { fonts: esc(uniqueUnloaded.join(', ')) })}</p>`
+      : '';
 
     return `            <div class="specimen-row">
               <div class="specimen-meta">
@@ -121,7 +158,7 @@ function renderTypographyRows(rows, measurements) {
                 <div class="specimen-spec">${chipLines.join('')}</div>
               </div>
               <div class="specimen-sample">
-                ${row.sampleHtml}
+                ${row.sampleHtml}${extraNoteHtml}
               </div>
             </div>`;
   }).join('\n\n');
@@ -195,6 +232,7 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
     inlineIcons,
     measurements,
     fontSizeMismatches = [],
+    unloadedFontsByTarget = {},
   } = data;
 
   const glyphs = content.icons?.glyphs ?? [];
@@ -218,11 +256,31 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
     }
   }
 
-  const lowWeightHeadings = Object.entries(measurements)
-    .filter(([, m]) => m && m.found && Number(m.fontWeight) <= 400 && /\bh[1-6]\b/i.test(m.selector || ''))
-    .map(([id]) => id);
+  const roleByMeasureId = new Map();
+  for (const sec of content.typography?.sections || []) {
+    for (const row of sec.rows || []) {
+      if (row.measureId) roleByMeasureId.set(row.measureId, row.role);
+      if (Array.isArray(row.measureIds)) {
+        for (const entry of row.measureIds) {
+          const id = typeof entry === 'string' ? entry : entry.id;
+          if (id) roleByMeasureId.set(id, row.role);
+        }
+      }
+    }
+  }
 
-  const darkHardcodedFailures = contrastResults.filter((r) => !r.darkPass && !r.id?.startsWith('rot')).length;
+  const lowWeightHeadingEntries = Object.entries(measurements)
+    .filter(([, m]) => m && m.found && Number(m.fontWeight) <= 400 && /\bh[1-6]\b/i.test(m.selector || ''));
+  const lowWeightHeadings = lowWeightHeadingEntries.map(([id]) => id);
+  const lowWeightHeadingNames = Array.from(new Set(
+    lowWeightHeadingEntries.map(([id]) => roleByMeasureId.get(id) || id),
+  ));
+
+  const darkHardcodedFailing = contrastResults.filter((r) => !r.darkPass && r.findingGroup === 'dark-hardcoded');
+  const darkHardcodedFailures = darkHardcodedFailing.length;
+  const darkHardcodedFailureDetails = darkHardcodedFailing
+    .map((r) => `${r.label} (${formatRatio(r.darkRatio)})`)
+    .join(', ');
   const totalDarkFailures = contrastResults.filter((r) => !r.darkPass).length;
   const totalLightFailures = contrastResults.filter((r) => !r.lightPass).length;
 
@@ -250,6 +308,8 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
       unloadedFontNames: unloadedFonts.map((f) => f.family).join(', '),
       unreferencedAssetNames: unreferencedAssets.map((a) => `<code>${esc(a)}</code>`).join(', '),
       lowWeightHeadingIds: lowWeightHeadings.join(', '),
+      lowWeightHeadingNames: lowWeightHeadingNames.join(', '),
+      darkHardcodedFailureDetails,
       fontSizeMismatchDetails: fontSizeMismatches.map((m) => `${m.selector} (declared ${m.declaredPx}px, rendered ${m.renderedPx}px)`).join(', '),
     },
     contrast: contrastById,
@@ -286,7 +346,7 @@ ${items}
 
   const decisionsHtml = (content.decisions?.items || []).map((d) => {
     const proposedHtml = d.proposedHtml ?? d.sampleHtml;
-    return `          <article class="specimen-decision" data-key="${esc(d.key)}" data-title="${esc(d.title)}">
+    return `          <article class="specimen-decision${d.fullWidth ? ' is-full-width' : ''}" data-key="${esc(d.key)}" data-title="${esc(d.title)}">
             <header><h3>${esc(d.heading)}</h3><span>${esc(d.meta)}</span></header>
             <div class="specimen-versus">
               <div><p class="specimen-versus-label">${esc(d.currentLabel)}</p>
@@ -409,14 +469,23 @@ ${cards}
   }).join('\n\n');
 
   const glyphCardsHtml = glyphs.map((g) => {
-    const stageHtml = g.glyphs.length > 1
-      ? `<div class="specimen-icon-stage-row">${g.glyphs.map((ch) => `<span class="specimen-glyph-sample" style="font-size: 20px;">${esc(ch)}</span>`).join('')}</div>`
-      : `<span class="specimen-glyph-sample" style="font-size: 20px;">${esc(g.glyphs[0])}</span>`;
+    const colorStyle = g.color ? `; color: ${esc(g.color)}` : '';
+    const sizes = Array.isArray(g.previewSizes) && g.previewSizes.length > 0
+      ? g.previewSizes
+      : [g.previewSize ?? 20];
+    let stageHtml;
+    if (g.glyphs.length > 1) {
+      stageHtml = `<div class="specimen-icon-stage-row">${g.glyphs.map((ch, idx) => `<span class="specimen-glyph-sample" style="font-size: ${sizes[idx] ?? sizes[0]}px${colorStyle};">${esc(ch)}</span>`).join('')}</div>`;
+    } else if (sizes.length > 1) {
+      stageHtml = `<div class="specimen-icon-stage-row">${sizes.map((sz) => `<span class="specimen-glyph-sample" style="font-size: ${sz}px${colorStyle};">${esc(g.glyphs[0])}</span>`).join('')}</div>`;
+    } else {
+      stageHtml = `<span class="specimen-glyph-sample" style="font-size: ${sizes[0]}px${colorStyle};">${esc(g.glyphs[0])}</span>`;
+    }
     return renderIconCard({
       name: g.name,
       flags: g.flags,
       stageHtml,
-      sizeCaption: 'glyph',
+      sizeCaption: g.caption || 'glyph',
       chips: g.chips,
       usage: g.usage,
     });
@@ -475,7 +544,7 @@ ${(extraSection.cards || []).map((c) => `            <div class="specimen-colour
             <span>${sec.meta || ''}</span>
           </div>
           <div class="specimen-list">
-${renderTypographyRows(sec.rows || [], measurements)}
+${renderTypographyRows(sec.rows || [], measurements, fontSizeMismatches, unloadedFontsByTarget)}
           </div>
         </div>`).join('\n\n');
 

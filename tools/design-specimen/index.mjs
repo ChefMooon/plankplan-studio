@@ -12,6 +12,7 @@ import {
   extractWeightsUsed,
   parseCssRules,
   extractCssPropertyValue,
+  extractDeclaredFontFamiliesForSelector,
   extractDeclaredFontSizePx,
   extractSvgCssRules,
   extractPreflightTypography,
@@ -44,11 +45,21 @@ function resolvePairColorSpec(spec, cssRules) {
   if (typeof spec === 'string') return spec;
   if (spec && typeof spec === 'object' && spec.selector && spec.prop) {
     const val = extractCssPropertyValue(cssRules, spec.selector, spec.prop);
-    if (val) return val;
+    if (val) {
+      if (spec.extractColor) {
+        const cm = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/.exec(val);
+        if (cm) return cm[0];
+      }
+      return val;
+    }
     if (spec.fallback) return spec.fallback;
     throw new Error(`Contrast pair CSS lookup failed: selector "${spec.selector}" property "${spec.prop}" not found.`);
   }
   return '';
+}
+
+function normalizeSvgAttrValue(s) {
+  return String(s).replace(/\s+/g, ' ').trim();
 }
 
 function verifyHandListedInlineSvgs(repoRoot, handListed, svgCssRules = new Map()) {
@@ -61,12 +72,47 @@ function verifyHandListedInlineSvgs(repoRoot, handListed, svgCssRules = new Map(
       continue;
     }
     const text = fs.readFileSync(abs, 'utf8');
+    const normalizedText = normalizeSvgAttrValue(text);
     if (item.strokeWidth) {
       const escaped = String(item.strokeWidth).replace('.', '\\.');
       const re = new RegExp(`stroke(?:-width|Width)\\s*=\\s*(?:["']${escaped}["']|\\{\\s*${escaped}\\s*\\})`);
       const cssSw = item.cssClass ? svgCssRules.get(item.cssClass)?.['stroke-width'] : undefined;
       if (!re.test(text) && cssSw !== String(item.strokeWidth)) {
         issues.push(`Hand-listed inline SVG "${item.name}" stroke-width="${item.strokeWidth}" no longer matches ${item.sourceFile}${item.cssClass ? ` or .${item.cssClass} svg` : ''}`);
+      }
+    }
+    if (item.viewBox) {
+      const escapedVb = normalizeSvgAttrValue(item.viewBox).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const vbRe = new RegExp(`viewBox\\s*=\\s*["']${escapedVb}["']`);
+      if (!vbRe.test(normalizedText)) {
+        issues.push(`Hand-listed inline SVG "${item.name}" viewBox="${item.viewBox}" no longer matches ${item.sourceFile}`);
+      }
+    }
+    if (item.size && item.cssClass) {
+      const cssWidth = svgCssRules.get(item.cssClass)?.width;
+      if (cssWidth && String(cssWidth) !== String(item.size)) {
+        issues.push(`Hand-listed inline SVG "${item.name}" size=${item.size}px no longer matches .${item.cssClass} svg width=${cssWidth}px`);
+      }
+    }
+    const svgsToCheck = Array.isArray(item.svgs) && item.svgs.length > 0
+      ? item.svgs
+      : (item.svg ? [item.svg] : []);
+    for (const svgStr of svgsToCheck) {
+      for (const dm of svgStr.matchAll(/<path\b[^>]*\bd="([^"]+)"/g)) {
+        const d = normalizeSvgAttrValue(dm[1]);
+        if (!normalizedText.includes(d)) {
+          issues.push(`Hand-listed inline SVG "${item.name}" path d="${d}" no longer matches ${item.sourceFile}`);
+        }
+      }
+      for (const pm of svgStr.matchAll(/<(rect|circle|ellipse|line|polyline|polygon)\b([^>]*?)\/?>/g)) {
+        const tag = pm[1];
+        const attrs = pm[2];
+        const attrPairs = [...attrs.matchAll(/\b([a-zA-Z0-9-]+)="([^"]+)"/g)].map(([, k, v]) => `${k}="${normalizeSvgAttrValue(v)}"`);
+        if (attrPairs.length === 0) continue;
+        const missing = attrPairs.filter((pair) => !normalizedText.includes(pair));
+        if (missing.length > 0) {
+          issues.push(`Hand-listed inline SVG "${item.name}" <${tag}> attributes (${missing.join(', ')}) no longer match ${item.sourceFile}`);
+        }
       }
     }
   }
@@ -167,10 +213,19 @@ export async function buildSpecimen(repoRoot, options = {}) {
     measuredIconSizes = await measureIconSizes(repoRoot, config);
   }
 
-  // Detect any measured selector whose rendered font-size disagrees with its CSS-declared px size.
+  // Detect any measured selector whose rendered font-size disagrees with its CSS-declared px size,
+  // or whose CSS-declared font family is not loaded.
   const fontSizeMismatches = [];
+  const unloadedFontsByTarget = {};
+  const loadedFontLower = new Set(loadedFonts.map((f) => f.toLowerCase()));
   for (const [id, m] of Object.entries(measurements)) {
-    if (!m || !m.found || !m.selector || !m.fontSize?.endsWith('px')) continue;
+    if (!m || !m.found || !m.selector) continue;
+    if (loadedFonts.length > 0) {
+      const declFamilies = extractDeclaredFontFamiliesForSelector(cssRules, m.selector);
+      const missingFamilies = declFamilies.filter((fam) => !loadedFontLower.has(fam.toLowerCase()));
+      if (missingFamilies.length > 0) unloadedFontsByTarget[id] = missingFamilies;
+    }
+    if (!m.fontSize?.endsWith('px')) continue;
     const declared = extractDeclaredFontSizePx(cssRules, m.selector);
     if (!declared) continue;
     const renderedPx = parseFloat(m.fontSize);
@@ -244,6 +299,7 @@ export async function buildSpecimen(repoRoot, options = {}) {
       inlineIcons,
       measurements,
       fontSizeMismatches,
+      unloadedFontsByTarget,
     },
     preflightCss,
   });

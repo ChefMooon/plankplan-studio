@@ -2,7 +2,7 @@
   "title": "PlankPlan Studio Design Specimen",
   "lead": "The app's real fonts, classes and light/dark tokens, loaded from the source files.",
   "checkedDate": "2026-12-22",
-  "checkedNote": "Run <code>npm run design:check</code> to see whether the code has moved on.",
+  "checkedNote": "Run <code>npm run design:verify</code> to see whether this generated page matches the code (<code>npm run design:check</code> checks the hand-maintained page).",
   "copyHeader": "PlankPlan Studio design decisions",
   "nav": [
     { "href": "#decisions", "label": "Decisions" },
@@ -18,7 +18,7 @@
           "when": "counts.darkHardcodedFailures > 0",
           "href": "#sec-colours-contrast",
           "title": "Dark-mode hard-coded failures",
-          "detail": ":focus-visible ({{contrast.focusVisibleDark}}–{{contrast.focusVisibleCanvasDark}}), .planning-scope-error ({{contrast.scopeErrDark}}), .design-measurement-box label small ({{contrast.measErrDark}})"
+          "detail": "{{lists.darkHardcodedFailureDetails}}"
         },
         {
           "when": "contrast.rotXDarkFail",
@@ -53,7 +53,7 @@
           "when": "counts.lowWeightHeadings > 0",
           "href": "#sec-display",
           "title": "{{counts.lowWeightHeadings}} headings ship at weight 400",
-          "detail": "{{lists.lowWeightHeadingIds}}"
+          "detail": "{{lists.lowWeightHeadingNames}}"
         },
         {
           "href": "#sec-icons-inline",
@@ -186,7 +186,7 @@
           },
           {
             "role": "Hero headline",
-            "flag": "400",
+            "flagIfLowWeight": true,
             "classes": [".hero h1"],
             "measureId": "hero-h1",
             "sampleHtml": "<div class=\"hero\"><h1>Make a plan. Make the cut.</h1></div>"
@@ -205,7 +205,7 @@
           },
           {
             "role": "Panel / dialog title",
-            "flag": "400",
+            "flagIfLowWeight": true,
             "classes": [".panel h2", ".project-info-title"],
             "measureId": "panel-h2",
             "sampleHtml": "<div class=\"panel\"><h2>Materials &amp; stock · Cut plan · Your local workspace</h2></div>"
@@ -227,14 +227,14 @@
           },
           {
             "role": "Planning scope heading",
-            "flag": "400",
+            "flagIfLowWeight": true,
             "classes": [".planning-scope h2"],
             "measureId": "planning-scope-h2",
             "sampleHtml": "<div class=\"planning-scope\"><h2>Planning scope</h2></div>"
           },
           {
             "role": "Popover heading",
-            "flag": "400",
+            "flagIfLowWeight": true,
             "classes": [".home-popover h2"],
             "measureId": "home-popover-h2",
             "sampleHtml": "<div class=\"home-popover\"><h2>Your local workspace · Older project data</h2></div>"
@@ -315,19 +315,20 @@
           },
           {
             "role": "3D annotations",
-            "flag": "check",
+            "flagIfFontMismatch": true,
             "classes": [".design-annotation-label"],
             "measureId": "design-annotation-label",
-            "noteChips": ["declared font: 12px/1.3 var(--pp-font, inherit) — invalid, renders 16px"],
+            "noteIfFontSizeMismatch": "declared font: {{raw}} — invalid, renders {{renderedPx}}px",
             "sampleHtml": "<div class=\"design-viewport\" style=\"background: #edf3f5;\"><span class=\"design-annotation-label design-annotation-dimension-label\">36 1/2\"</span><span class=\"design-annotation-label\">Dado 3/4\" × 3/8\"</span></div>"
           },
           {
             "role": "3D move-axis gizmo",
-            "flag": "check",
+            "flagIfFontMismatch": true,
             "classes": [".design-move-axis-label"],
             "measureId": "design-move-axis-label",
-            "noteChips": ["asks for Inter, sans-serif"],
-            "sampleHtml": "<div class=\"specimen-overlay-row\"><span class=\"design-move-axis-label\">X</span><span class=\"design-move-axis-label\">Y</span><span class=\"design-move-axis-label is-active\">Z</span></div><p class=\"specimen-fallback-note\"><strong>Silent fallback in app CSS:</strong> <code>.design-move-axis-label</code> requests <code>Inter, sans-serif</code>, whereas <code>@fontsource-variable/inter</code> only registers <code>Inter Variable</code>. Unless Inter is installed locally on the OS, this badge falls back to system <code>sans-serif</code>.</p>"
+            "noteIfUnloadedFont": "asks for {{fonts}}, sans-serif",
+            "fallbackNoteIfUnloadedFont": "<strong>Silent fallback in app CSS:</strong> <code>.design-move-axis-label</code> requests <code>{{fonts}}, sans-serif</code>, whereas <code>@fontsource-variable/inter</code> only registers <code>Inter Variable</code>. Unless {{fonts}} is installed locally on the OS, this badge falls back to system <code>sans-serif</code>.",
+            "sampleHtml": "<div class=\"specimen-overlay-row\"><span class=\"design-move-axis-label\">X</span><span class=\"design-move-axis-label\">Y</span><span class=\"design-move-axis-label is-active\">Z</span></div>"
           }
         ]
       }
@@ -350,7 +351,7 @@
   },
   "colours": {
     "heading": "Colours",
-    "lead": "Every <code>--pp-*</code> token from <code>src/index.css</code> rendered from the app's own CSS variables in light and dark mode, live-computed WCAG 2.1 contrast ratios, the 3D Dado label check, and hard-coded colours in <code>src/</code>. Run <code>npm run design:check</code> to catch drift.",
+    "lead": "Every <code>--pp-*</code> token from <code>src/index.css</code> rendered from the app's own CSS variables in light and dark mode, live-computed WCAG 2.1 contrast ratios, the 3D Dado label check, and hard-coded colours in <code>src/</code>. Run <code>npm run design:verify</code> to catch drift.",
     "tokenUsage": {
       "--pp-canvas": "Page background (<code>body</code>), Cutlist link text in dark mode",
       "--pp-surface": "Cards, panels, dialogs, popovers, tool rail, menus, secondary buttons",
@@ -546,11 +547,11 @@
       }
     ],
     "inlineAutoMeta": {
-      "PerspectiveIcon": { "size": 18, "usage": "<code>DesignViewIcons.tsx</code> · Camera projection picker in <code>DesignViewControls</code>" },
-      "OrthographicIcon": { "size": 18, "usage": "<code>DesignViewIcons.tsx</code> · Camera projection picker in <code>DesignViewControls</code>" },
-      "FrameModelIcon": { "size": 18, "usage": "<code>DesignViewIcons.tsx</code> · Frame model action in <code>DesignViewControls</code>" },
-      "FrameSelectionIcon": { "size": 18, "usage": "<code>DesignViewIcons.tsx</code> · Frame selection action in <code>DesignViewControls</code>" },
-      "HelpIcon": { "size": 18, "usage": "<code>DesignViewIcons.tsx</code> · Keyboard shortcuts trigger in <code>DesignViewControls</code>" },
+      "PerspectiveIcon": { "size": 18, "cssClass": "design-view-icon-button", "usage": "<code>DesignViewIcons.tsx</code> · Camera projection picker in <code>DesignViewControls</code>" },
+      "OrthographicIcon": { "size": 18, "cssClass": "design-view-icon-button", "usage": "<code>DesignViewIcons.tsx</code> · Camera projection picker in <code>DesignViewControls</code>" },
+      "FrameModelIcon": { "size": 18, "cssClass": "design-view-icon-button", "usage": "<code>DesignViewIcons.tsx</code> · Frame model action in <code>DesignViewControls</code>" },
+      "FrameSelectionIcon": { "size": 18, "cssClass": "design-view-icon-button", "usage": "<code>DesignViewIcons.tsx</code> · Frame selection action in <code>DesignViewControls</code>" },
+      "HelpIcon": { "size": 18, "cssClass": "design-view-icon-button", "usage": "<code>DesignViewIcons.tsx</code> · Keyboard shortcuts trigger in <code>DesignViewControls</code>" },
       "ProjectInfoButton": { "size": 22, "cssClass": "project-info-icon", "flags": ["dup", "sw 2"], "usage": "<code>ProjectInfoButton.tsx</code> · Project Info trigger in Cutlist &amp; Design nav (duplicates Phosphor <code>Info</code>)" },
       "ProjectNavigation": { "name": "Back arrow", "size": 22, "cssClass": "project-navigation-back", "flags": ["dup", "sw 2"], "usage": "<code>ProjectNavigation.tsx</code> · All projects back link (duplicates <code>←</code> in preview)" },
       "PartDisclosure": { "name": "Part expand chevron", "size": 20, "cssClass": "part-expand", "flags": ["dup", "sw 2"], "usage": "<code>PartDisclosure.tsx</code> · Expand/collapse part row details (1 of 6 chevrons)" },
@@ -558,16 +559,16 @@
       "DesignInfoRail": { "name": "Drawer collapse (»)", "size": 20, "cssClass": "design-drawer-collapse", "usage": "<code>DesignInfoRail.tsx</code> · Close Design info drawer" }
     },
     "glyphs": [
-      { "name": "Warning sign", "glyphs": ["⚠"], "flags": ["emoji risk"], "count": 1, "chips": ["U+26A0", "13px", "text"], "usage": "Cut plan warning prefix in <code>CutPlan.tsx</code> (may render as colour emoji on some OSes)" },
-      { "name": "Fullwidth plus", "glyphs": ["＋"], "flags": ["dup"], "count": 1, "chips": ["U+FF0B", "12px", "text"], "usage": "Add part, Add stock, Create material in Cutlist (duplicates Phosphor <code>Plus</code>)" },
-      { "name": "Midline ellipsis", "glyphs": ["⋯"], "flags": ["dup"], "count": 1, "chips": ["U+22EF", "15px", "text"], "usage": "<code>QuickActions.tsx</code> menu trigger for parts, materials &amp; stocks (duplicates Phosphor <code>DotsThree</code>)" },
-      { "name": "Check mark", "glyphs": ["✓"], "flags": ["dup"], "count": 1, "chips": ["U+2713", "12px", "text"], "usage": "Selected option indicator in <code>ui/select.tsx</code> (duplicates Phosphor <code>Check</code>)" },
-      { "name": "Braille 6-dot grip", "glyphs": ["⠿"], "flags": ["2 meanings"], "count": 1, "chips": ["U+283F", "14px / 17px", "text"], "usage": "Used both for drag-to-reorder rows (<code>cutlist.tsx</code>) and vertical numeric scrub (<code>number-stepper.tsx</code>)" },
-      { "name": "Stepper triangles", "glyphs": ["▲", "▼"], "flags": [], "count": 2, "chips": ["U+25B2 / U+25BC", "10px", "text"], "usage": "Increment &amp; decrement buttons in <code>ui/number-stepper.tsx</code>" },
-      { "name": "Clockwise open circle", "glyphs": ["↻"], "flags": [], "count": 1, "chips": ["U+21BB", "10px", "SVG text"], "usage": "Rotated part indicator in <code>SheetCutDiagram.tsx</code>" },
-      { "name": "House mark", "glyphs": ["⌂"], "flags": [], "count": 1, "chips": ["U+2302", "31px", "text"], "usage": "Empty projects state (<code>.empty-mark</code>) in <code>routes/index.tsx</code>" },
-      { "name": "White diamond", "glyphs": ["◇"], "flags": [], "count": 1, "chips": ["U+25C7", "62px", "text"], "usage": "Standalone 3D preview placeholder (<code>.cube-mark</code>, scaled to 36px here) in <code>design-preview.tsx</code>" },
-      { "name": "Left / right arrows", "glyphs": ["←", "→"], "flags": ["dup"], "count": 2, "chips": ["U+2190 / U+2192", "13px / 12px", "text"], "usage": "Back &amp; CTA links in <code>design-preview.tsx</code> (duplicate <code>ProjectNavigation</code> back SVG &amp; Phosphor <code>ArrowRight</code>)" }
+      { "name": "Warning sign", "glyphs": ["⚠"], "flags": ["emoji risk"], "count": 1, "caption": "13px", "previewSize": 13, "chips": ["U+26A0", "13px", "text"], "usage": "Cut plan warning prefix in <code>CutPlan.tsx</code> (may render as colour emoji on some OSes)" },
+      { "name": "Fullwidth plus", "glyphs": ["＋"], "flags": ["dup"], "count": 1, "caption": "12px", "previewSize": 12, "chips": ["U+FF0B", "12px", "text"], "usage": "Add part, Add stock, Create material in Cutlist (duplicates Phosphor <code>Plus</code>)" },
+      { "name": "Midline ellipsis", "glyphs": ["⋯"], "flags": ["dup"], "count": 1, "caption": "15px", "previewSize": 15, "chips": ["U+22EF", "15px", "text"], "usage": "<code>QuickActions.tsx</code> menu trigger for parts, materials &amp; stocks (duplicates Phosphor <code>DotsThree</code>)" },
+      { "name": "Check mark", "glyphs": ["✓"], "flags": ["dup"], "count": 1, "caption": "12px", "previewSize": 12, "chips": ["U+2713", "12px", "text"], "usage": "Selected option indicator in <code>ui/select.tsx</code> (duplicates Phosphor <code>Check</code>)" },
+      { "name": "Braille 6-dot grip", "glyphs": ["⠿"], "flags": ["2 meanings"], "count": 1, "caption": "14px · 17px", "previewSizes": [14, 17], "chips": ["U+283F", "14px / 17px", "text"], "usage": "Used both for drag-to-reorder rows (<code>cutlist.tsx</code>) and vertical numeric scrub (<code>number-stepper.tsx</code>)" },
+      { "name": "Stepper triangles", "glyphs": ["▲", "▼"], "flags": [], "count": 2, "caption": "10px", "previewSizes": [10, 10], "chips": ["U+25B2 / U+25BC", "10px", "text"], "usage": "Increment &amp; decrement buttons in <code>ui/number-stepper.tsx</code>" },
+      { "name": "Clockwise open circle", "glyphs": ["↻"], "flags": [], "count": 1, "caption": "10px", "previewSize": 10, "chips": ["U+21BB", "10px", "SVG text"], "usage": "Rotated part indicator in <code>SheetCutDiagram.tsx</code>" },
+      { "name": "House mark", "glyphs": ["⌂"], "flags": [], "count": 1, "caption": "31px", "previewSize": 31, "color": "var(--pp-blue)", "chips": ["U+2302", "31px", "text"], "usage": "Empty projects state (<code>.empty-mark</code>) in <code>routes/index.tsx</code>" },
+      { "name": "White diamond", "glyphs": ["◇"], "flags": [], "count": 1, "caption": "62px in app", "previewSize": 36, "color": "var(--pp-blue)", "chips": ["U+25C7", "62px", "text"], "usage": "Standalone 3D preview placeholder (<code>.cube-mark</code>, scaled to 36px here) in <code>design-preview.tsx</code>" },
+      { "name": "Left / right arrows", "glyphs": ["←", "→"], "flags": ["dup"], "count": 2, "caption": "13px · 12px", "previewSizes": [13, 12], "chips": ["U+2190 / U+2192", "13px / 12px", "text"], "usage": "Back &amp; CTA links in <code>design-preview.tsx</code> (duplicate <code>ProjectNavigation</code> back SVG &amp; Phosphor <code>ArrowRight</code>)" }
     ],
     "brandCards": [
       {

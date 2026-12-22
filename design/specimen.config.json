@@ -192,6 +192,17 @@
         "icons": ["ChevronDown"],
         "selector": ".cut-details-card .sheet-cut-toggle svg",
         "probe": "<div class=\"cut-details-card\"><button class=\"sheet-cut-toggle\"><svg viewBox=\"0 0 24 24\"></svg></button></div>"
+      },
+      {
+        "icons": ["CaretDown"],
+        "selector": ".collapse-toggle svg",
+        "probe": "<button class=\"collapse-toggle material-collapse-toggle\"><svg viewBox=\"0 0 256 256\"></svg></button>"
+      },
+      {
+        "icons": ["Check"],
+        "viewport": { "width": 390, "height": 844 },
+        "selector": ".compact-save-status .save-status-icon",
+        "probe": "<span class=\"local-badge compact-save-status\"><svg class=\"save-status-icon\" viewBox=\"0 0 256 256\"></svg></span>"
       }
     ]
   },
@@ -259,20 +270,20 @@
       { "label": "Danger text on surface", "lightFg": "var(--pp-danger)", "lightBg": "var(--pp-surface)", "darkFg": "var(--pp-danger)", "darkBg": "var(--pp-surface)", "kind": "normal" },
       { "label": "Danger text on danger bg", "lightFg": "var(--pp-danger)", "lightBg": "var(--pp-danger-bg)", "darkFg": "var(--pp-danger)", "darkBg": "var(--pp-danger-bg)", "kind": "normal" },
       { "label": "Delete confirm button (.primary)", "lightFg": "#ffffff", "lightBg": "var(--pp-danger)", "darkFg": "#132b3a", "darkBg": "var(--pp-danger)", "kind": "normal" },
-      { "id": "rotX", "label": "Rotation X active button", "lightFg": "#ffffff", "lightBg": "#ee6666", "darkFg": "#ffffff", "darkBg": "#ee6666", "kind": "normal" },
-      { "id": "rotY", "label": "Rotation Y active button", "lightFg": "#ffffff", "lightBg": "#3f9f60", "darkFg": "#ffffff", "darkBg": "#3f9f60", "kind": "normal" },
-      { "id": "rotZ", "label": "Rotation Z active button", "lightFg": "#ffffff", "lightBg": "#367cad", "darkFg": "#ffffff", "darkBg": "#367cad", "kind": "normal" },
-      { "id": "scopeErr", "label": "Planning scope error (.planning-scope-error)", "lightFg": { "selector": ".planning-scope-error", "prop": "color" }, "lightBg": "var(--pp-surface)", "darkFg": { "selector": ".planning-scope-error", "prop": "color" }, "darkBg": "var(--pp-surface)", "kind": "normal" },
-      { "id": "measErr", "label": "Measurement box error (.design-measurement-box label small)", "lightFg": { "selector": ".design-measurement-box label small", "prop": "color" }, "lightBg": "var(--pp-surface)", "darkFg": { "selector": ".design-measurement-box label small", "prop": "color" }, "darkBg": "var(--pp-surface)", "kind": "normal" },
-      { "label": "Home intro subtitle", "lightFg": "#cfdee7", "lightBg": "#173b56", "darkFg": "#cfdee7", "darkBg": "#173b56", "kind": "normal" },
-      { "label": "Home intro accent span", "lightFg": "#8ac3df", "lightBg": "#173b56", "darkFg": "#8ac3df", "darkBg": "#173b56", "kind": "large" },
-      { "id": "dado", "label": "3D Dado label (app #edf3f5 canvas)", "lightFg": "#16384a", "lightBg": "#edf3f5", "darkFg": "#16384a", "darkBg": "#edf3f5", "kind": "normal" },
-      { "label": "Dark axis badge (.design-axis-label)", "lightFg": "#405967", "lightBg": "#f8fbfc", "darkFg": { "selector": ".dark .design-axis-label", "prop": "color", "fallback": "#d6e2e8" }, "darkBg": { "selector": ".dark .design-axis-label", "prop": "background", "fallback": "#213540" }, "kind": "normal" },
-      { "label": "Dark canvas alert (.design-canvas-alert)", "lightFg": "#543c18", "lightBg": "#fff8e9", "darkFg": { "selector": ".dark .design-canvas-alert", "prop": "color", "fallback": "#f1d9a8" }, "darkBg": { "selector": ".dark .design-canvas-alert", "prop": "background", "fallback": "#3b3020" }, "kind": "normal" },
+      { "id": "rotX", "label": "Rotation X active button", "lightFg": { "selector": ".design-rotation-axis button[value=\"x\"][aria-checked=\"true\"]", "prop": "color" }, "lightBg": { "selector": ".design-rotation-axis button[value=\"x\"][aria-checked=\"true\"]", "prop": "background" }, "darkFg": { "selector": ".design-rotation-axis button[value=\"x\"][aria-checked=\"true\"]", "prop": "color" }, "darkBg": { "selector": ".design-rotation-axis button[value=\"x\"][aria-checked=\"true\"]", "prop": "background" }, "kind": "normal" },
+      { "id": "rotY", "label": "Rotation Y active button", "lightFg": { "selector": ".design-rotation-axis button[value=\"y\"][aria-checked=\"true\"]", "prop": "color" }, "lightBg": { "selector": ".design-rotation-axis button[value=\"y\"][aria-checked=\"true\"]", "prop": "background" }, "darkFg": { "selector": ".design-rotation-axis button[value=\"y\"][aria-checked=\"true\"]", "prop": "color" }, "darkBg": { "selector": ".design-rotation-axis button[value=\"y\"][aria-checked=\"true\"]", "prop": "background" }, "kind": "normal" },
+      { "id": "rotZ", "label": "Rotation Z active button", "lightFg": { "selector": ".design-rotation-axis button[value=\"z\"][aria-checked=\"true\"]", "prop": "color" }, "lightBg": { "selector": ".design-rotation-axis button[value=\"z\"][aria-checked=\"true\"]", "prop": "background" }, "darkFg": { "selector": ".design-rotation-axis button[value=\"z\"][aria-checked=\"true\"]", "prop": "color" }, "darkBg": { "selector": ".design-rotation-axis button[value=\"z\"][aria-checked=\"true\"]", "prop": "background" }, "kind": "normal" },
+      { "id": "scopeErr", "findingGroup": "dark-hardcoded", "label": "Planning scope error (.planning-scope-error)", "lightFg": { "selector": ".planning-scope-error", "prop": "color" }, "lightBg": "var(--pp-surface)", "darkFg": { "selector": ".planning-scope-error", "prop": "color" }, "darkBg": "var(--pp-surface)", "kind": "normal" },
+      { "id": "measErr", "findingGroup": "dark-hardcoded", "label": "Measurement box error (.design-measurement-box label small)", "lightFg": { "selector": ".design-measurement-box label small", "prop": "color" }, "lightBg": "var(--pp-surface)", "darkFg": { "selector": ".design-measurement-box label small", "prop": "color" }, "darkBg": "var(--pp-surface)", "kind": "normal" },
+      { "label": "Home intro subtitle", "lightFg": { "selector": ".home-intro p", "prop": "color" }, "lightBg": { "selector": ".home-intro", "prop": "background" }, "darkFg": { "selector": ".home-intro p", "prop": "color" }, "darkBg": { "selector": ".home-intro", "prop": "background" }, "kind": "normal" },
+      { "label": "Home intro accent span", "lightFg": { "selector": ".home-intro h1 span", "prop": "color" }, "lightBg": { "selector": ".home-intro", "prop": "background" }, "darkFg": { "selector": ".home-intro h1 span", "prop": "color" }, "darkBg": { "selector": ".home-intro", "prop": "background" }, "kind": "large" },
+      { "id": "dado", "label": "3D Dado label (app #edf3f5 canvas)", "lightFg": "#16384a", "lightBg": { "selector": ".design-viewport", "prop": "background" }, "darkFg": "#16384a", "darkBg": { "selector": ".design-viewport", "prop": "background" }, "kind": "normal" },
+      { "label": "Dark axis badge (.design-axis-label)", "lightFg": { "selector": ".design-axis-label", "prop": "color" }, "lightBg": { "selector": ".design-axis-label", "prop": "background" }, "darkFg": { "selector": ".dark .design-axis-label", "prop": "color", "fallback": "#d6e2e8" }, "darkBg": { "selector": ".dark .design-axis-label", "prop": "background", "fallback": "#213540" }, "kind": "normal" },
+      { "label": "Dark canvas alert (.design-canvas-alert)", "lightFg": { "selector": ".design-canvas-alert", "prop": "color" }, "lightBg": { "selector": ".design-canvas-alert", "prop": "background" }, "darkFg": { "selector": ".dark .design-canvas-alert", "prop": "color", "fallback": "#f1d9a8" }, "darkBg": { "selector": ".dark .design-canvas-alert", "prop": "background", "fallback": "#3b3020" }, "kind": "normal" },
       { "label": "Focus ring (--pp-focus) on surface", "lightFg": "var(--pp-focus)", "lightBg": "var(--pp-surface)", "darkFg": "var(--pp-focus)", "darkBg": "var(--pp-surface)", "kind": "ui" },
       { "label": "Focus ring (--pp-focus) on canvas", "lightFg": "var(--pp-focus)", "lightBg": "var(--pp-canvas)", "darkFg": "var(--pp-focus)", "darkBg": "var(--pp-canvas)", "kind": "ui" },
-      { "id": "focusVisible", "label": "Global :focus-visible (#276a91) on surface", "lightFg": "#276a91", "lightBg": "var(--pp-surface)", "darkFg": "#276a91", "darkBg": "var(--pp-surface)", "kind": "ui" },
-      { "id": "focusVisibleCanvas", "label": "Global :focus-visible (#276a91) on canvas", "lightFg": "#276a91", "lightBg": "var(--pp-canvas)", "darkFg": "#276a91", "darkBg": "var(--pp-canvas)", "kind": "ui" },
+      { "id": "focusVisible", "findingGroup": "dark-hardcoded", "label": "Global :focus-visible on surface", "lightFg": { "selector": ":focus-visible", "prop": "outline", "extractColor": true }, "lightBg": "var(--pp-surface)", "darkFg": { "selector": ":focus-visible", "prop": "outline", "extractColor": true }, "darkBg": "var(--pp-surface)", "kind": "ui" },
+      { "id": "focusVisibleCanvas", "findingGroup": "dark-hardcoded", "label": "Global :focus-visible on canvas", "lightFg": { "selector": ":focus-visible", "prop": "outline", "extractColor": true }, "lightBg": "var(--pp-canvas)", "darkFg": { "selector": ":focus-visible", "prop": "outline", "extractColor": true }, "darkBg": "var(--pp-canvas)", "kind": "ui" },
       { "label": "Border on surface (decorative divider)", "lightFg": "var(--pp-border)", "lightBg": "var(--pp-surface)", "darkFg": "var(--pp-border)", "darkBg": "var(--pp-surface)", "kind": "info" }
     ]
   }

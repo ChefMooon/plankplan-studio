@@ -217,6 +217,7 @@ test('tools/design-specimen contains zero PlankPlan-specific names or selectors'
     /design-specimen\.html/,
     /\.hero\b/,
     /\.panel\b/,
+    /startsWith\(['"]rot/,
   ];
 
   const files = fs.readdirSync(toolsDir).filter((f) => f.endsWith('.mjs') && !f.endsWith('.test.mjs'));
@@ -386,4 +387,202 @@ test('parseCliArgs handles positional command after flags', () => {
 test('diffLines returns empty string on equal content', () => {
   assert.equal(diffLines('a\nb', 'a\nb'), '');
   assert.match(diffLines('a\nb', 'a\nc'), /Found 1 differing line/);
+});
+
+test('render resolves lowWeightHeadingNames, applies is-full-width, and uses glyph caption', async () => {
+  const dir = makeSecondProjectFixture();
+  try {
+    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
+    content.findings[0].items.push({
+      when: 'counts.lowWeightHeadings > 0',
+      href: '#sec-display',
+      title: '{{counts.lowWeightHeadings}} low-weight headings',
+      detail: '{{lists.lowWeightHeadingNames}}',
+    });
+    content.typography.sections[0].rows.push({
+      role: 'Page Banner Title',
+      classes: ['.banner h1'],
+      measureId: 'banner-h1',
+      sampleHtml: '<h1>Banner</h1>',
+    });
+    content.decisions.items.push({
+      key: 'wide',
+      title: 'Wide decision',
+      heading: 'Wide decision',
+      meta: 'full width',
+      currentLabel: 'Current',
+      proposedLabel: 'Proposed',
+      sampleHtml: '<p>A</p>',
+      fullWidth: true,
+    });
+    content.icons.glyphs.push({
+      name: 'Test glyph',
+      glyphs: ['★'],
+      chips: ['U+2605', '14px'],
+      caption: '14px',
+      usage: 'test',
+    });
+    fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
+
+    const res = await buildSpecimen(dir, {
+      measurements: {
+        'banner-h1': { found: true, selector: '.banner h1', fontSize: '32px', fontWeight: '400', lineHeight: '40px' },
+      },
+      measuredIconSizes: {},
+    });
+    assert.match(res.html, /1 low-weight headings/);
+    assert.match(res.html, /Page Banner Title/);
+    assert.doesNotMatch(res.html, />banner-h1</);
+    assert.match(res.html, /specimen-decision is-full-width/);
+    assert.match(res.html, /<span class="specimen-icon-size-caption">14px<\/span>/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('verifySpecimen catches hand-listed SVG path drift and CSS width overrides on auto-extracted SVGs', async () => {
+  const dir = makeSecondProjectFixture();
+  try {
+    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
+    content.icons.inlineHandListed.push({
+      name: 'Sample hand-listed',
+      sourceFile: 'src/components/Sample.tsx',
+      size: 16,
+      viewBox: '0 0 16 16',
+      svg: '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 8h12"/></svg>',
+    });
+    content.icons.inlineAutoMeta = {
+      Sample: { size: 99, cssClass: 'acme-btn' },
+    };
+    fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
+
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    // CSS `.acme-btn svg { width: 22px; }` must win over meta.size: 99
+    assert.match(built.html, /<svg width="22" height="22" viewBox="0 0 16 16"/);
+    fs.mkdirSync(path.dirname(built.outputPath), { recursive: true });
+    fs.writeFileSync(built.outputPath, built.html, 'utf8');
+
+    const ok = await verifySpecimen(dir, { skipMeasure: true });
+    assert.equal(ok.ok, true);
+
+    // Mutate `<path d="...">` in source file — verifySpecimen must fail
+    const samplePath = path.join(dir, 'src/components/Sample.tsx');
+    fs.writeFileSync(samplePath, fs.readFileSync(samplePath, 'utf8').replace('M2 8h12', 'M2 4h12'), 'utf8');
+    const fail = await verifySpecimen(dir, { skipMeasure: true });
+    assert.equal(fail.ok, false);
+    assert.match(fail.diff, /path d="M2 8h12" no longer matches/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('darkHardcodedFailureDetails follows partial CSS fixes and ignores other groups', async () => {
+  const dir = makeSecondProjectFixture();
+  try {
+    const cssPath = path.join(dir, 'src/theme.css');
+    fs.appendFileSync(cssPath, '\n.bad-a { color: #1e293b; }\n.bad-b { color: #1e293b; }\n.other-fail { color: #1e293b; }\n', 'utf8');
+
+    const configPath = path.join(dir, 'design/specimen.config.json');
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    config.colours.contrastPairs.push(
+      { id: 'badA', findingGroup: 'dark-hardcoded', label: 'Bad A', lightFg: { selector: '.bad-a', prop: 'color' }, lightBg: '#ffffff', darkFg: { selector: '.bad-a', prop: 'color' }, darkBg: 'var(--acme-surface)', kind: 'normal' },
+      { id: 'badB', findingGroup: 'dark-hardcoded', label: 'Bad B', lightFg: { selector: '.bad-b', prop: 'color' }, lightBg: '#ffffff', darkFg: { selector: '.bad-b', prop: 'color' }, darkBg: 'var(--acme-surface)', kind: 'normal' },
+      { id: 'other', label: 'Other Fail', lightFg: { selector: '.other-fail', prop: 'color' }, lightBg: '#ffffff', darkFg: { selector: '.other-fail', prop: 'color' }, darkBg: 'var(--acme-surface)', kind: 'normal' },
+    );
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+
+    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
+    content.findings[0].items.push({
+      when: 'counts.darkHardcodedFailures > 0',
+      href: '#sec-colours-contrast',
+      title: '{{counts.darkHardcodedFailures}} dark hardcoded',
+      detail: '{{lists.darkHardcodedFailureDetails}}',
+    });
+    fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
+
+    const first = await buildSpecimen(dir, { skipMeasure: true });
+    assert.match(first.html, /2 dark hardcoded/);
+    assert.match(first.html, /Bad A \(1\.00:1\), Bad B \(1\.00:1\)/);
+    assert.doesNotMatch(first.html, /Other Fail \(1\.00:1\)<\/span>/);
+
+    // Fix only Bad A — Bad A must drop out of the finding detail while Bad B remains
+    fs.writeFileSync(cssPath, fs.readFileSync(cssPath, 'utf8').replace('.bad-a { color: #1e293b; }', '.bad-a { color: #ffffff; }'), 'utf8');
+    const second = await buildSpecimen(dir, { skipMeasure: true });
+    assert.match(second.html, /1 dark hardcoded/);
+    assert.match(second.html, /<span>Bad B \(1\.00:1\)<\/span>/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('dynamic typography flags/notes clear when CSS fixes issues and glyph cards use previewSizes', async () => {
+  const dir = makeSecondProjectFixture();
+  try {
+    const cssPath = path.join(dir, 'src/theme.css');
+    fs.appendFileSync(cssPath, '\n.bad-font { font-family: MissingSans, sans-serif; font-size: 12px; }\n.hero-title { font-weight: 400; }\n', 'utf8');
+
+    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
+    content.typography.sections[0].rows.push(
+      { role: 'Hero Role', flagIfLowWeight: true, classes: ['.hero-title'], measureId: 'hero-title', sampleHtml: '<h1>H</h1>' },
+      {
+        role: 'Bad Font Role',
+        flagIfFontMismatch: true,
+        classes: ['.bad-font'],
+        measureId: 'bad-font',
+        noteIfFontSizeMismatch: 'declared {{raw}} rendered {{renderedPx}}px',
+        noteIfUnloadedFont: 'unloaded {{fonts}}',
+        sampleHtml: '<span>B</span>',
+      },
+    );
+    content.icons.glyphs.push({
+      name: 'Dual Grip',
+      glyphs: ['⠿'],
+      caption: '14px · 17px',
+      previewSizes: [14, 17],
+      color: 'var(--acme-accent)',
+      chips: ['U+283F'],
+      usage: 'dual',
+    });
+    fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
+
+    const configPath = path.join(dir, 'design/specimen.config.json');
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    const fontCssPath = path.join(dir, 'src/font.css');
+    fs.writeFileSync(fontCssPath, "@font-face { font-family: 'Acme Sans'; src: url(x.woff2); }", 'utf8');
+    config.css.fontCssFiles = ['src/font.css'];
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+
+    const bad = await buildSpecimen(dir, {
+      measurements: {
+        'hero-title': { found: true, selector: '.hero-title', fontSize: '32px', fontWeight: '400', lineHeight: '40px' },
+        'bad-font': { found: true, selector: '.bad-font', fontSize: '16px', fontWeight: '400', lineHeight: '20px' },
+      },
+      measuredIconSizes: {},
+    });
+    assert.match(bad.html, /Hero Role <em class="specimen-flag">400<\/em>/);
+    assert.match(bad.html, /Bad Font Role <em class="specimen-flag">check<\/em>/);
+    assert.match(bad.html, /declared 12px rendered 16px/);
+    assert.match(bad.html, /unloaded MissingSans/);
+    assert.match(bad.html, /style="font-size: 14px; color: var\(--acme-accent\);">⠿/);
+    assert.match(bad.html, /style="font-size: 17px; color: var\(--acme-accent\);">⠿/);
+
+    // Fix CSS and measurements — both dynamic flags and notes must disappear
+    fs.writeFileSync(cssPath, fs.readFileSync(cssPath, 'utf8').replace('MissingSans', 'Acme Sans'), 'utf8');
+    const good = await buildSpecimen(dir, {
+      measurements: {
+        'hero-title': { found: true, selector: '.hero-title', fontSize: '32px', fontWeight: '650', lineHeight: '40px' },
+        'bad-font': { found: true, selector: '.bad-font', fontSize: '12px', fontWeight: '400', lineHeight: '16px' },
+      },
+      measuredIconSizes: {},
+    });
+    assert.doesNotMatch(good.html, /Hero Role <em class="specimen-flag">400<\/em>/);
+    assert.doesNotMatch(good.html, /Bad Font Role <em class="specimen-flag">check<\/em>/);
+    assert.doesNotMatch(good.html, /unloaded MissingSans/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

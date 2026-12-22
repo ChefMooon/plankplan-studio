@@ -678,7 +678,7 @@
           <div class="specimen-findings-group">
             <h2>Broken <span>5</span></h2>
             <ul>
-              <li><a href="#sec-colours-contrast">Dark-mode hard-coded failures</a><span>:focus-visible (2.56:1–2.98:1), .planning-scope-error (2.06:1), .design-measurement-box label small (2.19:1)</span></li>
+              <li><a href="#sec-colours-contrast">Dark-mode hard-coded failures</a><span>Planning scope error (.planning-scope-error) (2.06:1), Measurement box error (.design-measurement-box label small) (2.19:1), Global :focus-visible on surface (2.56:1), Global :focus-visible on canvas (2.98:1)</span></li>
               <li><a href="#sec-colours-contrast">Rotation X &amp; Y active buttons fail AA</a><span>#fff on #ee6666 (3.12:1) and #3f9f60 (3.31:1)</span></li>
               <li><a href="#sec-diagrams">Font family fallback detected</a><span>Asks for Inter, which is not loaded</span></li>
               <li><a href="#sec-colours-hardcoded">6 undefined CSS variables</a><span>--color-surface, --color-surface-raised, --color-text, --color-text-muted, --pp-font, --pp-surface-raised</span></li>
@@ -688,7 +688,7 @@
           <div class="specimen-findings-group">
             <h2>Inconsistent <span>5</span></h2>
             <ul>
-              <li><a href="#sec-display">4 headings ship at weight 400</a><span>hero-h1, home-popover-h2, panel-h2, planning-scope-h2</span></li>
+              <li><a href="#sec-display">4 headings ship at weight 400</a><span>Hero headline, Popover heading, Panel / dialog title, Planning scope heading</span></li>
               <li><a href="#sec-icons-inline">Duplicate icons for one action</a><span>6 disclosure chevrons, 2 info icons, 2 menus, 2 adds, 2 checks</span></li>
               <li><a href="#sec-icons-inline">Mismatched stroke weights</a><span>Custom SVGs span 1.6 to 2.0; Phosphor mixes regular and bold</span></li>
               <li><a href="#sec-icons-lucide">Mixed icon libraries</a><span>lucide-react is loaded for 1 icon alongside Phosphor and custom SVGs</span></li>
@@ -704,7 +704,7 @@
             </ul>
           </div>
         </div>
-        <p class="specimen-checked">Checked 2026-12-22. Run <code>npm run design:check</code> to see whether the code has moved on.</p>
+        <p class="specimen-checked">Checked 2026-12-22. Run <code>npm run design:verify</code> to see whether this generated page matches the code (<code>npm run design:check</code> checks the hand-maintained page).</p>
       </section>
 
       <section id="decisions" class="specimen-chapter" aria-labelledby="decisions-heading">
@@ -773,7 +773,7 @@
               <label><input type="radio" name="popover" value="Decide later" checked> Decide later</label>
             </fieldset>
           </article>
-          <article class="specimen-decision" data-key="chevrons" data-title="Chevrons: six designs to one Phosphor caret">
+          <article class="specimen-decision is-full-width" data-key="chevrons" data-title="Chevrons: six designs to one Phosphor caret">
             <header><h3>Chevrons</h3><span>six designs today, shown at real size</span></header>
             <div class="specimen-versus">
               <div><p class="specimen-versus-label">Current · six designs</p>
@@ -1092,7 +1092,7 @@
       <section id="colours" class="specimen-chapter" aria-labelledby="colours-heading">
         <div class="specimen-chapter-head">
           <h2 id="colours-heading">Colours</h2>
-          <p>Every <code>--pp-*</code> token from <code>src/index.css</code> rendered from the app's own CSS variables in light and dark mode, live-computed WCAG 2.1 contrast ratios, the 3D Dado label check, and hard-coded colours in <code>src/</code>. Run <code>npm run design:check</code> to catch drift.</p>
+          <p>Every <code>--pp-*</code> token from <code>src/index.css</code> rendered from the app's own CSS variables in light and dark mode, live-computed WCAG 2.1 contrast ratios, the 3D Dado label check, and hard-coded colours in <code>src/</code>. Run <code>npm run design:verify</code> to catch drift.</p>
         </div>
 
         <div class="specimen-section" aria-labelledby="sec-colours-tokens">
@@ -1256,11 +1256,11 @@
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
-                <span class="specimen-icon-size-caption">unverified</span>
+                <span class="specimen-icon-size-caption">16px</span>
               </div>
               <div class="specimen-icon-body">
                 <div class="specimen-icon-name">CaretDown <em class="specimen-flag">dup</em></div>
-                <div class="specimen-chips"><span>unverified</span><span>regular</span><span>MIT</span></div>
+                <div class="specimen-chips"><span>16px</span><span>regular</span><span>MIT</span></div>
                 <p class="specimen-icon-usage">Material &amp; stock collapse toggles in <code>MaterialsStockEditor.tsx</code> (1 of 6 chevrons)</p>
               </div>
             </div>
@@ -1268,11 +1268,11 @@
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"></path></svg>
-                <span class="specimen-icon-size-caption">unverified</span>
+                <span class="specimen-icon-size-caption">16px</span>
               </div>
               <div class="specimen-icon-body">
                 <div class="specimen-icon-name">Check <em class="specimen-flag">bold</em> <em class="specimen-flag">dup</em></div>
-                <div class="specimen-chips"><span>unverified</span><span>bold</span><span>MIT</span></div>
+                <div class="specimen-chips"><span>16px</span><span>bold</span><span>MIT</span></div>
                 <p class="specimen-icon-usage">Mobile compact save-status badge in <code>ProjectSaveStatus.tsx</code> (duplicates <code>✓</code> in Select)</p>
               </div>
             </div>
@@ -1901,8 +1901,8 @@
           <div class="specimen-icon-grid">
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <span class="specimen-glyph-sample" style="font-size: 20px;">⚠</span>
-                <span class="specimen-icon-size-caption">glyph</span>
+                <span class="specimen-glyph-sample" style="font-size: 13px;">⚠</span>
+                <span class="specimen-icon-size-caption">13px</span>
               </div>
               <div class="specimen-icon-body">
                 <div class="specimen-icon-name">Warning sign <em class="specimen-flag">emoji risk</em></div>
@@ -1913,8 +1913,8 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <span class="specimen-glyph-sample" style="font-size: 20px;">＋</span>
-                <span class="specimen-icon-size-caption">glyph</span>
+                <span class="specimen-glyph-sample" style="font-size: 12px;">＋</span>
+                <span class="specimen-icon-size-caption">12px</span>
               </div>
               <div class="specimen-icon-body">
                 <div class="specimen-icon-name">Fullwidth plus <em class="specimen-flag">dup</em></div>
@@ -1925,8 +1925,8 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <span class="specimen-glyph-sample" style="font-size: 20px;">⋯</span>
-                <span class="specimen-icon-size-caption">glyph</span>
+                <span class="specimen-glyph-sample" style="font-size: 15px;">⋯</span>
+                <span class="specimen-icon-size-caption">15px</span>
               </div>
               <div class="specimen-icon-body">
                 <div class="specimen-icon-name">Midline ellipsis <em class="specimen-flag">dup</em></div>
@@ -1937,8 +1937,8 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <span class="specimen-glyph-sample" style="font-size: 20px;">✓</span>
-                <span class="specimen-icon-size-caption">glyph</span>
+                <span class="specimen-glyph-sample" style="font-size: 12px;">✓</span>
+                <span class="specimen-icon-size-caption">12px</span>
               </div>
               <div class="specimen-icon-body">
                 <div class="specimen-icon-name">Check mark <em class="specimen-flag">dup</em></div>
@@ -1949,8 +1949,8 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <span class="specimen-glyph-sample" style="font-size: 20px;">⠿</span>
-                <span class="specimen-icon-size-caption">glyph</span>
+                <div class="specimen-icon-stage-row"><span class="specimen-glyph-sample" style="font-size: 14px;">⠿</span><span class="specimen-glyph-sample" style="font-size: 17px;">⠿</span></div>
+                <span class="specimen-icon-size-caption">14px · 17px</span>
               </div>
               <div class="specimen-icon-body">
                 <div class="specimen-icon-name">Braille 6-dot grip <em class="specimen-flag">2 meanings</em></div>
@@ -1961,8 +1961,8 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <div class="specimen-icon-stage-row"><span class="specimen-glyph-sample" style="font-size: 20px;">▲</span><span class="specimen-glyph-sample" style="font-size: 20px;">▼</span></div>
-                <span class="specimen-icon-size-caption">glyph</span>
+                <div class="specimen-icon-stage-row"><span class="specimen-glyph-sample" style="font-size: 10px;">▲</span><span class="specimen-glyph-sample" style="font-size: 10px;">▼</span></div>
+                <span class="specimen-icon-size-caption">10px</span>
               </div>
               <div class="specimen-icon-body">
                 <div class="specimen-icon-name">Stepper triangles</div>
@@ -1973,8 +1973,8 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <span class="specimen-glyph-sample" style="font-size: 20px;">↻</span>
-                <span class="specimen-icon-size-caption">glyph</span>
+                <span class="specimen-glyph-sample" style="font-size: 10px;">↻</span>
+                <span class="specimen-icon-size-caption">10px</span>
               </div>
               <div class="specimen-icon-body">
                 <div class="specimen-icon-name">Clockwise open circle</div>
@@ -1985,8 +1985,8 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <span class="specimen-glyph-sample" style="font-size: 20px;">⌂</span>
-                <span class="specimen-icon-size-caption">glyph</span>
+                <span class="specimen-glyph-sample" style="font-size: 31px; color: var(--pp-blue);">⌂</span>
+                <span class="specimen-icon-size-caption">31px</span>
               </div>
               <div class="specimen-icon-body">
                 <div class="specimen-icon-name">House mark</div>
@@ -1997,8 +1997,8 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <span class="specimen-glyph-sample" style="font-size: 20px;">◇</span>
-                <span class="specimen-icon-size-caption">glyph</span>
+                <span class="specimen-glyph-sample" style="font-size: 36px; color: var(--pp-blue);">◇</span>
+                <span class="specimen-icon-size-caption">62px in app</span>
               </div>
               <div class="specimen-icon-body">
                 <div class="specimen-icon-name">White diamond</div>
@@ -2009,8 +2009,8 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <div class="specimen-icon-stage-row"><span class="specimen-glyph-sample" style="font-size: 20px;">←</span><span class="specimen-glyph-sample" style="font-size: 20px;">→</span></div>
-                <span class="specimen-icon-size-caption">glyph</span>
+                <div class="specimen-icon-stage-row"><span class="specimen-glyph-sample" style="font-size: 13px;">←</span><span class="specimen-glyph-sample" style="font-size: 12px;">→</span></div>
+                <span class="specimen-icon-size-caption">13px · 12px</span>
               </div>
               <div class="specimen-icon-body">
                 <div class="specimen-icon-name">Left / right arrows <em class="specimen-flag">dup</em></div>
@@ -2170,7 +2170,7 @@
           renderSwatchCell(row.querySelector('[data-cell="light"]'), light[token] || row.dataset.light);
           renderSwatchCell(row.querySelector('[data-cell="dark"]'), dark[token] || row.dataset.dark);
         });
-        const pairs = [{"label":"Body text on canvas","lightFg":"var(--pp-text)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-text)","darkBg":"var(--pp-canvas)","kind":"normal"},{"label":"Body text on surface","lightFg":"var(--pp-text)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-text)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Body text on raised","lightFg":"var(--pp-text)","lightBg":"var(--pp-raised)","darkFg":"var(--pp-text)","darkBg":"var(--pp-raised)","kind":"normal"},{"label":"Navy heading on surface","lightFg":"var(--pp-navy)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-navy)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Muted text on canvas","lightFg":"var(--pp-muted)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-canvas)","kind":"normal"},{"label":"Muted text on surface","lightFg":"var(--pp-muted)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Muted text on raised","lightFg":"var(--pp-muted)","lightBg":"var(--pp-raised)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-raised)","kind":"normal"},{"label":"Muted text on soft blue","lightFg":"var(--pp-muted)","lightBg":"var(--pp-soft-blue)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-soft-blue)","kind":"normal"},{"label":"Blue link on canvas","lightFg":"var(--pp-blue)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-blue)","darkBg":"var(--pp-canvas)","kind":"normal"},{"label":"Blue link on surface","lightFg":"var(--pp-blue)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-blue)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Blue link on raised","lightFg":"var(--pp-blue)","lightBg":"var(--pp-raised)","darkFg":"var(--pp-blue)","darkBg":"var(--pp-raised)","kind":"normal"},{"label":"Primary button text","lightFg":"#ffffff","lightBg":"var(--pp-blue)","darkFg":"#132b3a","darkBg":"var(--pp-blue)","kind":"normal"},{"label":"Primary button hover","lightFg":"#ffffff","lightBg":"#174a6b","darkFg":"#132b3a","darkBg":"#6ca7ca","kind":"normal"},{"label":"Project cutlist link","lightFg":"#ffffff","lightBg":"var(--pp-blue)","darkFg":"var(--pp-canvas)","darkBg":"var(--pp-blue)","kind":"normal"},{"label":"Warning text on warning bg","lightFg":"var(--pp-warning-text)","lightBg":"var(--pp-warning-bg)","darkFg":"var(--pp-warning-text)","darkBg":"var(--pp-warning-bg)","kind":"normal"},{"label":"Danger text on surface","lightFg":"var(--pp-danger)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-danger)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Danger text on danger bg","lightFg":"var(--pp-danger)","lightBg":"var(--pp-danger-bg)","darkFg":"var(--pp-danger)","darkBg":"var(--pp-danger-bg)","kind":"normal"},{"label":"Delete confirm button (.primary)","lightFg":"#ffffff","lightBg":"var(--pp-danger)","darkFg":"#132b3a","darkBg":"var(--pp-danger)","kind":"normal"},{"id":"rotX","label":"Rotation X active button","lightFg":"#ffffff","lightBg":"#ee6666","darkFg":"#ffffff","darkBg":"#ee6666","kind":"normal"},{"id":"rotY","label":"Rotation Y active button","lightFg":"#ffffff","lightBg":"#3f9f60","darkFg":"#ffffff","darkBg":"#3f9f60","kind":"normal"},{"id":"rotZ","label":"Rotation Z active button","lightFg":"#ffffff","lightBg":"#367cad","darkFg":"#ffffff","darkBg":"#367cad","kind":"normal"},{"id":"scopeErr","label":"Planning scope error (.planning-scope-error)","lightFg":"#9c302b","lightBg":"var(--pp-surface)","darkFg":"#9c302b","darkBg":"var(--pp-surface)","kind":"normal"},{"id":"measErr","label":"Measurement box error (.design-measurement-box label small)","lightFg":"#a52f2f","lightBg":"var(--pp-surface)","darkFg":"#a52f2f","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Home intro subtitle","lightFg":"#cfdee7","lightBg":"#173b56","darkFg":"#cfdee7","darkBg":"#173b56","kind":"normal"},{"label":"Home intro accent span","lightFg":"#8ac3df","lightBg":"#173b56","darkFg":"#8ac3df","darkBg":"#173b56","kind":"large"},{"id":"dado","label":"3D Dado label (app #edf3f5 canvas)","lightFg":"#16384a","lightBg":"#edf3f5","darkFg":"#16384a","darkBg":"#edf3f5","kind":"normal"},{"label":"Dark axis badge (.design-axis-label)","lightFg":"#405967","lightBg":"#f8fbfc","darkFg":"#d6e2e8","darkBg":"#213540dd","kind":"normal"},{"label":"Dark canvas alert (.design-canvas-alert)","lightFg":"#543c18","lightBg":"#fff8e9","darkFg":"#f1d9a8","darkBg":"#3b3020","kind":"normal"},{"label":"Focus ring (--pp-focus) on surface","lightFg":"var(--pp-focus)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-focus)","darkBg":"var(--pp-surface)","kind":"ui"},{"label":"Focus ring (--pp-focus) on canvas","lightFg":"var(--pp-focus)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-focus)","darkBg":"var(--pp-canvas)","kind":"ui"},{"id":"focusVisible","label":"Global :focus-visible (#276a91) on surface","lightFg":"#276a91","lightBg":"var(--pp-surface)","darkFg":"#276a91","darkBg":"var(--pp-surface)","kind":"ui"},{"id":"focusVisibleCanvas","label":"Global :focus-visible (#276a91) on canvas","lightFg":"#276a91","lightBg":"var(--pp-canvas)","darkFg":"#276a91","darkBg":"var(--pp-canvas)","kind":"ui"},{"label":"Border on surface (decorative divider)","lightFg":"var(--pp-border)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-border)","darkBg":"var(--pp-surface)","kind":"info"}];
+        const pairs = [{"label":"Body text on canvas","lightFg":"var(--pp-text)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-text)","darkBg":"var(--pp-canvas)","kind":"normal"},{"label":"Body text on surface","lightFg":"var(--pp-text)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-text)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Body text on raised","lightFg":"var(--pp-text)","lightBg":"var(--pp-raised)","darkFg":"var(--pp-text)","darkBg":"var(--pp-raised)","kind":"normal"},{"label":"Navy heading on surface","lightFg":"var(--pp-navy)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-navy)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Muted text on canvas","lightFg":"var(--pp-muted)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-canvas)","kind":"normal"},{"label":"Muted text on surface","lightFg":"var(--pp-muted)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Muted text on raised","lightFg":"var(--pp-muted)","lightBg":"var(--pp-raised)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-raised)","kind":"normal"},{"label":"Muted text on soft blue","lightFg":"var(--pp-muted)","lightBg":"var(--pp-soft-blue)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-soft-blue)","kind":"normal"},{"label":"Blue link on canvas","lightFg":"var(--pp-blue)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-blue)","darkBg":"var(--pp-canvas)","kind":"normal"},{"label":"Blue link on surface","lightFg":"var(--pp-blue)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-blue)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Blue link on raised","lightFg":"var(--pp-blue)","lightBg":"var(--pp-raised)","darkFg":"var(--pp-blue)","darkBg":"var(--pp-raised)","kind":"normal"},{"label":"Primary button text","lightFg":"#ffffff","lightBg":"var(--pp-blue)","darkFg":"#132b3a","darkBg":"var(--pp-blue)","kind":"normal"},{"label":"Primary button hover","lightFg":"#ffffff","lightBg":"#174a6b","darkFg":"#132b3a","darkBg":"#6ca7ca","kind":"normal"},{"label":"Project cutlist link","lightFg":"#ffffff","lightBg":"var(--pp-blue)","darkFg":"var(--pp-canvas)","darkBg":"var(--pp-blue)","kind":"normal"},{"label":"Warning text on warning bg","lightFg":"var(--pp-warning-text)","lightBg":"var(--pp-warning-bg)","darkFg":"var(--pp-warning-text)","darkBg":"var(--pp-warning-bg)","kind":"normal"},{"label":"Danger text on surface","lightFg":"var(--pp-danger)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-danger)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Danger text on danger bg","lightFg":"var(--pp-danger)","lightBg":"var(--pp-danger-bg)","darkFg":"var(--pp-danger)","darkBg":"var(--pp-danger-bg)","kind":"normal"},{"label":"Delete confirm button (.primary)","lightFg":"#ffffff","lightBg":"var(--pp-danger)","darkFg":"#132b3a","darkBg":"var(--pp-danger)","kind":"normal"},{"id":"rotX","label":"Rotation X active button","lightFg":"#fff","lightBg":"#ee6666","darkFg":"#fff","darkBg":"#ee6666","kind":"normal"},{"id":"rotY","label":"Rotation Y active button","lightFg":"#fff","lightBg":"#3f9f60","darkFg":"#fff","darkBg":"#3f9f60","kind":"normal"},{"id":"rotZ","label":"Rotation Z active button","lightFg":"#fff","lightBg":"#367cad","darkFg":"#fff","darkBg":"#367cad","kind":"normal"},{"id":"scopeErr","findingGroup":"dark-hardcoded","label":"Planning scope error (.planning-scope-error)","lightFg":"#9c302b","lightBg":"var(--pp-surface)","darkFg":"#9c302b","darkBg":"var(--pp-surface)","kind":"normal"},{"id":"measErr","findingGroup":"dark-hardcoded","label":"Measurement box error (.design-measurement-box label small)","lightFg":"#a52f2f","lightBg":"var(--pp-surface)","darkFg":"#a52f2f","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Home intro subtitle","lightFg":"#cfdee7","lightBg":"#173b56","darkFg":"#cfdee7","darkBg":"#173b56","kind":"normal"},{"label":"Home intro accent span","lightFg":"#8ac3df","lightBg":"#173b56","darkFg":"#8ac3df","darkBg":"#173b56","kind":"large"},{"id":"dado","label":"3D Dado label (app #edf3f5 canvas)","lightFg":"#16384a","lightBg":"#edf3f5","darkFg":"#16384a","darkBg":"#edf3f5","kind":"normal"},{"label":"Dark axis badge (.design-axis-label)","lightFg":"#405967","lightBg":"#f8fbfcdd","darkFg":"#d6e2e8","darkBg":"#213540dd","kind":"normal"},{"label":"Dark canvas alert (.design-canvas-alert)","lightFg":"#543c18","lightBg":"#fff8e9","darkFg":"#f1d9a8","darkBg":"#3b3020","kind":"normal"},{"label":"Focus ring (--pp-focus) on surface","lightFg":"var(--pp-focus)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-focus)","darkBg":"var(--pp-surface)","kind":"ui"},{"label":"Focus ring (--pp-focus) on canvas","lightFg":"var(--pp-focus)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-focus)","darkBg":"var(--pp-canvas)","kind":"ui"},{"id":"focusVisible","findingGroup":"dark-hardcoded","label":"Global :focus-visible on surface","lightFg":"#276a91","lightBg":"var(--pp-surface)","darkFg":"#276a91","darkBg":"var(--pp-surface)","kind":"ui"},{"id":"focusVisibleCanvas","findingGroup":"dark-hardcoded","label":"Global :focus-visible on canvas","lightFg":"#276a91","lightBg":"var(--pp-canvas)","darkFg":"#276a91","darkBg":"var(--pp-canvas)","kind":"ui"},{"label":"Border on surface (decorative divider)","lightFg":"var(--pp-border)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-border)","darkBg":"var(--pp-surface)","kind":"info"}];
         const makeContrastCell = (fg, bg, kind) => {
           const td = document.createElement('td');
           const r = contrastRatio(fg, bg);

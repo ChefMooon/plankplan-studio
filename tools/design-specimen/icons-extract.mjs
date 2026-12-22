@@ -282,8 +282,8 @@ export function extractStaticInlineSvgs(repoRoot, relFiles, metaByName = {}, svg
           continue;
         }
         const meta = metaByName[compName] ?? metaByName[baseName] ?? {};
-        const size = meta.size ?? 18;
         const cssAttrs = meta.cssClass ? (svgCssRules.get(meta.cssClass) || {}) : {};
+        const size = cssAttrs.width ? Number(cssAttrs.width) : (meta.size ?? 18);
         const merged = mergeSvgAttrs(wrapperAttrs, cssAttrs, size);
         const svg = `<svg ${merged}>${inner.replace(/\s+/g, ' ').replace(/>\s+</g, '><')}</svg>`;
         const viewBox = /\bviewBox="([^"]+)"/.exec(svg)?.[1] ?? '0 0 24 24';
@@ -346,7 +346,7 @@ export function extractStaticInlineSvgs(repoRoot, relFiles, metaByName = {}, svg
         cssAttrs = { ...cssAttrs, ...svgCssRules.get(meta.cssClass) };
       }
 
-      const size = meta.size ?? (cssAttrs.width ? Number(cssAttrs.width) : 20);
+      const size = cssAttrs.width ? Number(cssAttrs.width) : (meta.size ?? 20);
       const svg = normalizeJsxSvg(raw, cssAttrs, size);
       const viewBox = /\bviewBox="([^"]+)"/.exec(svg)?.[1] ?? '0 0 24 24';
       const strokeWidth = /(?:^|\s)stroke-width="([^"]+)"/.exec(svg)?.[1] ?? '';
