@@ -651,6 +651,155 @@
       }
       .specimen-details > div { margin-top: 10px; }
 
+      /* Icon specimen grid & brand asset cards */
+      .specimen-icon-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+        gap: 10px;
+      }
+
+      .specimen-icon-card {
+        display: grid;
+        grid-template-columns: 74px minmax(0, 1fr);
+        border: 1px solid var(--pp-border);
+        border-radius: 10px;
+        background: var(--pp-surface);
+        overflow: hidden;
+      }
+
+      .specimen-icon-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 12px 8px;
+        background: var(--pp-raised);
+        border-right: 1px solid var(--pp-border);
+        color: var(--pp-navy);
+      }
+
+      .specimen-icon-stage-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .specimen-icon-stage svg {
+        display: block;
+        flex: none;
+      }
+
+      .specimen-icon-size-caption {
+        font-size: 10px;
+        color: var(--pp-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .specimen-glyph-sample {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        color: var(--pp-navy);
+      }
+
+      .specimen-icon-body {
+        display: grid;
+        align-content: start;
+        gap: 5px;
+        padding: 10px 12px;
+        min-width: 0;
+      }
+
+      .specimen-icon-name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        font-weight: 650;
+        color: var(--pp-navy);
+      }
+
+      .specimen-icon-name .specimen-flag {
+        margin-left: 0;
+      }
+
+      .specimen-icon-body .specimen-chips,
+      .specimen-brand-info .specimen-chips {
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--pp-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .specimen-icon-usage {
+        margin: 0;
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--pp-muted);
+        overflow-wrap: anywhere;
+      }
+
+      .specimen-icon-meta {
+        font-size: 10px;
+        color: var(--pp-muted);
+      }
+
+      .specimen-brand-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 12px;
+      }
+
+      .specimen-brand-card {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        border: 1px solid var(--pp-border);
+        border-radius: 12px;
+        background: var(--pp-surface);
+        overflow: hidden;
+      }
+
+      .specimen-brand-preview {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        min-height: 96px;
+        padding: 16px;
+        background:
+          linear-gradient(45deg, var(--pp-raised) 25%, transparent 25%),
+          linear-gradient(-45deg, var(--pp-raised) 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, var(--pp-raised) 75%),
+          linear-gradient(-45deg, transparent 75%, var(--pp-raised) 75%);
+        background-size: 16px 16px;
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        border-bottom: 1px solid var(--pp-border);
+      }
+
+      .specimen-brand-preview img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border-radius: 6px;
+      }
+
+      .specimen-brand-preview .brand-og-preview {
+        width: 100%;
+        max-width: 240px;
+        border: 1px solid var(--pp-border);
+      }
+
+      .specimen-brand-info {
+        display: grid;
+        align-content: start;
+        gap: 6px;
+        padding: 12px 14px;
+      }
+
       @media (max-width: 760px) {
         .specimen-topbar { position: static; }
         .specimen-nav { margin-left: 0; }
@@ -676,6 +825,7 @@
           <a href="#sec-numeric">Numbers</a>
           <a href="#sec-diagrams">Diagrams &amp; 3D</a>
           <a href="#sec-weights">Weights</a>
+          <a href="#icons">Icons</a>
         </nav>
 
         <div
@@ -707,6 +857,7 @@
           <div><dt>Family</dt><dd>Inter Variable</dd></div>
           <div><dt>Weights in use</dt><dd>400 to 750</dd></div>
           <div><dt>Smallest to largest</dt><dd>9px to 53px</dd></div>
+          <div><dt>UI icons</dt><dd>53 SVGs + 12 glyphs</dd></div>
         </dl>
         <div class="specimen-findings">
           <h2>Worth a look</h2>
@@ -715,6 +866,10 @@
             <li><a href="#sec-diagrams">Move-axis badge falls back</a><span>Asks for Inter, which is not loaded</span></li>
             <li><a href="#sec-diagrams">Undefined font variable</a><span>3D annotations use --pp-font</span></li>
             <li><a href="#sec-diagrams">Dado label is faint in dark</a><span>Seen on this page; not checked in the app</span></li>
+            <li><a href="#sec-icons-lucide">Mixed icon libraries</a><span>lucide-react is loaded for 1 icon alongside Phosphor and custom SVGs</span></li>
+            <li><a href="#sec-icons-inline">Duplicate icons for one action</a><span>6 disclosure chevrons, 2 info icons, 2 menus, 2 adds, 2 checks</span></li>
+            <li><a href="#sec-icons-inline">Mismatched stroke weights</a><span>Custom SVGs span 1.6 to 2.0; Phosphor mixes regular and bold</span></li>
+            <li><a href="#sec-icons-glyphs">12 text glyphs used as icons</a><span>Includes ⚠ emoji risk and ⠿ reused for reorder and numeric scrub</span></li>
           </ul>
         </div>
       </section>
@@ -1131,6 +1286,928 @@
             <code>sub, sup</code>, and form-control font inheritance) are copied into a lower
             <code>@layer preflight</code> layer on this page.
           </div>
+          </details>
+        </div>
+      </section>
+
+      <section id="icons" class="specimen-chapter" aria-labelledby="icons-heading">
+        <div class="specimen-chapter-head">
+          <h2 id="icons-heading">Icons</h2>
+          <p>
+            Every UI icon currently shipped in <code>src/</code>, rendered at its real pixel size(s) in light and dark,
+            followed by app and brand icons. Inline SVG copies of library and component icons are embedded below so
+            this page opens straight from disk without Vite; app and brand assets load directly from source files.
+          </p>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-phosphor">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-phosphor">Phosphor Icons</h3>
+            <span><code>@phosphor-icons/react</code> v2.1.10 · MIT licence · 19 icons · <code>256×256</code> filled paths</span>
+          </div>
+
+          <div class="specimen-icon-grid">
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg>
+                <span class="specimen-icon-size-caption">16px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">ArrowRight <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>16px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Open cutlist &amp; Open design links in <code>project-card.tsx</code> (duplicates <code>→</code> in preview)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="17" height="17" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z"/></svg>
+                <span class="specimen-icon-size-caption">17px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">ArrowSquareOut</div>
+                <div class="specimen-chips"><span>17px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Explore workspace preview button in <code>routes/index.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg>
+                <span class="specimen-icon-size-caption">16px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">CaretDown <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>16px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Material &amp; stock collapse toggles in <code>MaterialsStockEditor.tsx</code> (1 of 6 chevrons)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg>
+                <span class="specimen-icon-size-caption">16px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Check <em class="specimen-flag">bold</em> <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>16px</span><span>bold</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Mobile compact save-status badge in <code>ProjectSaveStatus.tsx</code> (duplicates <code>✓</code> in Select)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="17" height="17" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg>
+                <span class="specimen-icon-size-caption">17px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Copy</div>
+                <div class="specimen-chips"><span>17px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Duplicate project menu item in <code>project-card.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M223.68,66.15,135.68,18h0a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32h0l80.34,44L128,120,47.66,76ZM40,90l80,43.78v85.79L40,175.82Zm96,129.57V133.82L216,90v85.78Z"/></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Cube</div>
+                <div class="specimen-chips"><span>18px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Open design link in <code>project-card.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="22" height="22" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M144,128a16,16,0,1,1-16-16A16,16,0,0,1,144,128ZM60,112a16,16,0,1,0,16,16A16,16,0,0,0,60,112Zm136,0a16,16,0,1,0,16,16A16,16,0,0,0,196,112Z"/></svg>
+                <span class="specimen-icon-size-caption">22px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">DotsThree <em class="specimen-flag">bold</em> <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>22px</span><span>bold</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Project card actions menu in <code>project-card.tsx</code> (duplicates <code>⋯</code> in QuickActions)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row">
+                  <svg width="17" height="17" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></svg>
+                  <svg width="21" height="21" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></svg>
+                </div>
+                <span class="specimen-icon-size-caption">17px · 21px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Info <em class="specimen-flag">dup</em> <em class="specimen-flag">2 meanings</em></div>
+                <div class="specimen-chips"><span>17px / 21px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Project info menu (<code>project-card.tsx</code>), About workspace &amp; Legacy recovery notice (<code>routes/index.tsx</code>); duplicates <code>ProjectInfoButton</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z"/></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">ListChecks</div>
+                <div class="specimen-chips"><span>18px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Open cutlist link in <code>project-card.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="12" height="12" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></svg>
+                <span class="specimen-icon-size-caption">12px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">LockSimple</div>
+                <div class="specimen-chips"><span>12px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Locked material type indicator in <code>MaterialTypeToggle.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row">
+                  <svg width="14" height="14" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Z"/></svg>
+                  <svg width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Z"/></svg>
+                </div>
+                <span class="specimen-icon-size-caption">14px · 18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Monitor</div>
+                <div class="specimen-chips"><span>14px / 18px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">System theme option in <code>theme-toggle.tsx</code> (14px desktop, 18px mobile cycle)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row">
+                  <svg width="14" height="14" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></svg>
+                  <svg width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></svg>
+                </div>
+                <span class="specimen-icon-size-caption">14px · 18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Moon</div>
+                <div class="specimen-chips"><span>14px / 18px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Dark theme option in <code>theme-toggle.tsx</code> (14px desktop, 18px mobile cycle)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Plus <em class="specimen-flag">bold</em> <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>18px</span><span>bold</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">New project button &amp; empty state in <code>routes/index.tsx</code> (duplicates <code>＋</code> in Cutlist)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="15" height="15" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M235.32,73.37,182.63,20.69a16,16,0,0,0-22.63,0L20.68,160a16,16,0,0,0,0,22.63l52.69,52.68a16,16,0,0,0,22.63,0L235.32,96A16,16,0,0,0,235.32,73.37ZM84.68,224,32,171.31l32-32,26.34,26.35a8,8,0,0,0,11.32-11.32L75.31,128,96,107.31l26.34,26.35a8,8,0,0,0,11.32-11.32L107.31,96,128,75.31l26.34,26.35a8,8,0,0,0,11.32-11.32L139.31,64l32-32L224,84.69Z"/></svg>
+                <span class="specimen-icon-size-caption">15px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Ruler</div>
+                <div class="specimen-chips"><span>15px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Custom stock source option in <code>StockCreationForm.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="15" height="15" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"/></svg>
+                <span class="specimen-icon-size-caption">15px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Stack</div>
+                <div class="specimen-chips"><span>15px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Preset stock source option in <code>StockCreationForm.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row">
+                  <svg width="14" height="14" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></svg>
+                  <svg width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></svg>
+                </div>
+                <span class="specimen-icon-size-caption">14px · 18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Sun</div>
+                <div class="specimen-chips"><span>14px / 18px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Light theme option in <code>theme-toggle.tsx</code> (14px desktop, 18px mobile cycle)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="17" height="17" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"/></svg>
+                <span class="specimen-icon-size-caption">17px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Trash</div>
+                <div class="specimen-chips"><span>17px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Delete project menu item in <code>project-card.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"/></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">UploadSimple</div>
+                <div class="specimen-chips"><span>18px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Import project button in <code>routes/index.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="17" height="17" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg>
+                <span class="specimen-icon-size-caption">17px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">X</div>
+                <div class="specimen-chips"><span>17px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Close buttons in workspace info &amp; recovery popovers (<code>routes/index.tsx</code>)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-lucide">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-lucide">Lucide Icons</h3>
+            <span><code>lucide-react</code> v1.21.0 · ISC licence · 1 icon · <code>24×24</code> stroke-width 2</span>
+          </div>
+
+          <div class="specimen-icon-grid">
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                <span class="specimen-icon-size-caption">13px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">ChevronDown <em class="specimen-flag">mixed lib</em> <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>13px</span><span>sw 2</span><span>ISC</span></div>
+                <p class="specimen-icon-usage">Sole <code>lucide-react</code> icon in the app; Board cuts &amp; Cut order toggles in <code>CutPlan.tsx</code></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-design-tools">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-design-tools">Design Tool Icons</h3>
+            <span><code>src/assets/design-tools/*.svg</code> · MIT (repo) · 14 icons · <code>24×24</code> · stroke-width 1.8 · rendered at 20px</span>
+          </div>
+
+          <div class="specimen-icon-grid">
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5 18.5 14l-6.2.8-3.1 5.7L5 3.5Z"/><path d="m12.3 14.8 3 5.1"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Select</div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>Space</span></div>
+                <p class="specimen-icon-usage"><code>select.svg</code> · <code>DesignToolRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Line</div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>L</span></div>
+                <p class="specimen-icon-usage"><code>line.svg</code> · <code>DesignToolRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Rectangle</div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>R</span></div>
+                <p class="specimen-icon-usage"><code>rectangle.svg</code> · <code>DesignToolRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-4 7 4-7 4-7-4Z"/><path d="M5 12v5l7 4 7-4v-5M12 16v5M12 2v8m-3-3 3 3 3-3"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Push / Pull</div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>P</span></div>
+                <p class="specimen-icon-usage"><code>push-pull.svg</code> · <code>DesignToolRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 14 8.8-9a2 2 0 0 1 2.8 0l3.4 3.4a2 2 0 0 1 0 2.8L11 19.5H7L4.5 17a2.1 2.1 0 0 1 0-3Z"/><path d="m9 9.5 6.5 6.5M11 19.5h9"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Eraser</div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>E</span></div>
+                <p class="specimen-icon-usage"><code>erase.svg</code> · <code>DesignToolRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3 9 6m3-3 3 3m-3 15-3-3m3 3 3-3M3 12l3-3m-3 3 3 3m15-3-3-3m3 3-3 3"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Move</div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>M</span></div>
+                <p class="specimen-icon-usage"><code>move.svg</code> · <code>DesignToolRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8V4l-3 3a8 8 0 1 0 2.1 8"/><path d="M20 4h-4"/><circle cx="12" cy="12" r="1.5"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Rotate</div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>Q</span></div>
+                <p class="specimen-icon-usage"><code>rotate.svg</code> · <code>DesignToolRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M11 5h8v8"/><path d="M5 19h5M5 19v-5"/><circle cx="5" cy="19" r="1.3"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Scale</div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>S</span></div>
+                <p class="specimen-icon-usage"><code>scale.svg</code> · <code>DesignToolRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h1.2A3.7 3.7 0 0 0 21 11C21 6.6 17 3 12 3Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.7" r="1"/><circle cx="15.5" cy="8" r="1"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Paint</div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>B</span></div>
+                <p class="specimen-icon-usage"><code>paint.svg</code> · <code>DesignToolRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(-35 12 12)"/><path d="m18.4 4.8 1.3 3.3-3.5-.5"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Orbit</div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>O</span></div>
+                <p class="specimen-icon-usage"><code>orbit.svg</code> · <code>DesignToolRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6c0 4-2.5 7-6.5 7H12c-2 0-3.5-1-4.5-2.5L4 14a1.7 1.7 0 0 1 2.8-2L8 13"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Pan</div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>H</span></div>
+                <p class="specimen-icon-usage"><code>pan.svg</code> · <code>DesignToolRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14.5a4.5 4.5 0 0 1 0-6.4l2.6-2.6a4.5 4.5 0 0 1 6.4 0l4.5 4.5-7 7-3-3-3.5.5Z"/><path d="m12 7 4.5 4.5M9.5 9.5l2 2m.5-4.5 2 2M8 14l2-2"/><path d="M17 10h3v6h-3"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Tape Measure</div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>T</span></div>
+                <p class="specimen-icon-usage"><code>measure.svg</code> · <code>DesignToolRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M12 6v12M9 18h6"/><path d="M19 18h3"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Text <em class="specimen-flag">doc drift</em></div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>A</span></div>
+                <p class="specimen-icon-usage"><code>text.svg</code> · <code>DesignToolRail</code> (omitted from <code>design-tool-icons.md</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7v10M20 7v10M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Dimensions <em class="specimen-flag">doc drift</em></div>
+                <div class="specimen-chips"><span>20px</span><span>sw 1.8</span><span>D</span></div>
+                <p class="specimen-icon-usage"><code>dimensions.svg</code> · <code>DesignToolRail</code> (omitted from <code>design-tool-icons.md</code>)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-inline">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-inline">Inline Component SVGs</h3>
+            <span>Project-authored in <code>src/components/</code> · MIT (repo) · 19 icons · stroke-width 1.6 to 2.0</span>
+          </div>
+
+          <div class="specimen-icon-grid">
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 15 13-11 5 3-13 11-5-3Z"/><path d="M3 15v4l5 3L21 11V7M8 18v4"/><path d="m7 13 9-7M9 14l5-4"/></svg>
+                <span class="specimen-icon-size-caption">23px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">MaterialTypeIcon (linear) <em class="specimen-flag">sw 1.6</em></div>
+                <div class="specimen-chips"><span>23px</span><span>24×24</span><span>sw 1.6</span></div>
+                <p class="specimen-icon-usage"><code>MaterialTypeIcon.tsx</code> · <code>MaterialTypeToggle</code> (parts &amp; materials)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 12-6 8 10-12 6L2 9Z"/><path d="M2 9v3l8 10 12-6v-3M10 19v3"/></svg>
+                <span class="specimen-icon-size-caption">23px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">MaterialTypeIcon (sheet) <em class="specimen-flag">sw 1.6</em></div>
+                <div class="specimen-chips"><span>23px</span><span>24×24</span><span>sw 1.6</span></div>
+                <p class="specimen-icon-usage"><code>MaterialTypeIcon.tsx</code> · <code>MaterialTypeToggle</code> (parts &amp; materials)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5M8 17h8"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">DesignPanelIcon (entity) <em class="specimen-flag">sw 1.7</em></div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.7</span></div>
+                <p class="specimen-icon-usage"><code>DesignPanelIcon.tsx</code> · Entity Info tab in <code>DesignInfoRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v13H4zM4 7l3-4h10l3 4"/><path d="M8 11h8M8 15h5"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">DesignPanelIcon (materials) <em class="specimen-flag">sw 1.7</em></div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.7</span></div>
+                <p class="specimen-icon-usage"><code>DesignPanelIcon.tsx</code> · Materials tab in <code>DesignInfoRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4.5 7.8 7.5 4.4 7.5-4.4M12 12.2V21"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">DesignPanelIcon (components) <em class="specimen-flag">sw 1.7</em></div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.7</span></div>
+                <p class="specimen-icon-usage"><code>DesignPanelIcon.tsx</code> · Components tab in <code>DesignInfoRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/><path d="M7 9h10M7 13h6"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">DesignPanelIcon (display) <em class="specimen-flag">sw 1.7</em></div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.7</span></div>
+                <p class="specimen-icon-usage"><code>DesignPanelIcon.tsx</code> · Display tab in <code>DesignInfoRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4M4 20h16"/><path d="m7 16 4-5 3 2 5-7"/><circle cx="7" cy="16" r="1"/><circle cx="11" cy="11" r="1"/><circle cx="14" cy="13" r="1"/><circle cx="19" cy="6" r="1"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">DesignPanelIcon (model) <em class="specimen-flag">sw 1.7</em></div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.7</span></div>
+                <p class="specimen-icon-usage"><code>DesignPanelIcon.tsx</code> · Model Info tab in <code>DesignInfoRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20 8 8h8l5 12z"/><path d="M8 8 3 4M16 8l5-4"/></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">PerspectiveIcon</div>
+                <div class="specimen-chips"><span>18px</span><span>24×24</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>DesignViewIcons.tsx</code> · Camera projection picker in <code>DesignViewControls</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h12v12H4z"/><path d="m4 8 4-4h12l-4 4M20 4v12l-4 4"/></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">OrthographicIcon</div>
+                <div class="specimen-chips"><span>18px</span><span>24×24</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>DesignViewIcons.tsx</code> · Camera projection picker in <code>DesignViewControls</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">FrameModelIcon</div>
+                <div class="specimen-chips"><span>18px</span><span>24×24</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>DesignViewIcons.tsx</code> · Frame model action in <code>DesignViewControls</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.2"/></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">FrameSelectionIcon</div>
+                <div class="specimen-chips"><span>18px</span><span>24×24</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>DesignViewIcons.tsx</code> · Frame selection action in <code>DesignViewControls</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">HelpIcon</div>
+                <div class="specimen-chips"><span>18px</span><span>24×24</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>DesignViewIcons.tsx</code> · Keyboard shortcuts trigger in <code>DesignViewControls</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v6m-2 0h4"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg>
+                <span class="specimen-icon-size-caption">22px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">ProjectInfoButton <em class="specimen-flag">dup</em> <em class="specimen-flag">sw 2</em></div>
+                <div class="specimen-chips"><span>22px</span><span>24×24</span><span>sw 2</span></div>
+                <p class="specimen-icon-usage"><code>ProjectInfoButton.tsx</code> · Project Info trigger in Cutlist &amp; Design nav (duplicates Phosphor <code>Info</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
+                <span class="specimen-icon-size-caption">22px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Back arrow <em class="specimen-flag">dup</em> <em class="specimen-flag">sw 2</em></div>
+                <div class="specimen-chips"><span>22px</span><span>24×24</span><span>sw 2</span></div>
+                <p class="specimen-icon-usage"><code>ProjectNavigation.tsx</code> · All projects back link (duplicates <code>←</code> in preview)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 6 4.5 4 4.5-4"/></svg>
+                <span class="specimen-icon-size-caption">15px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Material form chevron <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>15px</span><span>16×16</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>MaterialsStockEditor.tsx</code> · Show/hide material form button (1 of 6 chevrons)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7 5 5 5-5"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Part expand chevron <em class="specimen-flag">dup</em> <em class="specimen-flag">sw 2</em></div>
+                <div class="specimen-chips"><span>20px</span><span>20×20</span><span>sw 2</span></div>
+                <p class="specimen-icon-usage"><code>PartDisclosure.tsx</code> · Expand/collapse part row details (1 of 6 chevrons)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+                <span class="specimen-icon-size-caption">16px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Select chevron <em class="specimen-flag">dup</em> <em class="specimen-flag">sw 1.6</em></div>
+                <div class="specimen-chips"><span>16px</span><span>16×16</span><span>sw 1.6</span></div>
+                <p class="specimen-icon-usage"><code>ui/select.tsx</code> · Combobox trigger chevron across Cutlist &amp; Design (1 of 6 chevrons)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4 6 6-6 6M4 4l6 6-6 6"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Drawer collapse (»)</div>
+                <div class="specimen-chips"><span>20px</span><span>20×20</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>DesignInfoRail.tsx</code> · Close Design info drawer</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 8 6l4.5 4.5"/></svg>
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5 8 10l4.5-4.5"/></svg>
+                </div>
+                <span class="specimen-icon-size-caption">14px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Rail scroll chevrons <em class="specimen-flag">dup</em> <em class="specimen-flag">sw 2</em></div>
+                <div class="specimen-chips"><span>14px</span><span>16×16</span><span>sw 2</span></div>
+                <p class="specimen-icon-usage"><code>DesignToolRail.tsx</code> · Scroll up/down overflow buttons (1 of 6 chevrons)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-glyphs">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-glyphs">Text &amp; Unicode Glyphs Used as Icons</h3>
+            <span>12 glyphs · rendered from Inter Variable or OS fallback fonts · no SVG</span>
+          </div>
+
+          <div class="specimen-icon-grid">
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 13px;">⚠</span>
+                <span class="specimen-icon-size-caption">13px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Warning sign <em class="specimen-flag">emoji risk</em></div>
+                <div class="specimen-chips"><span>U+26A0</span><span>13px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Cut plan warning prefix in <code>CutPlan.tsx</code> (may render as colour emoji on some OSes)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 12px;">＋</span>
+                <span class="specimen-icon-size-caption">12px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Fullwidth plus <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>U+FF0B</span><span>12px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Add part, Add stock, Create material in Cutlist (duplicates Phosphor <code>Plus</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 15px;">⋯</span>
+                <span class="specimen-icon-size-caption">15px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Midline ellipsis <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>U+22EF</span><span>15px</span><span>text</span></div>
+                <p class="specimen-icon-usage"><code>QuickActions.tsx</code> menu trigger for parts, materials &amp; stocks (duplicates Phosphor <code>DotsThree</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 12px;">✓</span>
+                <span class="specimen-icon-size-caption">12px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Check mark <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>U+2713</span><span>12px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Selected option indicator in <code>ui/select.tsx</code> (duplicates Phosphor <code>Check</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row">
+                  <span class="specimen-glyph-sample" style="font-size: 14px;">⠿</span>
+                  <span class="specimen-glyph-sample" style="font-size: 17px;">⠿</span>
+                </div>
+                <span class="specimen-icon-size-caption">14px · 17px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Braille 6-dot grip <em class="specimen-flag">2 meanings</em></div>
+                <div class="specimen-chips"><span>U+283F</span><span>14px / 17px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Used both for drag-to-reorder rows (<code>cutlist.tsx</code>) and vertical numeric scrub (<code>number-stepper.tsx</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row">
+                  <span class="specimen-glyph-sample" style="font-size: 10px;">▲</span>
+                  <span class="specimen-glyph-sample" style="font-size: 10px;">▼</span>
+                </div>
+                <span class="specimen-icon-size-caption">10px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Stepper triangles</div>
+                <div class="specimen-chips"><span>U+25B2 / U+25BC</span><span>10px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Increment &amp; decrement buttons in <code>ui/number-stepper.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 10px;">↻</span>
+                <span class="specimen-icon-size-caption">10px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Clockwise open circle</div>
+                <div class="specimen-chips"><span>U+21BB</span><span>10px</span><span>SVG text</span></div>
+                <p class="specimen-icon-usage">Rotated part indicator in <code>SheetCutDiagram.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 31px; color: var(--pp-blue);">⌂</span>
+                <span class="specimen-icon-size-caption">31px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">House mark</div>
+                <div class="specimen-chips"><span>U+2302</span><span>31px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Empty projects state (<code>.empty-mark</code>) in <code>routes/index.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 36px; color: var(--pp-blue);">◇</span>
+                <span class="specimen-icon-size-caption">62px in app</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">White diamond</div>
+                <div class="specimen-chips"><span>U+25C7</span><span>62px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Standalone 3D preview placeholder (<code>.cube-mark</code>, scaled to 36px here) in <code>design-preview.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row">
+                  <span class="specimen-glyph-sample" style="font-size: 13px;">←</span>
+                  <span class="specimen-glyph-sample" style="font-size: 12px;">→</span>
+                </div>
+                <span class="specimen-icon-size-caption">13px · 12px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Left / right arrows <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>U+2190 / U+2192</span><span>13px / 12px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Back &amp; CTA links in <code>design-preview.tsx</code> (duplicate <code>ProjectNavigation</code> back SVG &amp; Phosphor <code>ArrowRight</code>)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-brand">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-brand">App &amp; Brand Icons</h3>
+            <span>Stock Mix mark · MIT (repo) · 1 editable SVG source + 6 generated PNGs (<code>docs/brand-assets.md</code>)</span>
+          </div>
+
+          <div class="specimen-brand-grid">
+            <div class="specimen-brand-card">
+              <div class="specimen-brand-preview">
+                <img src="../src/assets/brand/stock-mix-v02.svg" width="34" height="34" alt="Stock Mix v02 at 34px" />
+                <img src="../src/assets/brand/stock-mix-v02.svg" width="28" height="28" alt="Stock Mix v02 at 28px" />
+                <img src="../src/assets/brand/stock-mix-v02.svg" width="16" height="16" alt="Stock Mix v02 at 16px" />
+              </div>
+              <div class="specimen-brand-info">
+                <div class="specimen-icon-name">Stock Mix v02 (source SVG &amp; favicon)</div>
+                <div class="specimen-chips"><span>34px / 28px / 16px</span><span>SVG</span><span>MIT</span></div>
+                <p class="specimen-icon-usage"><code>src/assets/brand/stock-mix-v02.svg</code> · Topbar <code>.brand</code> (34px desktop, 28px mobile) and <code>&lt;link rel="icon"&gt;</code> favicon in <code>index.html</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-brand-card">
+              <div class="specimen-brand-preview">
+                <img src="../public/brand/icon-192.png" width="48" height="48" alt="App icon 192px" />
+                <img src="../public/brand/icon-512.png" width="64" height="64" alt="App icon 512px" />
+              </div>
+              <div class="specimen-brand-info">
+                <div class="specimen-icon-name">Web manifest icons (any)</div>
+                <div class="specimen-chips"><span>192×192 / 512×512</span><span>PNG</span><span>transparent</span></div>
+                <p class="specimen-icon-usage"><code>public/brand/icon-192.png</code> &amp; <code>icon-512.png</code> · <code>public/site.webmanifest</code> (<code>purpose: any</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-brand-card">
+              <div class="specimen-brand-preview">
+                <img src="../public/brand/icon-512-maskable.png" width="64" height="64" alt="Maskable app icon 512px" />
+                <img src="../public/brand/apple-touch-icon.png" width="54" height="54" alt="Apple touch icon 180px" />
+              </div>
+              <div class="specimen-brand-info">
+                <div class="specimen-icon-name">Maskable &amp; Apple touch icons</div>
+                <div class="specimen-chips"><span>512×512 / 180×180</span><span>PNG</span><span>white backplate</span></div>
+                <p class="specimen-icon-usage"><code>icon-512-maskable.png</code> (<code>site.webmanifest</code>) &amp; <code>apple-touch-icon.png</code> (<code>index.html</code> iOS home screen)</p>
+              </div>
+            </div>
+
+            <div class="specimen-brand-card">
+              <div class="specimen-brand-preview">
+                <img src="../public/brand/og-image.png" class="brand-og-preview" alt="Open Graph share image 1200x630" />
+              </div>
+              <div class="specimen-brand-info">
+                <div class="specimen-icon-name">Share image (og:image)</div>
+                <div class="specimen-chips"><span>1200×630</span><span>PNG</span><span>#EFF4F7 canvas</span></div>
+                <p class="specimen-icon-usage"><code>public/brand/og-image.png</code> · <code>og:image</code> &amp; Twitter card in <code>index.html</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-brand-card">
+              <div class="specimen-brand-preview">
+                <img src="../public/brand/logo-1024.png" width="64" height="64" alt="Logo 1024px" />
+                <img src="../src/assets/brand/stock-mix-v01.svg" width="34" height="34" alt="Archived Stock Mix v01" />
+              </div>
+              <div class="specimen-brand-info">
+                <div class="specimen-icon-name">Docs export &amp; archived v01</div>
+                <div class="specimen-chips"><span>1024×1024 PNG</span><span>v01 SVG</span><span>MIT</span></div>
+                <p class="specimen-icon-usage"><code>public/brand/logo-1024.png</code> (README / docs) and preserved warm-color original <code>stock-mix-v01.svg</code> (not used in UI)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-notes">
+          <details class="specimen-details">
+            <summary id="sec-icons-notes">Show icon specimen notes &amp; unreferenced starter assets</summary>
+            <div class="specimen-note">
+              <strong>Inline SVG copies on this page:</strong> Library icons (<code>@phosphor-icons/react</code> v2.1.10,
+              <code>lucide-react</code> v1.21.0), Design tool SVGs, and inline component SVGs are embedded as static
+              inline SVG copies so <code>docs/design-specimen.html</code> opens straight from disk via <code>file://</code>
+              without a bundler. Brand assets load via relative paths from <code>src/assets/brand/</code> and
+              <code>public/brand/</code>.
+              <br /><br />
+              <strong>Unreferenced starter files on disk:</strong> <code>public/icons.svg</code>,
+              <code>src/assets/react.svg</code>, and <code>src/assets/vite.svg</code> are present in the repository
+              from the initial Vite scaffold and are not imported or rendered anywhere in the app.
+            </div>
           </details>
         </div>
       </section>

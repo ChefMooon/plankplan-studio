@@ -27,6 +27,26 @@ The initial app icon is the **Stock Mix** SVG, preserved as an editable, version
 - The current SVG colors are blueprint blue `#276A91` and deep navy `#173B56`.
 - Prefer one consistent line-icon style for interface actions. Adjacent labels make decorative icons; icon-only controls need accessible names.
 
+### Iconography
+
+Live specimen: [`docs/design-specimen.html#icons`](design-specimen.html#icons) (opens directly from disk with a light/dark toggle).
+
+| Source | Count | Style / sizes | Licence | Where used | Why |
+| --- | --- | --- | --- | --- | --- |
+| `@phosphor-icons/react` v2.1.10 | 19 | Filled `256×256` paths, `regular` (16) and `bold` (`Check`, `DotsThree`, `Plus`); 12–22 px | MIT | Home dashboard, project cards, theme toggle, save status, Cutlist stock source and material lock | Unknown (primary UI icon library in code; no ADR records the choice) |
+| `lucide-react` v1.21.0 | 1 (`ChevronDown`) | `24×24` stroke-width `2`; 13 px | ISC | Cut plan Board cuts and Cut order disclosure toggles (`CutPlan.tsx`) | Unknown (likely incidental mix alongside Phosphor) |
+| `src/assets/design-tools/*.svg` | 14 | `24×24` outline, stroke-width `1.8`; 20 px | MIT (repo) | Design workspace left tool rail (`DesignToolIcon.tsx`) | Custom woodworking/CAD tool silhouettes (`docs/design-tool-icons.md`; `text.svg` and `dimensions.svg` are not yet listed there) |
+| Inline component SVGs (`src/components/`) | 19 | `16×16`, `20×20`, `24×24` outlines, stroke-width `1.6`–`2.0`; 14–23 px | MIT (repo) | Material type toggle, Design panel tabs and view controls, project nav/info buttons, Cutlist/Select chevrons, rail collapse/scroll | Domain-specific glyphs (`MaterialTypeIcon`, Design views/panels) plus ad-hoc UI chevrons and nav icons |
+| Text & Unicode glyphs | 12 | Font-rendered (10–62 px) | — | Cutlist warnings (`⚠`), add (`＋`), quick actions (`⋯`), reorder/scrub grip (`⠿`), stepper (`▲`/`▼`), select check (`✓`), rotated part (`↻`), empty/preview marks (`⌂`, `◇`), preview arrows (`←`/`→`) | Unknown (lightweight text shortcuts, but vary by OS/font) |
+| App & brand assets (`src/assets/brand/`, `public/brand/`) | 1 SVG + 6 PNGs | Stock Mix v02 SVG (34/28 px topbar, favicon) + generated PNGs (180–1024 px, 1200×630 `og:image`) | MIT (repo) | Topbar, `index.html`, `public/site.webmanifest`, README/docs (`docs/brand-assets.md`) | Single vector source with generated raster exports |
+
+Current inconsistencies flagged in the specimen:
+- **Mixed libraries:** `lucide-react` is imported solely for `ChevronDown` in `CutPlan.tsx`.
+- **Duplicate icons for one action:** six disclosure chevron implementations, two info icons (Phosphor `Info` vs `ProjectInfoButton`), two action-menu icons (`DotsThree` vs `⋯`), two add icons (`Plus` vs `＋`), two checkmarks (`Check` vs `✓`), and SVG vs text arrows (`←`/`→`).
+- **One icon with two meanings:** `⠿` (`U+283F`) is used for both list drag-reorder handles and `NumberStepper` numeric scrubbing; Phosphor `Info` is used for both neutral info popovers and the legacy-data recovery notice.
+- **Mismatched stroke weights:** custom SVGs span `1.6`, `1.7`, `1.8`, and `2.0`, while Phosphor mixes `regular` and `bold`.
+- **Text/Unicode glyphs:** 12 glyphs render from font metrics rather than vector paths, including `⚠` (`U+26A0`), which can render as a colour emoji on some platforms.
+
 ## Color and themes
 
 The application supports light, dark, and system themes. The semantic token values below document the blueprint direction; check the stylesheet for current implementation values.
