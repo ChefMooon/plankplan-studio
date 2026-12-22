@@ -547,6 +547,116 @@
           gap: 10px;
         }
       }
+      /* Scanning aids */
+      html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+      .specimen-topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--pp-canvas);
+      }
+
+      .specimen-nav { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+      .specimen-nav a {
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--pp-muted);
+      }
+      .specimen-nav a:hover { background: var(--pp-hover); color: var(--pp-text); }
+
+      .specimen-intro { gap: 12px; border-bottom: 0; padding-bottom: 0; }
+
+      .specimen-stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+      .specimen-stats div {
+        min-width: 170px;
+        padding: 12px 16px;
+        border: 1px solid var(--pp-border);
+        border-top: 3px solid var(--pp-blue);
+        border-radius: 10px;
+        background: var(--pp-surface);
+      }
+      .specimen-stats dt { font-size: 11px; color: var(--pp-muted); }
+      .specimen-stats dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; color: var(--pp-navy); }
+
+      .specimen-findings {
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: var(--pp-warning-bg);
+        color: var(--pp-warning-text);
+      }
+      .specimen-findings h2 { margin: 0 0 8px; font-size: 13px; font-weight: 700; }
+      .specimen-findings ul {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 10px 18px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .specimen-findings li { display: grid; gap: 2px; font-size: 12px; }
+      .specimen-findings a { font-weight: 700; text-decoration: underline; }
+
+      .specimen-section { padding-top: 16px; }
+      .specimen-section-head {
+        padding-bottom: 8px;
+        border-bottom: 2px solid var(--pp-blue);
+      }
+      .specimen-section-head h3 { font-size: 20px; letter-spacing: -0.3px; }
+
+      /* Tinted label column, clean sample column */
+      .specimen-row {
+        gap: 0;
+        padding: 0;
+        align-items: stretch;
+        overflow: hidden;
+      }
+      .specimen-meta {
+        align-content: start;
+        gap: 6px;
+        padding: 16px 18px;
+        background: var(--pp-raised);
+        border-right: 1px solid var(--pp-border);
+      }
+      .specimen-sample { align-self: center; padding: 18px 22px; }
+      .specimen-classes { display: flex; flex-wrap: wrap; gap: 0 6px; font-size: 10px; color: var(--pp-muted); }
+      .specimen-spec { display: grid; gap: 4px; }
+      .specimen-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+      .specimen-chips span {
+        padding: 1px 7px;
+        border: 1px solid var(--pp-border);
+        border-radius: 8px;
+        background: var(--pp-surface);
+      }
+      .specimen-chips span:first-child { font-weight: 700; color: var(--pp-text); }
+      .specimen-flag {
+        margin-left: 4px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: var(--pp-warning-bg);
+        color: var(--pp-warning-text);
+        font-size: 10px;
+        font-style: normal;
+        font-weight: 700;
+      }
+
+      .specimen-details summary {
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--pp-muted);
+      }
+      .specimen-details > div { margin-top: 10px; }
+
+      @media (max-width: 760px) {
+        .specimen-topbar { position: static; }
+        .specimen-nav { margin-left: 0; }
+        .specimen-row { gap: 0; }
+        .specimen-meta { border-right: 0; border-bottom: 1px solid var(--pp-border); }
+      }
     </style>
   </head>
   <body>
@@ -559,6 +669,14 @@
           </div>
           <span class="specimen-subtitle">Design Specimen</span>
         </div>
+
+        <nav class="specimen-nav" aria-label="Sections">
+          <a href="#sec-display">Headings</a>
+          <a href="#sec-body">Body &amp; controls</a>
+          <a href="#sec-numeric">Numbers</a>
+          <a href="#sec-diagrams">Diagrams &amp; 3D</a>
+          <a href="#sec-weights">Weights</a>
+        </nav>
 
         <div
           id="theme-toggle"
@@ -584,12 +702,21 @@
 
       <section class="specimen-intro">
         <h1>PlankPlan Studio Design Specimen</h1>
-        <p>
-          Loads the shipping <strong>Inter Variable</strong> font from
-          <code>../node_modules/@fontsource-variable/inter/index.css</code> and the app stylesheets
-          (<code>../src/index.css</code>, <code>planning-scope.css</code>, <code>cutlist-manager.css</code>)
-          directly from disk. Uses the app's real classes and light/dark tokens.
-        </p>
+        <p>The app's real fonts, classes and light/dark tokens, loaded from the source files.</p>
+        <dl class="specimen-stats">
+          <div><dt>Family</dt><dd>Inter Variable</dd></div>
+          <div><dt>Weights in use</dt><dd>400 to 750</dd></div>
+          <div><dt>Smallest to largest</dt><dd>9px to 53px</dd></div>
+        </dl>
+        <div class="specimen-findings">
+          <h2>Worth a look</h2>
+          <ul>
+            <li><a href="#sec-display">Some headings ship at weight 400</a><span>Hero, panel, planning scope and popover titles</span></li>
+            <li><a href="#sec-diagrams">Move-axis badge falls back</a><span>Asks for Inter, which is not loaded</span></li>
+            <li><a href="#sec-diagrams">Undefined font variable</a><span>3D annotations use --pp-font</span></li>
+            <li><a href="#sec-diagrams">Dado label is faint in dark</a><span>Seen on this page; not checked in the app</span></li>
+          </ul>
+        </div>
       </section>
 
       <section id="typography" class="specimen-chapter" aria-labelledby="typography-heading">
@@ -597,7 +724,7 @@
           <h2 id="typography-heading">Typography</h2>
           <p>
             Every typographic role currently shipped in the app, rendered with the app's own classes
-            and sample copy from PlankPlan Studio.
+            and sample copy from PlankPlan Studio. Chips read size, weight, line height, tracking.
           </p>
         </div>
 
@@ -610,8 +737,9 @@
           <div class="specimen-list">
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Home intro banner (<code>.home-intro h1</code>, <code>.home-intro p</code>)</div>
-                <div class="specimen-spec">h1: clamp(25px, 3.2vw, 36px) · 650 · 1.18 · -1px<br />p: 14px · 400 · 1.6</div>
+                <div class="specimen-role">Home intro banner</div>
+                <div class="specimen-classes"><code>.home-intro h1</code> <code>.home-intro p</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>h1: clamp(25px, 3.2vw, 36px)</span><span>650</span><span>1.18</span><span>-1px</span></div><div class="specimen-chips"><span>p: 14px</span><span>400</span><span>1.6</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="home-intro">
@@ -625,8 +753,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Hero headline (<code>.hero h1</code>)</div>
-                <div class="specimen-spec">clamp(34px, 5vw, 53px) · 400 (preflight inherit) · 1.08 · -2px</div>
+                <div class="specimen-role">Hero headline <em class="specimen-flag">400</em></div>
+                <div class="specimen-classes"><code>.hero h1</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>clamp(34px, 5vw, 53px)</span><span>400 (preflight inherit)</span><span>1.08</span><span>-2px</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="hero">
@@ -637,8 +766,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Section heading (<code>.home-title h2</code>)</div>
-                <div class="specimen-spec">30px · 700 · 1.2 · -0.8px</div>
+                <div class="specimen-role">Section heading</div>
+                <div class="specimen-classes"><code>.home-title h2</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>30px</span><span>700</span><span>1.2</span><span>-0.8px</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="home-title">
@@ -650,8 +780,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Workspace project name (<code>.project-name</code>)</div>
-                <div class="specimen-spec">25px · 750 · 1.5 (preflight inherit)</div>
+                <div class="specimen-role">Workspace project name</div>
+                <div class="specimen-classes"><code>.project-name</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>25px</span><span>750</span><span>1.5 (preflight inherit)</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="project-name">Shop Workbench — 2×4 Frame &amp; Birch Top</div>
@@ -660,8 +791,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Panel / dialog title (<code>.panel h2</code>, <code>.project-info-title</code>)</div>
-                <div class="specimen-spec">20px · 400 (preflight inherit) · 1.5 (preflight inherit)</div>
+                <div class="specimen-role">Panel / dialog title <em class="specimen-flag">400</em></div>
+                <div class="specimen-classes"><code>.panel h2</code> <code>.project-info-title</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>20px</span><span>400 (preflight inherit)</span><span>1.5 (preflight inherit)</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="panel">
@@ -672,8 +804,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Brand &amp; navigation title (<code>.brand</code>, <code>.project-navigation-title</code>)</div>
-                <div class="specimen-spec">18px · 750 · 1.5 (preflight inherit) (<code>.brand</code>: 400 / 750 · -0.4px)</div>
+                <div class="specimen-role">Brand &amp; navigation title</div>
+                <div class="specimen-classes"><code>.brand</code> <code>.project-navigation-title</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>18px</span><span>750</span><span>1.5 (preflight inherit) (<code>.brand</code>: 400 / 750 · -0.4px)</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="project-navigation-title">Shop Workbench — 2×4 Frame &amp; Birch Top</div>
@@ -682,8 +815,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Project card title (<code>.project-body h3</code>)</div>
-                <div class="specimen-spec">16px · 650 · 1.5</div>
+                <div class="specimen-role">Project card title</div>
+                <div class="specimen-classes"><code>.project-body h3</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>16px</span><span>650</span><span>1.5</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="project-body">
@@ -694,8 +828,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Planning scope heading (<code>.planning-scope h2</code>)</div>
-                <div class="specimen-spec">15px · 400 (preflight inherit) · 1.5 (preflight inherit)</div>
+                <div class="specimen-role">Planning scope heading <em class="specimen-flag">400</em></div>
+                <div class="specimen-classes"><code>.planning-scope h2</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>15px</span><span>400 (preflight inherit)</span><span>1.5 (preflight inherit)</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="planning-scope">
@@ -706,8 +841,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Popover heading (<code>.home-popover h2</code>)</div>
-                <div class="specimen-spec">15px · 400 (preflight inherit) · 1.5</div>
+                <div class="specimen-role">Popover heading <em class="specimen-flag">400</em></div>
+                <div class="specimen-classes"><code>.home-popover h2</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>15px</span><span>400 (preflight inherit)</span><span>1.5</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="home-popover">
@@ -727,8 +863,9 @@
           <div class="specimen-list">
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Default body (<code>body</code>)</div>
-                <div class="specimen-spec">16px (UA default) · 400 · 1.5 (preflight inherit)</div>
+                <div class="specimen-role">Default body</div>
+                <div class="specimen-classes"><code>body</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>16px (UA default)</span><span>400</span><span>1.5 (preflight inherit)</span></div></div>
               </div>
               <div class="specimen-sample">
                 <p style="margin: 0;">
@@ -739,8 +876,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Cutlist manager help (<code>.cutlist-manager-help</code>)</div>
-                <div class="specimen-spec">0.875rem (14px) · 400 · 1.5 (preflight inherit)</div>
+                <div class="specimen-role">Cutlist manager help</div>
+                <div class="specimen-classes"><code>.cutlist-manager-help</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>0.875rem (14px)</span><span>400</span><span>1.5 (preflight inherit)</span></div></div>
               </div>
               <div class="specimen-sample">
                 <p class="cutlist-manager-help">
@@ -751,8 +889,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Notice &amp; muted copy (<code>.home-preview-notice</code>, <code>.muted</code>)</div>
-                <div class="specimen-spec">13px · 400 / strong · 1.5 (<code>.muted</code>: 13px · line-height unset)</div>
+                <div class="specimen-role">Notice &amp; muted copy</div>
+                <div class="specimen-classes"><code>.home-preview-notice</code> <code>.muted</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>13px</span><span>400 / strong</span><span>1.5 (<code>.muted</code>: 13px · line-height unset)</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="home-preview-notice">
@@ -765,7 +904,7 @@
             <div class="specimen-row">
               <div class="specimen-meta">
                 <div class="specimen-role">Primary &amp; secondary actions, tabs, badges</div>
-                <div class="specimen-spec">12px–16px · 650 / 700 · 9px uppercase badge (<code>.project-navigation-beta</code>)</div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>12px–16px</span><span>650 / 700</span><span>9px uppercase badge (<code>.project-navigation-beta</code>)</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="specimen-controls-row">
@@ -783,8 +922,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Eyebrow &amp; form labels (<code>.eyebrow</code>, <code>.number-field label</code>, <code>.field-help</code>, <code>.field-error</code>)</div>
-                <div class="specimen-spec">11px · 750 (+1.2px, no text-transform) / 400 · line-height unset (label), 1.5 (help/error)</div>
+                <div class="specimen-role">Eyebrow &amp; form labels</div>
+                <div class="specimen-classes"><code>.eyebrow</code> <code>.number-field label</code> <code>.field-help</code> <code>.field-error</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>11px</span><span>750 (+1.2px, no text-transform) / 400</span><span>line-height unset (label), 1.5 (help/error)</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="specimen-stack">
@@ -798,8 +938,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Dense fields &amp; Design status bar (<code>.stock-fields label</code>, <code>.design-status</code>)</div>
-                <div class="specimen-spec">10px · 400 / 600</div>
+                <div class="specimen-role">Dense fields &amp; Design status bar</div>
+                <div class="specimen-classes"><code>.stock-fields label</code> <code>.design-status</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>10px</span><span>400 / 600</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="specimen-stack">
@@ -823,8 +964,9 @@
           <div class="specimen-list">
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Cost total &amp; aligned numbers (<code>.cost-total strong</code>, <code>.number-stepper input</code>)</div>
-                <div class="specimen-spec">28px · strong (700) / 12px · 400 · tabular-nums</div>
+                <div class="specimen-role">Cost total &amp; aligned numbers</div>
+                <div class="specimen-classes"><code>.cost-total strong</code> <code>.number-stepper input</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>28px</span><span>strong (700) / 12px</span><span>400</span><span>tabular-nums</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="specimen-numeric-grid">
@@ -877,8 +1019,9 @@
           <div class="specimen-list">
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">SVG cut diagram labels (<code>LinearCutDiagram</code>, <code>SheetCutDiagram</code>)</div>
-                <div class="specimen-spec">SVG &lt;text font-size="10"&gt; · inherits Inter Variable</div>
+                <div class="specimen-role">SVG cut diagram labels</div>
+                <div class="specimen-classes"><code>LinearCutDiagram</code> <code>SheetCutDiagram</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>SVG &lt;text font-size="10"&gt;</span><span>inherits Inter Variable</span></div></div>
               </div>
               <div class="specimen-sample">
                 <svg class="cut-diagram specimen-svg-diagram" viewBox="0 0 460 56" role="img" aria-label="Sample linear cut diagram">
@@ -896,8 +1039,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">3D annotations (<code>.design-annotation-label</code> on <code>.design-viewport</code>)</div>
-                <div class="specimen-spec">12px / 1.3 · <code>var(--pp-font, inherit)</code> (<code>--pp-font</code> undefined)</div>
+                <div class="specimen-role">3D annotations <em class="specimen-flag">check</em></div>
+                <div class="specimen-classes"><code>.design-annotation-label</code> on <code>.design-viewport</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>12px / 1.3</span><span><code>var(--pp-font, inherit)</code> (<code>--pp-font</code> undefined)</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="design-viewport">
@@ -909,8 +1053,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">3D move-axis gizmo (<code>.design-move-axis-label</code>)</div>
-                <div class="specimen-spec">11px / 1 · 700 · <code>Inter, sans-serif</code></div>
+                <div class="specimen-role">3D move-axis gizmo <em class="specimen-flag">check</em></div>
+                <div class="specimen-classes"><code>.design-move-axis-label</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>11px / 1</span><span>700</span><span><code>Inter, sans-serif</code></span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="specimen-overlay-row">
@@ -969,6 +1114,8 @@
             <h3 id="sec-runtime">Loaded Fonts, Active Tokens &amp; Known Limits</h3>
             <span>Verified live in this browser</span>
           </div>
+          <details class="specimen-details">
+          <summary>Show loaded fonts, tokens and page limits</summary>
           <div id="font-diagnostics" class="specimen-diagnostics">Checking loaded font faces…</div>
           <div class="specimen-note">
             <strong>Known limit when loading source CSS straight from disk:</strong>
@@ -984,6 +1131,7 @@
             <code>sub, sup</code>, and form-control font inheritance) are copied into a lower
             <code>@layer preflight</code> layer on this page.
           </div>
+          </details>
         </div>
       </section>
     </main>
