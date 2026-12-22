@@ -62,6 +62,21 @@ These are candidate values. Before production use, verify text, controls, focus 
 - Use the existing spacing scale where practical: 4, 8, 12, 16, 24, and 32 px.
 - Use 8–12 px corner radii for cards and controls. Keep shadows subtle and use borders to define data groups.
 
+### Font table
+
+Live specimen: [`docs/design-specimen.html`](design-specimen.html) (opens directly from disk with a light/dark toggle).
+
+| Role | Font | Weights | Fallback | Source and licence | Why |
+| --- | --- | --- | --- | --- | --- |
+| Display / hero | `Inter Variable` | 400 (`.hero h1` via Tailwind preflight), 650 (`.home-intro h1`) (variable 100–900) | `sans-serif` | `@fontsource-variable/inter` v5.2.8 (self-hosted npm), SIL OFL 1.1 | Unknown (ships in `src/index.css`; no ADR records the choice) |
+| Headings (`--font-heading`) | `Inter Variable` | 400 (default via Tailwind preflight on `.panel h2`, `.planning-scope h2`, `.home-popover h2`), 650, 700, 750 (variable 100–900) | `sans-serif` | `@fontsource-variable/inter` v5.2.8 (self-hosted npm), SIL OFL 1.1 | Unknown (aliased to `--font-sans` in `src/index.css`) |
+| Body, controls, and labels (`--font-sans`) | `Inter Variable` | 400, 500, 600, 650, 700 (variable 100–900) | `sans-serif` | `@fontsource-variable/inter` v5.2.8 (self-hosted npm), SIL OFL 1.1 | Clarity of controls, body copy, tables, measurements, and labels |
+| Numeric / tabular (`tabular-nums`) | `Inter Variable` | 400, 600, 700 (variable 100–900) | `sans-serif` | `@fontsource-variable/inter` v5.2.8 (self-hosted npm), SIL OFL 1.1 | Aligns dimensions, counts, and currency columns |
+| SVG diagram and 3D annotation labels | `Inter Variable` (inherited; `.design-annotation-label` references undefined `--pp-font`) | 400 | `sans-serif` | `@fontsource-variable/inter` v5.2.8 (self-hosted npm), SIL OFL 1.1 | Inherits the app sans stack for cut diagrams and viewport annotations |
+| 3D move-axis gizmo badge (`.design-move-axis-label`) | `Inter` (unloaded; silently falls back to system `sans-serif` unless locally installed) | 700 | `sans-serif` | Unloaded (`@fontsource-variable/inter` registers `Inter Variable` only); fallback is system default | Unknown (likely unintended family-name mismatch in `src/index.css`) |
+| Editorial serif (optional hero) | None (not loaded in code) | — | — | — | Mentioned above as optional; not implemented |
+| Monospace / code | None (not loaded in code) | — | — | — | Not used in the app |
+
 ## Layout and responsive behavior
 
 - The dashboard puts the project promise and primary action first, then the Design/Cutlist entry cards, then recent projects.

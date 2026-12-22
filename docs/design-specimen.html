@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PlankPlan Studio — Design Specimen</title>
+    <link rel="icon" type="image/svg+xml" href="../src/assets/brand/stock-mix-v02.svg" />
+    <!-- Load the project's actual self-hosted Inter Variable font and source stylesheets by relative path. -->
+    <link rel="stylesheet" href="../node_modules/@fontsource-variable/inter/index.css" />
+    <link rel="stylesheet" href="../src/index.css" />
+    <link rel="stylesheet" href="../src/components/cutlist/planning-scope.css" />
+    <link rel="stylesheet" href="../src/components/cutlist/cutlist-manager.css" />
+    <script>
+      (() => {
+        const storageKey = 'plankplan-studio-design-specimen-theme';
+        let stored = null;
+        try {
+          stored = localStorage.getItem(storageKey);
+        } catch {
+          // Storage may be restricted in some file:// contexts.
+        }
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored === 'light' || stored === 'dark' ? stored : (prefersDark ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
+    <style>
+      @layer preflight {
+        /* Copied from Tailwind CSS v4 preflight (node_modules/tailwindcss/preflight.css) so typography matches the built app when opened from disk. Placed in a lower cascade layer so unlayered app rules always win. */
+        html,
+        :host {
+          line-height: 1.5;
+          -webkit-text-size-adjust: 100%;
+          tab-size: 4;
+          font-feature-settings: normal;
+          font-variation-settings: normal;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+          font-size: inherit;
+          font-weight: inherit;
+        }
+
+        a {
+          color: inherit;
+          text-decoration: inherit;
+        }
+
+        b,
+        strong {
+          font-weight: bolder;
+        }
+
+        code,
+        kbd,
+        samp,
+        pre {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+          font-feature-settings: normal;
+          font-variation-settings: normal;
+          font-size: 1em;
+        }
+
+        small {
+          font-size: 80%;
+        }
+
+        sub,
+        sup {
+          font-size: 75%;
+          line-height: 0;
+          position: relative;
+          vertical-align: baseline;
+        }
+
+        button,
+        input,
+        select,
+        optgroup,
+        textarea,
+        ::file-selector-button {
+          font: inherit;
+          font-feature-settings: inherit;
+          font-variation-settings: inherit;
+          letter-spacing: inherit;
+          color: inherit;
+        }
+      }
+
+      .specimen-shell {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 0 28px 64px;
+      }
+
+      .specimen-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        min-height: 74px;
+        border-bottom: 1px solid var(--pp-border);
+      }
+
+      .specimen-topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .specimen-subtitle {
+        font-size: 12px;
+        color: var(--pp-muted);
+        border: 1px solid var(--pp-border);
+        border-radius: 20px;
+        padding: 5px 11px;
+        background: var(--pp-surface);
+        white-space: nowrap;
+      }
+
+      /* Fixed-width two-state Light/Dark toggle so switching never causes layout shift. */
+      .specimen-theme-toggle {
+        display: inline-grid;
+        grid-template-columns: 76px 76px;
+        flex: 0 0 auto;
+        gap: 2px;
+        padding: 3px;
+        border: 1px solid var(--pp-border);
+        border-radius: 9px;
+        background: var(--pp-raised);
+      }
+
+      .specimen-theme-toggle button {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 76px;
+        height: 32px;
+        padding: 0 8px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--pp-muted);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      .specimen-theme-toggle button:hover {
+        background: var(--pp-hover);
+        color: var(--pp-text);
+      }
+
+      .specimen-theme-toggle button[aria-checked="true"] {
+        border-color: var(--pp-border);
+        background: var(--pp-surface);
+        color: var(--pp-navy);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+      }
+
+      .specimen-theme-toggle button:focus-visible {
+        outline: 3px solid var(--pp-focus);
+        outline-offset: 2px;
+      }
+
+      .specimen-theme-toggle svg {
+        width: 14px;
+        height: 14px;
+        flex: none;
+      }
+
+      .specimen-intro {
+        padding: 28px 0 22px;
+        border-bottom: 1px solid var(--pp-border);
+        display: grid;
+        gap: 8px;
+      }
+
+      .specimen-intro h1 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+        color: var(--pp-navy);
+      }
+
+      .specimen-intro p {
+        margin: 0;
+        max-width: 72ch;
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--pp-muted);
+      }
+
+      .specimen-chapter {
+        padding-top: 28px;
+        display: grid;
+        gap: 24px;
+      }
+
+      .specimen-chapter-head {
+        display: grid;
+        gap: 6px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--pp-border);
+      }
+
+      .specimen-chapter-head h2 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.4px;
+        color: var(--pp-navy);
+      }
+
+      .specimen-chapter-head p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--pp-muted);
+      }
+
+      .specimen-section {
+        display: grid;
+        gap: 14px;
+      }
+
+      .specimen-section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+      }
+
+      .specimen-section-head h3 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--pp-navy);
+      }
+
+      .specimen-section-head span {
+        font-size: 12px;
+        color: var(--pp-muted);
+      }
+
+      .specimen-list {
+        display: grid;
+        gap: 12px;
+      }
+
+      .specimen-row {
+        display: grid;
+        grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+        gap: 16px 24px;
+        align-items: baseline;
+        padding: 16px 18px;
+        border: 1px solid var(--pp-border);
+        border-radius: 12px;
+        background: var(--pp-surface);
+      }
+
+      .specimen-meta {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+      }
+
+      .specimen-role {
+        font-size: 13px;
+        font-weight: 650;
+        color: var(--pp-navy);
+      }
+
+      .specimen-spec {
+        font-size: 11px;
+        line-height: 1.5;
+        color: var(--pp-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .specimen-sample {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      /* Layout-only resets so real app classes frame cleanly inside specimen rows without overriding typography or tokens. */
+      .specimen-sample .home-intro {
+        margin-top: 0;
+        min-height: 0;
+      }
+
+      .specimen-sample .hero {
+        padding: 0;
+        border-bottom: 0;
+      }
+
+      .specimen-sample .hero h1 {
+        margin: 0;
+      }
+
+      .specimen-sample .project-name {
+        width: auto;
+        padding: 0;
+      }
+
+      .specimen-sample .panel {
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+      }
+
+      .specimen-sample .project-navigation-title {
+        white-space: normal;
+        overflow: visible;
+      }
+
+      .specimen-sample .project-body {
+        padding: 0;
+      }
+
+      .specimen-sample .planning-scope {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+      }
+
+      .specimen-sample .planning-scope h2 {
+        margin: 0;
+      }
+
+      .specimen-sample .home-popover {
+        position: static;
+        z-index: auto;
+        width: auto;
+        max-width: none;
+        max-height: none;
+        overflow: visible;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+      }
+
+      .specimen-sample .home-popover h2 {
+        margin: 0;
+      }
+
+      .specimen-sample .home-preview-notice {
+        margin-top: 0;
+      }
+
+      .specimen-sample .eyebrow {
+        margin: 0;
+      }
+
+      .specimen-sample .stock-fields {
+        display: block;
+      }
+
+      .specimen-sample .design-status {
+        border: 1px solid var(--pp-border);
+        border-radius: 7px;
+        background: var(--pp-raised);
+      }
+
+      .specimen-sample .design-viewport {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        width: auto;
+        height: auto;
+        min-height: 0;
+        padding: 8px 12px;
+        border: 1px solid var(--pp-border);
+        border-radius: 8px;
+      }
+
+      .specimen-stack {
+        display: grid;
+        gap: 8px;
+      }
+
+      .specimen-controls-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .specimen-numeric-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        align-items: start;
+      }
+
+      .specimen-tabular-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .specimen-tabular-table th,
+      .specimen-tabular-table td {
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--pp-border);
+        text-align: left;
+      }
+
+      .specimen-tabular-table th {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--pp-muted);
+      }
+
+      .specimen-tabular-table td.num,
+      .specimen-tabular-table th.num {
+        text-align: right;
+      }
+
+      .specimen-svg-diagram {
+        max-width: 460px;
+      }
+
+      .specimen-overlay-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .specimen-fallback-note {
+        margin: 8px 0 0;
+        padding: 8px 10px;
+        border-radius: 7px;
+        background: var(--pp-warning-bg);
+        color: var(--pp-warning-text);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .weight-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 10px;
+      }
+
+      .weight-card {
+        display: grid;
+        gap: 4px;
+        padding: 12px 14px;
+        border: 1px solid var(--pp-border);
+        border-radius: 10px;
+        background: var(--pp-surface);
+      }
+
+      .weight-card[data-active="true"] {
+        border-color: var(--pp-blue);
+      }
+
+      .weight-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 11px;
+        color: var(--pp-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .weight-card-badge {
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: var(--pp-soft-blue);
+        color: var(--pp-navy);
+        font-size: 10px;
+        font-weight: 650;
+      }
+
+      .weight-card-sample {
+        font-size: 18px;
+        line-height: 1.3;
+        color: var(--pp-navy);
+      }
+
+      .specimen-diagnostics {
+        display: grid;
+        gap: 6px;
+        padding: 14px 18px;
+        border: 1px solid var(--pp-border);
+        border-radius: 12px;
+        background: var(--pp-surface);
+        font-size: 12px;
+        line-height: 1.6;
+        color: var(--pp-muted);
+      }
+
+      .specimen-diagnostics strong {
+        color: var(--pp-text);
+      }
+
+      .specimen-note {
+        padding: 12px 16px;
+        border: 1px solid var(--pp-border);
+        border-radius: 10px;
+        background: var(--pp-raised);
+        font-size: 12px;
+        line-height: 1.55;
+        color: var(--pp-muted);
+      }
+
+      .specimen-note strong {
+        color: var(--pp-text);
+      }
+
+      @media (max-width: 760px) {
+        .specimen-shell {
+          padding: 0 16px 48px;
+        }
+
+        .specimen-topbar {
+          flex-wrap: wrap;
+          padding: 12px 0;
+        }
+
+        .specimen-row {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="specimen-shell">
+      <header class="specimen-topbar">
+        <div class="specimen-topbar-left">
+          <div class="brand">
+            <img src="../src/assets/brand/stock-mix-v02.svg" alt="" />
+            <span>PlankPlan <b>Studio</b></span>
+          </div>
+          <span class="specimen-subtitle">Design Specimen</span>
+        </div>
+
+        <div
+          id="theme-toggle"
+          class="specimen-theme-toggle"
+          role="radiogroup"
+          aria-label="Color theme"
+        >
+          <button type="button" role="radio" data-theme="light" aria-checked="false" tabindex="-1">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <circle cx="8" cy="8" r="3" />
+              <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke-linecap="round" />
+            </svg>
+            <span>Light</span>
+          </button>
+          <button type="button" role="radio" data-theme="dark" aria-checked="false" tabindex="-1">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M13.2 10.1A5.5 5.5 0 0 1 5.9 2.8a5.5 5.5 0 1 0 7.3 7.3Z" stroke-linejoin="round" />
+            </svg>
+            <span>Dark</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="specimen-intro">
+        <h1>PlankPlan Studio Design Specimen</h1>
+        <p>
+          Loads the shipping <strong>Inter Variable</strong> font from
+          <code>../node_modules/@fontsource-variable/inter/index.css</code> and the app stylesheets
+          (<code>../src/index.css</code>, <code>planning-scope.css</code>, <code>cutlist-manager.css</code>)
+          directly from disk. Uses the app's real classes and light/dark tokens.
+        </p>
+      </section>
+
+      <section id="typography" class="specimen-chapter" aria-labelledby="typography-heading">
+        <div class="specimen-chapter-head">
+          <h2 id="typography-heading">Typography</h2>
+          <p>
+            Every typographic role currently shipped in the app, rendered with the app's own classes
+            and sample copy from PlankPlan Studio.
+          </p>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-display">
+          <div class="specimen-section-head">
+            <h3 id="sec-display">Display &amp; Headings</h3>
+            <span>Inter Variable · <code>--font-heading: var(--font-sans)</code></span>
+          </div>
+
+          <div class="specimen-list">
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Home intro banner (<code>.home-intro h1</code>, <code>.home-intro p</code>)</div>
+                <div class="specimen-spec">h1: clamp(25px, 3.2vw, 36px) · 650 · 1.18 · -1px<br />p: 14px · 400 · 1.6</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="home-intro">
+                  <div class="home-intro-copy">
+                    <h1>Make a plan. <span>Make the cut.</span></h1>
+                    <p>Design your next build, plan your stock, and turn dimensions into a clear cutlist.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Hero headline (<code>.hero h1</code>)</div>
+                <div class="specimen-spec">clamp(34px, 5vw, 53px) · 400 (preflight inherit) · 1.08 · -2px</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="hero">
+                  <h1>Make a plan. Make the cut.</h1>
+                </div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Section heading (<code>.home-title h2</code>)</div>
+                <div class="specimen-spec">30px · 700 · 1.2 · -0.8px</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="home-title">
+                  <h2>Projects</h2>
+                  <span class="home-project-count">4</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Workspace project name (<code>.project-name</code>)</div>
+                <div class="specimen-spec">25px · 750 · 1.5 (preflight inherit)</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="project-name">Shop Workbench — 2×4 Frame &amp; Birch Top</div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Panel / dialog title (<code>.panel h2</code>, <code>.project-info-title</code>)</div>
+                <div class="specimen-spec">20px · 400 (preflight inherit) · 1.5 (preflight inherit)</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="panel">
+                  <h2>Materials &amp; stock · Cut plan · Your local workspace</h2>
+                </div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Brand &amp; navigation title (<code>.brand</code>, <code>.project-navigation-title</code>)</div>
+                <div class="specimen-spec">18px · 750 · 1.5 (preflight inherit) (<code>.brand</code>: 400 / 750 · -0.4px)</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="project-navigation-title">Shop Workbench — 2×4 Frame &amp; Birch Top</div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Project card title (<code>.project-body h3</code>)</div>
+                <div class="specimen-spec">16px · 650 · 1.5</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="project-body">
+                  <h3>Garage Storage Shelving</h3>
+                </div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Planning scope heading (<code>.planning-scope h2</code>)</div>
+                <div class="specimen-spec">15px · 400 (preflight inherit) · 1.5 (preflight inherit)</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="planning-scope">
+                  <h2>Planning scope</h2>
+                </div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Popover heading (<code>.home-popover h2</code>)</div>
+                <div class="specimen-spec">15px · 400 (preflight inherit) · 1.5</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="home-popover">
+                  <h2>Your local workspace · Older project data</h2>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-body">
+          <div class="specimen-section-head">
+            <h3 id="sec-body">Body, Controls &amp; Labels</h3>
+            <span>Inter Variable · <code>--font-sans: 'Inter Variable', sans-serif</code></span>
+          </div>
+
+          <div class="specimen-list">
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Default body (<code>body</code>)</div>
+                <div class="specimen-spec">16px (UA default) · 400 · 1.5 (preflight inherit)</div>
+              </div>
+              <div class="specimen-sample">
+                <p style="margin: 0;">
+                  Turn project parts, materials, and stock prices into verified cut plans, shopping lists, and total costs.
+                </p>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Cutlist manager help (<code>.cutlist-manager-help</code>)</div>
+                <div class="specimen-spec">0.875rem (14px) · 400 · 1.5 (preflight inherit)</div>
+              </div>
+              <div class="specimen-sample">
+                <p class="cutlist-manager-help">
+                  Rename, duplicate, or switch between saved cutlists for this project.
+                </p>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Notice &amp; muted copy (<code>.home-preview-notice</code>, <code>.muted</code>)</div>
+                <div class="specimen-spec">13px · 400 / strong · 1.5 (<code>.muted</code>: 13px · line-height unset)</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="home-preview-notice">
+                  <strong>Projects are saved in this browser</strong>
+                  <p>Export each project as JSON from its Cutlist workspace to back it up. Clearing browser data can delete them.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Primary &amp; secondary actions, tabs, badges</div>
+                <div class="specimen-spec">12px–16px · 650 / 700 · 9px uppercase badge (<code>.project-navigation-beta</code>)</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="specimen-controls-row">
+                  <button type="button" class="primary">New project</button>
+                  <button type="button" class="secondary">Import</button>
+                  <button type="button" class="secondary compact">Export JSON</button>
+                  <span class="local-badge home-preview-label">Preview</span>
+                  <div class="project-navigation-tabs" aria-label="Workspace tabs sample">
+                    <a href="#sec-body" class="active" onclick="return false;">Cutlist</a>
+                    <a href="#sec-body" onclick="return false;">Design <span class="project-navigation-beta">Beta</span></a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Eyebrow &amp; form labels (<code>.eyebrow</code>, <code>.number-field label</code>, <code>.field-help</code>, <code>.field-error</code>)</div>
+                <div class="specimen-spec">11px · 750 (+1.2px, no text-transform) / 400 · line-height unset (label), 1.5 (help/error)</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="specimen-stack">
+                  <p class="eyebrow">Local-only woodshop planner</p>
+                  <div class="number-field"><label>Blade kerf (in) · Owned quantity · Purchase limit</label></div>
+                  <p class="field-help">Price unknown — only owned quantity can be used without a positive price.</p>
+                  <p class="field-error">Enter a whole number from 1 to 10000.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Dense fields &amp; Design status bar (<code>.stock-fields label</code>, <code>.design-status</code>)</div>
+                <div class="specimen-spec">10px · 400 / 600</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="specimen-stack">
+                  <div class="stock-fields"><label>Stock length · Stock width · Price per piece (USD)</label></div>
+                  <div class="design-status">
+                    <span class="design-status-selection">2×4 Frame Leg · 3 selected</span>
+                    <span class="design-status-message">Drag along axis or type a dimension to commit</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-numeric">
+          <div class="specimen-section-head">
+            <h3 id="sec-numeric">Measurements, Counts &amp; Currency</h3>
+            <span>Inter Variable · <code>font-variant-numeric: tabular-nums</code></span>
+          </div>
+
+          <div class="specimen-list">
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Cost total &amp; aligned numbers (<code>.cost-total strong</code>, <code>.number-stepper input</code>)</div>
+                <div class="specimen-spec">28px · strong (700) / 12px · 400 · tabular-nums</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="specimen-numeric-grid">
+                  <div class="cost-total">
+                    <span>Estimated buy cost (USD)</span>
+                    <strong>$148.50</strong>
+                  </div>
+                  <table class="specimen-tabular-table" aria-label="Sample cutlist measurements">
+                    <thead>
+                      <tr>
+                        <th>Part</th>
+                        <th class="num">Length</th>
+                        <th class="num">Qty</th>
+                        <th class="num">Subtotal</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Front apron</td>
+                        <td class="num">60.000 in</td>
+                        <td class="num">2</td>
+                        <td class="num">$18.40</td>
+                      </tr>
+                      <tr>
+                        <td>End stretcher</td>
+                        <td class="num">24.125 in</td>
+                        <td class="num">4</td>
+                        <td class="num">$14.90</td>
+                      </tr>
+                      <tr>
+                        <td>Birch ply top</td>
+                        <td class="num">96.000 in</td>
+                        <td class="num">1</td>
+                        <td class="num">$115.20</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-diagrams">
+          <div class="specimen-section-head">
+            <h3 id="sec-diagrams">Diagrams &amp; 3D Canvas Overlays</h3>
+            <span>SVG cut diagrams, 3D annotations, and move-axis gizmo badge</span>
+          </div>
+
+          <div class="specimen-list">
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">SVG cut diagram labels (<code>LinearCutDiagram</code>, <code>SheetCutDiagram</code>)</div>
+                <div class="specimen-spec">SVG &lt;text font-size="10"&gt; · inherits Inter Variable</div>
+              </div>
+              <div class="specimen-sample">
+                <svg class="cut-diagram specimen-svg-diagram" viewBox="0 0 460 56" role="img" aria-label="Sample linear cut diagram">
+                  <rect class="stock-outline" x="2" y="8" width="456" height="40" rx="4" fill="#e5f0f6" stroke="#8fa6b5" stroke-width="1.5" />
+                  <rect class="part-block" x="4" y="10" width="165" height="36" rx="2" fill="#276a91" stroke="#fbfdfe" stroke-width="1" />
+                  <text x="86.5" y="32" text-anchor="middle" fill="#ffffff" font-size="10">Front apron (60")</text>
+                  <rect class="part-block" x="172" y="10" width="165" height="36" rx="2" fill="#276a91" stroke="#fbfdfe" stroke-width="1" />
+                  <text x="254.5" y="32" text-anchor="middle" fill="#ffffff" font-size="10">Back apron (60")</text>
+                  <rect class="part-block" x="340" y="10" width="72" height="36" rx="2" fill="#276a91" stroke="#fbfdfe" stroke-width="1" />
+                  <text x="376" y="32" text-anchor="middle" fill="#ffffff" font-size="10">Rail ↻</text>
+                  <text x="435" y="32" text-anchor="middle" fill="currentColor" font-size="9">Offcut</text>
+                </svg>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">3D annotations (<code>.design-annotation-label</code> on <code>.design-viewport</code>)</div>
+                <div class="specimen-spec">12px / 1.3 · <code>var(--pp-font, inherit)</code> (<code>--pp-font</code> undefined)</div>
+              </div>
+              <div class="specimen-sample">
+                <div class="design-viewport">
+                  <span class="design-annotation-label design-annotation-dimension-label">36 1/2"</span>
+                  <span class="design-annotation-label">Dado 3/4" × 3/8"</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">3D move-axis gizmo (<code>.design-move-axis-label</code>)</div>
+                <div class="specimen-spec">11px / 1 · 700 · <code>Inter, sans-serif</code></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="specimen-overlay-row">
+                  <span class="design-move-axis-label">X</span>
+                  <span class="design-move-axis-label">Y</span>
+                  <span class="design-move-axis-label is-active">Z</span>
+                </div>
+                <p class="specimen-fallback-note">
+                  <strong>Silent fallback in app CSS:</strong> <code>.design-move-axis-label</code>
+                  requests <code>Inter, sans-serif</code>, whereas
+                  <code>@fontsource-variable/inter</code> only registers <code>Inter Variable</code>.
+                  Unless Inter is installed locally on the OS, this badge falls back to system
+                  <code>sans-serif</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-weights">
+          <div class="specimen-section-head">
+            <h3 id="sec-weights">Inter Variable Weight Ramp</h3>
+            <span>Variable range 100–900 · Highlighted weights are used in <code>src/index.css</code></span>
+          </div>
+
+          <div class="weight-grid">
+            <div class="weight-card" data-active="true">
+              <div class="weight-card-head"><span>400 Regular</span><span class="weight-card-badge">Used</span></div>
+              <div class="weight-card-sample" style="font-weight: 400;">2×4 Stud · 96"</div>
+            </div>
+            <div class="weight-card" data-active="true">
+              <div class="weight-card-head"><span>500 Medium</span><span class="weight-card-badge">Used</span></div>
+              <div class="weight-card-sample" style="font-weight: 500;">2×4 Stud · 96"</div>
+            </div>
+            <div class="weight-card" data-active="true">
+              <div class="weight-card-head"><span>600 SemiBold</span><span class="weight-card-badge">Used</span></div>
+              <div class="weight-card-sample" style="font-weight: 600;">2×4 Stud · 96"</div>
+            </div>
+            <div class="weight-card" data-active="true">
+              <div class="weight-card-head"><span>650 Custom</span><span class="weight-card-badge">Used</span></div>
+              <div class="weight-card-sample" style="font-weight: 650;">2×4 Stud · 96"</div>
+            </div>
+            <div class="weight-card" data-active="true">
+              <div class="weight-card-head"><span>700 Bold</span><span class="weight-card-badge">Used</span></div>
+              <div class="weight-card-sample" style="font-weight: 700;">2×4 Stud · 96"</div>
+            </div>
+            <div class="weight-card" data-active="true">
+              <div class="weight-card-head"><span>750 Custom</span><span class="weight-card-badge">Used</span></div>
+              <div class="weight-card-sample" style="font-weight: 750;">2×4 Stud · 96"</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-runtime">
+          <div class="specimen-section-head">
+            <h3 id="sec-runtime">Loaded Fonts, Active Tokens &amp; Known Limits</h3>
+            <span>Verified live in this browser</span>
+          </div>
+          <div id="font-diagnostics" class="specimen-diagnostics">Checking loaded font faces…</div>
+          <div class="specimen-note">
+            <strong>Known limit when loading source CSS straight from disk:</strong>
+            <code>src/index.css</code> begins with four bundler-resolved bare <code>@import</code> statements
+            (<code>tailwindcss</code>, <code>tw-animate-css</code>, <code>shadcn/tailwind.css</code>,
+            <code>@fontsource-variable/inter</code>), which log four <code>ERR_FILE_NOT_FOUND</code> console
+            errors over <code>file://</code>. The font itself is loaded directly by relative path via
+            <code>../node_modules/@fontsource-variable/inter/index.css</code>, and all standard rules and
+            <code>--pp-*</code> light/dark tokens in <code>src/index.css</code> still apply. To match the built
+            app's typography without Vite, the typography rules from Tailwind CSS v4 preflight
+            (<code>html { line-height: 1.5 }</code>, <code>h1–h6 { font-size: inherit; font-weight: inherit }</code>,
+            <code>b, strong { font-weight: bolder }</code>, <code>code–pre</code>, <code>small</code>,
+            <code>sub, sup</code>, and form-control font inheritance) are copied into a lower
+            <code>@layer preflight</code> layer on this page.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const storageKey = 'plankplan-studio-design-specimen-theme';
+        const group = document.getElementById('theme-toggle');
+        const radios = Array.from(group.querySelectorAll('[role="radio"]'));
+        const diagnostics = document.getElementById('font-diagnostics');
+
+        const getSystemTheme = () =>
+          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+        const readStoredTheme = () => {
+          try {
+            const value = localStorage.getItem(storageKey);
+            return value === 'light' || value === 'dark' ? value : null;
+          } catch {
+            return null;
+          }
+        };
+
+        const writeStoredTheme = (theme) => {
+          try {
+            localStorage.setItem(storageKey, theme);
+          } catch {
+            // Storage may be restricted in some file:// contexts.
+          }
+        };
+
+        const updateDiagnostics = (theme) => {
+          const styles = getComputedStyle(document.documentElement);
+          const bodyFont = getComputedStyle(document.body).fontFamily;
+          const axisEl = document.querySelector('.design-move-axis-label');
+          const axisFont = axisEl ? getComputedStyle(axisEl).fontFamily : 'n/a';
+          const canvas = styles.getPropertyValue('--pp-canvas').trim() || 'missing';
+          const surface = styles.getPropertyValue('--pp-surface').trim() || 'missing';
+          const text = styles.getPropertyValue('--pp-text').trim() || 'missing';
+          const loadedFamilies = Array.from(document.fonts)
+            .filter((face) => face.status === 'loaded')
+            .map((face) => `${face.family} (${face.weight})`);
+          const uniqueLoaded = Array.from(new Set(loadedFamilies));
+          diagnostics.innerHTML =
+            `<div><strong>Active theme:</strong> ${theme} (<code>--pp-canvas</code>: ${canvas}, <code>--pp-surface</code>: ${surface}, <code>--pp-text</code>: ${text})</div>` +
+            `<div><strong>Body computed font-family:</strong> <code>${bodyFont}</code></div>` +
+            `<div><strong>Move-axis badge computed font-family:</strong> <code>${axisFont}</code></div>` +
+            `<div><strong>Loaded @font-face entries:</strong> ${uniqueLoaded.length ? uniqueLoaded.join(', ') : 'none loaded'}</div>`;
+        };
+
+        const applyTheme = (theme, persist) => {
+          document.documentElement.classList.toggle('dark', theme === 'dark');
+          document.documentElement.style.colorScheme = theme;
+          radios.forEach((button) => {
+            const active = button.dataset.theme === theme;
+            button.setAttribute('aria-checked', String(active));
+            button.tabIndex = active ? 0 : -1;
+          });
+          if (persist) writeStoredTheme(theme);
+          updateDiagnostics(theme);
+        };
+
+        radios.forEach((button, index) => {
+          button.addEventListener('click', () => applyTheme(button.dataset.theme, true));
+          button.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowRight' || event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+              event.preventDefault();
+              const next = radios[(index + 1) % radios.length];
+              next.focus();
+              applyTheme(next.dataset.theme, true);
+            }
+          });
+        });
+
+        if (window.matchMedia) {
+          const media = window.matchMedia('(prefers-color-scheme: dark)');
+          media.addEventListener('change', () => {
+            if (!readStoredTheme()) applyTheme(getSystemTheme(), false);
+          });
+        }
+
+        const initial = readStoredTheme() || getSystemTheme();
+        applyTheme(initial, false);
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => updateDiagnostics(document.documentElement.classList.contains('dark') ? 'dark' : 'light'));
+        }
+      })();
+    </script>
+  </body>
+</html>
