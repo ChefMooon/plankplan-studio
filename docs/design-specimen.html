@@ -806,6 +806,122 @@
         .specimen-row { gap: 0; }
         .specimen-meta { border-right: 0; border-bottom: 1px solid var(--pp-border); }
       }
+
+      /* Enlarged icon previews and side-by-side duplicates */
+      .specimen-icon-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+      .specimen-icon-card { grid-template-columns: minmax(0, 1fr); align-content: start; }
+      .specimen-icon-stage { border-right: 0; border-bottom: 1px solid var(--pp-border); }
+      .specimen-icon-zoom {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        min-height: 60px;
+        line-height: 1;
+      }
+      .specimen-icon-stage .specimen-icon-zoom svg { width: 44px; height: 44px; }
+      .specimen-icon-actual {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 26px;
+      }
+      .specimen-icon-body .specimen-chips span { font-size: 10px; }
+
+      .specimen-compare {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+        gap: 10px;
+      }
+      .specimen-compare-group {
+        padding: 12px 14px;
+        border: 1px solid var(--pp-border);
+        border-radius: 10px;
+        background: var(--pp-surface);
+      }
+      .specimen-compare-group h4 { margin: 0 0 10px; font-size: 13px; font-weight: 700; color: var(--pp-navy); }
+      .specimen-compare-items { display: flex; flex-wrap: wrap; gap: 8px; }
+      .specimen-compare-item {
+        display: grid;
+        justify-items: center;
+        align-content: start;
+        gap: 6px;
+        width: 92px;
+        padding: 10px 4px;
+        border-radius: 8px;
+        background: var(--pp-raised);
+        color: var(--pp-navy);
+        font-size: 10px;
+        text-align: center;
+      }
+      .specimen-compare-item .specimen-icon-zoom { min-height: 46px; gap: 4px; }
+      .specimen-compare-item svg { width: 40px; height: 40px; }
+      .specimen-compare-item svg + svg { margin-left: 0; }
+
+      /* Before and after decisions */
+      .specimen-decisions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .specimen-decision {
+        display: grid;
+        border: 1px solid var(--pp-border);
+        border-radius: 12px;
+        background: var(--pp-surface);
+        overflow: hidden;
+      }
+      .specimen-decision[data-key="chevrons"] { grid-column: 1 / -1; }
+      .specimen-decision header {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--pp-border);
+        background: var(--pp-raised);
+      }
+      .specimen-decision h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--pp-navy); }
+      .specimen-decision header span { font-size: 11px; color: var(--pp-muted); }
+      .specimen-versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .specimen-versus > div { display: grid; grid-template-rows: auto 1fr; gap: 8px; padding: 12px 14px; }
+      .specimen-versus > div + div { border-left: 1px dashed var(--pp-blue); }
+      .specimen-versus-label { margin: 0; font-size: 11px; font-weight: 700; color: var(--pp-muted); }
+      .specimen-proposed .specimen-versus-label { color: var(--pp-blue); }
+      .specimen-versus .specimen-sample { padding: 0; align-self: center; }
+      .specimen-versus .hero h1 { font-size: 36px; letter-spacing: -1.4px; }
+      .specimen-proposed .hero h1 { font-weight: 650; }
+      .specimen-proposed .panel h2 { font-weight: 700; }
+      .specimen-proposed .planning-scope h2,
+      .specimen-proposed .home-popover h2 { font-weight: 650; }
+      .specimen-decision fieldset {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        margin: 0;
+        padding: 10px 14px;
+        border: 0;
+        border-top: 1px solid var(--pp-border);
+        font-size: 12px;
+      }
+      .specimen-decision legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .specimen-decision label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+      .specimen-chevrons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .specimen-chevrons span {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 10px;
+        border: 1px solid var(--pp-border);
+        border-radius: 7px;
+        font-size: 12px;
+        color: var(--pp-navy);
+      }
+      .specimen-chevrons i { display: inline-flex; gap: 4px; }
+      .specimen-copy { display: flex; align-items: center; gap: 12px; }
+      .specimen-copy output { font-size: 12px; color: var(--pp-muted); }
+      #decision-text { font: 12px/1.5 ui-monospace, Consolas, monospace; padding: 10px; }
+      @media (max-width: 760px) {
+        .specimen-decisions, .specimen-chevrons { grid-template-columns: minmax(0, 1fr); }
+      }
     </style>
   </head>
   <body>
@@ -820,6 +936,7 @@
         </div>
 
         <nav class="specimen-nav" aria-label="Sections">
+          <a href="#decisions">Decisions</a>
           <a href="#sec-display">Headings</a>
           <a href="#sec-body">Body &amp; controls</a>
           <a href="#sec-numeric">Numbers</a>
@@ -872,6 +989,95 @@
             <li><a href="#sec-icons-glyphs">12 text glyphs used as icons</a><span>Includes ⚠ emoji risk and ⠿ reused for reorder and numeric scrub</span></li>
           </ul>
         </div>
+      </section>
+
+      <section id="decisions" class="specimen-chapter" aria-labelledby="decisions-heading">
+        <div class="specimen-chapter-head">
+          <h2 id="decisions-heading">Decisions</h2>
+          <p>Current is what ships. Proposed exists only on this page; the app is unchanged.</p>
+        </div>
+        <div class="specimen-decisions">
+          <article class="specimen-decision" data-key="hero" data-title="Hero headline: 400 to 650">
+            <header><h3>Hero headline</h3><span>.hero h1</span></header>
+            <div class="specimen-versus">
+              <div><p class="specimen-versus-label">Current · 400</p>
+                <div class="specimen-sample"><div class="hero"><h1>Make a plan.</h1></div></div></div>
+              <div class="specimen-proposed"><p class="specimen-versus-label">Proposed · 650</p>
+                <div class="specimen-sample"><div class="hero"><h1>Make a plan.</h1></div></div></div>
+            </div>
+            <fieldset>
+              <legend>Your pick for Hero headline</legend>
+              <label><input type="radio" name="hero" value="Keep current"> Keep current</label>
+              <label><input type="radio" name="hero" value="Use proposed"> Use proposed</label>
+              <label><input type="radio" name="hero" value="Decide later" checked> Decide later</label>
+            </fieldset>
+          </article>
+          <article class="specimen-decision" data-key="panel" data-title="Panel title: 400 to 700">
+            <header><h3>Panel title</h3><span>.panel h2</span></header>
+            <div class="specimen-versus">
+              <div><p class="specimen-versus-label">Current · 400</p>
+                <div class="specimen-sample"><div class="panel"><h2>Materials &amp; stock</h2></div></div></div>
+              <div class="specimen-proposed"><p class="specimen-versus-label">Proposed · 700</p>
+                <div class="specimen-sample"><div class="panel"><h2>Materials &amp; stock</h2></div></div></div>
+            </div>
+            <fieldset>
+              <legend>Your pick for Panel title</legend>
+              <label><input type="radio" name="panel" value="Keep current"> Keep current</label>
+              <label><input type="radio" name="panel" value="Use proposed"> Use proposed</label>
+              <label><input type="radio" name="panel" value="Decide later" checked> Decide later</label>
+            </fieldset>
+          </article>
+          <article class="specimen-decision" data-key="scope" data-title="Planning scope heading: 400 to 650">
+            <header><h3>Planning scope heading</h3><span>.planning-scope h2</span></header>
+            <div class="specimen-versus">
+              <div><p class="specimen-versus-label">Current · 400</p>
+                <div class="specimen-sample"><div class="planning-scope"><h2>Planning scope</h2></div></div></div>
+              <div class="specimen-proposed"><p class="specimen-versus-label">Proposed · 650</p>
+                <div class="specimen-sample"><div class="planning-scope"><h2>Planning scope</h2></div></div></div>
+            </div>
+            <fieldset>
+              <legend>Your pick for Planning scope heading</legend>
+              <label><input type="radio" name="scope" value="Keep current"> Keep current</label>
+              <label><input type="radio" name="scope" value="Use proposed"> Use proposed</label>
+              <label><input type="radio" name="scope" value="Decide later" checked> Decide later</label>
+            </fieldset>
+          </article>
+          <article class="specimen-decision" data-key="popover" data-title="Popover heading: 400 to 650">
+            <header><h3>Popover heading</h3><span>.home-popover h2</span></header>
+            <div class="specimen-versus">
+              <div><p class="specimen-versus-label">Current · 400</p>
+                <div class="specimen-sample"><div class="home-popover"><h2>Your local workspace</h2></div></div></div>
+              <div class="specimen-proposed"><p class="specimen-versus-label">Proposed · 650</p>
+                <div class="specimen-sample"><div class="home-popover"><h2>Your local workspace</h2></div></div></div>
+            </div>
+            <fieldset>
+              <legend>Your pick for Popover heading</legend>
+              <label><input type="radio" name="popover" value="Keep current"> Keep current</label>
+              <label><input type="radio" name="popover" value="Use proposed"> Use proposed</label>
+              <label><input type="radio" name="popover" value="Decide later" checked> Decide later</label>
+            </fieldset>
+          </article>
+          <article class="specimen-decision" data-key="chevrons" data-title="Chevrons: six designs to one Phosphor caret">
+            <header><h3>Chevrons</h3><span>six designs today, shown at real size</span></header>
+            <div class="specimen-versus">
+              <div><p class="specimen-versus-label">Current · six designs</p>
+                <div class="specimen-sample"><div class="specimen-chevrons" data-chevrons="current"></div></div></div>
+              <div class="specimen-proposed"><p class="specimen-versus-label">Proposed · one Phosphor caret</p>
+                <div class="specimen-sample"><div class="specimen-chevrons" data-chevrons="proposed"></div></div></div>
+            </div>
+            <fieldset>
+              <legend>Your pick for Chevrons</legend>
+              <label><input type="radio" name="chevrons" value="Keep current"> Keep current</label>
+              <label><input type="radio" name="chevrons" value="Use proposed"> Use proposed</label>
+              <label><input type="radio" name="chevrons" value="Decide later" checked> Decide later</label>
+            </fieldset>
+          </article>
+        </div>
+        <div class="specimen-copy">
+          <button type="button" class="primary" id="copy-decisions">Copy decisions</button>
+          <output id="copy-status" aria-live="polite"></output>
+        </div>
+        <textarea id="decision-text" readonly hidden rows="6" aria-label="Your decisions"></textarea>
       </section>
 
       <section id="typography" class="specimen-chapter" aria-labelledby="typography-heading">
@@ -1298,6 +1504,14 @@
             followed by app and brand icons. Inline SVG copies of library and component icons are embedded below so
             this page opens straight from disk without Vite; app and brand assets load directly from source files.
           </p>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-compare">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-compare">Same job, different icons</h3>
+            <span>Enlarged to the same size, so differences in shape and weight show</span>
+          </div>
+          <div id="icon-compare" class="specimen-compare"></div>
         </div>
 
         <div class="specimen-section" aria-labelledby="sec-icons-phosphor">
@@ -2295,6 +2509,151 @@
         if (document.fonts && document.fonts.ready) {
           document.fonts.ready.then(() => updateDiagnostics(document.documentElement.classList.contains('dark') ? 'dark' : 'light'));
         }
+      })();
+    </script>
+    <script>
+      (() => {
+        // Each card keeps its real-size rendering and gains an enlarged copy above it.
+        const zooms = new Map();
+        document.querySelectorAll('.specimen-icon-card').forEach((card) => {
+          const stage = card.querySelector('.specimen-icon-stage');
+          const name = card.querySelector('.specimen-icon-name');
+          if (!stage || !name) return;
+          const caption = stage.querySelector('.specimen-icon-size-caption');
+          const originals = Array.from(stage.children).filter((el) => el !== caption);
+          const zoom = document.createElement('div');
+          zoom.className = 'specimen-icon-zoom';
+          zoom.setAttribute('aria-hidden', 'true');
+          const actual = document.createElement('div');
+          actual.className = 'specimen-icon-actual';
+          originals.forEach((el) => actual.appendChild(el));
+          // One enlarged copy of each shape; a second size of the same icon adds nothing.
+          const items = originals.flatMap((el) =>
+            el.classList.contains('specimen-icon-stage-row') ? Array.from(el.children) : [el]
+          );
+          const seen = new Set();
+          items.forEach((el) => {
+            const key = el.tagName.toLowerCase() === 'svg' ? el.innerHTML : el.textContent.trim() || el.outerHTML;
+            if (seen.has(key)) return;
+            seen.add(key);
+            const copy = el.cloneNode(true);
+            copy.removeAttribute('id');
+            if (copy.tagName.toLowerCase() !== 'svg') {
+              if (copy.tagName === 'IMG') {
+                copy.style.width = copy.style.height = '44px';
+              } else {
+                copy.style.fontSize = '40px';
+              }
+            }
+            zoom.appendChild(copy);
+          });
+          stage.insertBefore(zoom, caption);
+          stage.insertBefore(actual, caption);
+          zooms.set(name.childNodes[0].textContent.trim(), zoom);
+        });
+
+        const groups = [
+          ['Open and close', ['CaretDown', 'ChevronDown', 'Material form chevron', 'Part expand chevron', 'Select chevron', 'Rail scroll chevrons']],
+          ['Info', ['Info', 'ProjectInfoButton']],
+          ['More actions', ['DotsThree', 'Midline ellipsis']],
+          ['Add', ['Plus', 'Fullwidth plus']],
+          ['Selected or saved', ['Check', 'Check mark']],
+          ['Arrows', ['ArrowRight', 'Back arrow', 'Left / right arrows']],
+        ];
+        const host = document.getElementById('icon-compare');
+        groups.forEach(([title, names]) => {
+          const group = document.createElement('div');
+          group.className = 'specimen-compare-group';
+          group.innerHTML = `<h4>${title}</h4><div class="specimen-compare-items"></div>`;
+          names.forEach((iconName) => {
+            const source = zooms.get(iconName);
+            const item = document.createElement('div');
+            item.className = 'specimen-compare-item';
+            item.appendChild(source ? source.cloneNode(true) : document.createTextNode('not found'));
+            const label = document.createElement('span');
+            label.textContent = iconName;
+            item.appendChild(label);
+            group.lastElementChild.appendChild(item);
+          });
+          host.appendChild(group);
+        });
+      })();
+    </script>
+    <script>
+      (() => {
+        const svgFor = (name) => {
+          const card = Array.from(document.querySelectorAll('.specimen-icon-card')).find(
+            (c) => c.querySelector('.specimen-icon-name')?.childNodes[0].textContent.trim() === name
+          );
+          return Array.from(card ? card.querySelectorAll('.specimen-icon-actual svg') : []);
+        };
+        const caret = svgFor('CaretDown')[0];
+        const rows = [
+          ['Material toggle', 'CaretDown'],
+          ['Board cuts', 'ChevronDown'],
+          ['Material form', 'Material form chevron'],
+          ['Part details', 'Part expand chevron'],
+          ['Select', 'Select chevron'],
+          ['Tool rail scroll', 'Rail scroll chevrons'],
+        ];
+        document.querySelectorAll('[data-chevrons]').forEach((host) => {
+          rows.forEach(([label, name]) => {
+            const item = document.createElement('span');
+            item.textContent = label;
+            const icons = document.createElement('i');
+            svgFor(name).forEach((original, index, all) => {
+              let icon = original.cloneNode(true);
+              if (host.dataset.chevrons === 'proposed' && caret) {
+                icon = caret.cloneNode(true);
+                icon.setAttribute('width', original.getAttribute('width'));
+                icon.setAttribute('height', original.getAttribute('height'));
+                // The first icon of an up/down pair points up.
+                if (all.length > 1 && index === 0) icon.style.transform = 'rotate(180deg)';
+              }
+              icons.appendChild(icon);
+            });
+            item.appendChild(icons);
+            host.appendChild(item);
+          });
+        });
+
+        const storageKey = 'plankplan-studio-design-specimen-decisions';
+        const cards = Array.from(document.querySelectorAll('.specimen-decision'));
+        let saved = {};
+        try {
+          saved = JSON.parse(localStorage.getItem(storageKey)) || {};
+        } catch {
+          saved = {};
+        }
+        cards.forEach((card) => {
+          card.querySelectorAll('input').forEach((input) => {
+            if (saved[card.dataset.key] === input.value) input.checked = true;
+            input.addEventListener('change', () => {
+              saved[card.dataset.key] = input.value;
+              try {
+                localStorage.setItem(storageKey, JSON.stringify(saved));
+              } catch {
+                // Storage may be restricted in some file:// contexts.
+              }
+            });
+          });
+        });
+
+        const text = document.getElementById('decision-text');
+        const status = document.getElementById('copy-status');
+        document.getElementById('copy-decisions').addEventListener('click', async () => {
+          text.value = ['PlankPlan Studio design decisions']
+            .concat(cards.map((c) => `- ${c.dataset.title}: ${c.querySelector('input:checked').value}`))
+            .join('\n');
+          text.hidden = false;
+          try {
+            await navigator.clipboard.writeText(text.value);
+            status.textContent = 'Copied.';
+          } catch {
+            text.select();
+            status.textContent = 'Press Ctrl+C to copy the selected text.';
+          }
+        });
       })();
     </script>
   </body>
