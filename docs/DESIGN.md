@@ -74,6 +74,42 @@ The application supports light, dark, and system themes. The semantic token valu
 
 These are candidate values. Before production use, verify text, controls, focus indicators, and status colors against their actual backgrounds in both themes. Keep the Stock Mix SVG's colors unchanged; use the backplate token when the navy shapes need separation from a dark surface. Never communicate status through color alone.
 
+### Implemented `--pp-*` tokens & contrast
+
+Live specimen: [`docs/design-specimen.html#colours`](design-specimen.html#colours) (opens directly from disk with a light/dark toggle and live-computed WCAG 2.1 contrast ratios). Run `npm run design:check` to check font families, Phosphor/Lucide icon imports, design-tool SVGs, inline component SVGs, and `--pp-*` token values against `src/`.
+
+The stylesheet (`src/index.css`) implements 18 `--pp-*` tokens rather than the candidate `--color-*` names above:
+
+| Token | Light | Dark | Where used |
+| --- | --- | --- | --- |
+| `--pp-canvas` | `#eff4f7` | `#111a20` | Page background, Cutlist link text in dark mode |
+| `--pp-surface` | `#fbfdfe` | `#1a2831` | Cards, panels, dialogs, popovers, tool rail, menus, secondary buttons |
+| `--pp-raised` | `#f2f7fa` | `#22343e` | Nested panels, stock editors, settings rows, active segmented options |
+| `--pp-text` | `#1e3342` | `#e4edf2` | Primary body copy, input values, active tab text |
+| `--pp-muted` | `#536b7a` | `#a2b5c1` | Supporting copy, field labels, table headers, status text, inactive icons |
+| `--pp-border` | `#d3e0e8` | `#344854` | Dividers, card outlines, input/button borders |
+| `--pp-blue` | `#276a91` | `#80badb` | Primary buttons, links, active tab underline, accent strokes |
+| `--pp-navy` | `#173b56` | `#c1d8e5` | Headings, brand text, secondary button text, active nav tabs |
+| `--pp-input-bg` | `#fff` | `#192830` | Number stepper, select triggers, dark-mode inputs |
+| `--pp-hover` | `#eaf3f8` | `#2b414e` | Button hover and theme-picker hover backgrounds |
+| `--pp-soft-blue` | `#e5f0f6` | `#243a47` | Active tab, cost total card, dark cut-diagram stock fill |
+| `--pp-grid` | `rgb(39 106 145 / 8%)` | `rgb(128 186 219 / 11%)` | Dark-mode viewport background grid lines |
+| `--pp-warning-bg` | `#fff3d9` | `#49391f` | Warning banners, projection field badges |
+| `--pp-warning-text` | `#694814` | `#f1d294` | Text inside warning banners and projection badges |
+| `--pp-danger-bg` | `#fff8f7` | `#3b2829` | Destructive button background in dark mode and hover fills |
+| `--pp-danger-border` | `#d9aaa5` | `#754a49` | Destructive button border |
+| `--pp-danger` | `#8b332b` | `#f0a39a` | Field errors, delete/remove actions, delete confirm background |
+| `--pp-focus` | `#173b56` | `#91c8e7` | Keyboard focus rings, drop markers, active segmented outline |
+
+Current colour and contrast issues flagged in the specimen:
+- **Delete confirm button in dark mode (corrected):** `ConfirmationDialog.tsx` applies `.primary.delete-confirm-button`, so `.dark .primary` overrides text colour to `--primary-foreground` (`#132b3a`) on `--pp-danger` (`#f0a39a`), giving `7.26:1` (passes AA `4.5:1`).
+- **Dark-mode hard-coded failures:** Global `:focus-visible` outline (`#276a91`) on dark `--pp-surface` (`#1a2831`) is `2.56:1` and on `--pp-canvas` (`#111a20`) is `2.98:1` (fails UI `3.0:1`); `.planning-scope-error` (`#9c302b`) on dark `--pp-surface` is `2.06:1` (fails AA `4.5:1`); `.design-measurement-box label small` (`#a52f2f`) on dark `--pp-surface` is `2.19:1` and on `--pp-canvas` is `2.56:1` (fails AA `4.5:1`).
+- **Rotation X/Y active buttons:** `#fff` on `#ee6666` (`3.12:1`) and `#3f9f60` (`3.31:1`) fail AA `4.5:1` in both themes (`Z` passes at `4.52:1`).
+- **Border on surface (informational):** `--pp-border` on `--pp-surface` is `1.32:1` light / `1.58:1` dark. Decorative dividers are exempt; WCAG 3:1 applies only when a border is the sole visual boundary of an interactive control.
+- **Undefined CSS variables (6):** `--color-surface` (`cutlist-manager.css:7, 32`), `--color-surface-raised` (`cutlist-manager.css:51`), `--color-text` (`cutlist-manager.css:31`), `--color-text-muted` (`cutlist-manager.css:44, 50`), `--pp-font` (`src/index.css:620`), and `--pp-surface-raised` (`src/index.css:837`). (`--color-border` *is* defined at `src/index.css:26`.)
+- **Hard-coded & near-duplicate colours:** 105 unique hard-coded CSS colour literals (outside token declarations), 53 unique hex colours in TS/TSX, and 110 near-duplicate hex pairs (Euclidean RGB distance ≤ 10).
+- **3D "Dado" annotation label:** Readable in the real app in both themes (`11.03:1`) because `DesignScene.tsx:145` sets `<color attach="background" args={['#edf3f5']} />` unconditionally. The specimen sample now renders on `#edf3f5` to match.
+
 ## Typography, spacing, and shape
 
 - Use the app's Inter Variable sans-serif stack for controls, body copy, tables, measurements, and labels.

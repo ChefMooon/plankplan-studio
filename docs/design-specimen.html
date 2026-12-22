@@ -922,6 +922,164 @@
       @media (max-width: 760px) {
         .specimen-decisions, .specimen-chevrons { grid-template-columns: minmax(0, 1fr); }
       }
+
+      /* Colours & contrast chapter (scoped so existing sections are untouched) */
+      .specimen-colour-table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--pp-border);
+        border-radius: 12px;
+        background: var(--pp-surface);
+      }
+
+      .specimen-colour-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .specimen-colour-table th,
+      .specimen-colour-table td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--pp-border);
+        text-align: left;
+        vertical-align: middle;
+      }
+
+      .specimen-colour-table tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .specimen-colour-table th {
+        background: var(--pp-raised);
+        color: var(--pp-muted);
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .specimen-swatch-cell {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+
+      .specimen-swatch {
+        display: inline-block;
+        width: 24px;
+        height: 24px;
+        flex: 0 0 24px;
+        border: 1px solid var(--pp-border);
+        border-radius: 6px;
+        background-image:
+          linear-gradient(45deg, rgb(0 0 0 / 8%) 25%, transparent 25%),
+          linear-gradient(-45deg, rgb(0 0 0 / 8%) 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, rgb(0 0 0 / 8%) 75%),
+          linear-gradient(-45deg, transparent 75%, rgb(0 0 0 / 8%) 75%);
+        background-size: 8px 8px;
+        background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+        overflow: hidden;
+      }
+
+      .specimen-swatch > i {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .specimen-pair-sample {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        height: 26px;
+        padding: 0 8px;
+        border: 1px solid var(--pp-border);
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .specimen-contrast-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        margin-left: 6px;
+      }
+
+      .specimen-contrast-badge.is-pass {
+        background: var(--pp-soft-blue);
+        color: var(--pp-navy);
+      }
+
+      .specimen-contrast-badge.is-fail {
+        background: var(--pp-danger-bg);
+        color: var(--pp-danger);
+        border: 1px solid var(--pp-danger-border);
+      }
+
+      .specimen-colour-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 12px;
+      }
+
+      .specimen-colour-card {
+        display: grid;
+        gap: 8px;
+        padding: 14px 16px;
+        border: 1px solid var(--pp-border);
+        border-radius: 12px;
+        background: var(--pp-surface);
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--pp-muted);
+      }
+
+      .specimen-colour-card h4 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--pp-navy);
+      }
+
+      .specimen-colour-card strong {
+        color: var(--pp-text);
+      }
+
+      .specimen-colour-card ul {
+        margin: 0;
+        padding-left: 18px;
+        display: grid;
+        gap: 4px;
+      }
+
+      .specimen-dup-pair {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
+
+      .specimen-dup-chip {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 1px solid var(--pp-border);
+        border-radius: 4px;
+        vertical-align: middle;
+      }
+
+      /* Keep the top bar on one line */
+      .specimen-topbar .brand { white-space: nowrap; }
+      .specimen-nav { flex-wrap: nowrap; gap: 0; }
+      .specimen-nav a { padding: 6px 7px; white-space: nowrap; }
+      .specimen-subtitle { display: none; }
+      @media (max-width: 1100px) { .specimen-nav { flex-wrap: wrap; } }
     </style>
   </head>
   <body>
@@ -942,6 +1100,7 @@
           <a href="#sec-numeric">Numbers</a>
           <a href="#sec-diagrams">Diagrams &amp; 3D</a>
           <a href="#sec-weights">Weights</a>
+          <a href="#colours">Colours</a>
           <a href="#icons">Icons</a>
         </nav>
 
@@ -974,6 +1133,7 @@
           <div><dt>Family</dt><dd>Inter Variable</dd></div>
           <div><dt>Weights in use</dt><dd>400 to 750</dd></div>
           <div><dt>Smallest to largest</dt><dd>9px to 53px</dd></div>
+          <div><dt>Colour tokens</dt><dd>18 --pp-*</dd></div>
           <div><dt>UI icons</dt><dd>53 SVGs + 12 glyphs</dd></div>
         </dl>
         <div class="specimen-findings">
@@ -982,7 +1142,10 @@
             <li><a href="#sec-display">Some headings ship at weight 400</a><span>Hero, panel, planning scope and popover titles</span></li>
             <li><a href="#sec-diagrams">Move-axis badge falls back</a><span>Asks for Inter, which is not loaded</span></li>
             <li><a href="#sec-diagrams">Undefined font variable</a><span>3D annotations use --pp-font</span></li>
-            <li><a href="#sec-diagrams">Dado label is faint in dark</a><span>Seen on this page; not checked in the app</span></li>
+            <li><a href="#sec-colours-contrast">Dark-mode hard-coded failures</a><span>:focus-visible (#276a91, 2.56–2.98:1), .planning-scope-error (#9c302b, 2.06:1), .design-measurement-box label small (#a52f2f, 2.19–2.56:1)</span></li>
+            <li><a href="#sec-colours-contrast">Rotation X &amp; Y active buttons fail AA</a><span>#fff on #ee6666 (3.12:1) and #3f9f60 (3.31:1)</span></li>
+            <li><a href="#sec-colours-hardcoded">6 undefined CSS variables</a><span>--color-surface, --color-surface-raised, --color-text, --color-text-muted, --pp-font, --pp-surface-raised</span></li>
+            <li><a href="#sec-colours-hardcoded">Hard-coded &amp; near-duplicate colours</a><span>105 CSS literals, 53 TS/TSX hexes, 110 near-duplicate pairs (dist ≤ 10)</span></li>
             <li><a href="#sec-icons-lucide">Mixed icon libraries</a><span>lucide-react is loaded for 1 icon alongside Phosphor and custom SVGs</span></li>
             <li><a href="#sec-icons-inline">Duplicate icons for one action</a><span>6 disclosure chevrons, 2 info icons, 2 menus, 2 adds, 2 checks</span></li>
             <li><a href="#sec-icons-inline">Mismatched stroke weights</a><span>Custom SVGs span 1.6 to 2.0; Phosphor mixes regular and bold</span></li>
@@ -1405,7 +1568,7 @@
                 <div class="specimen-spec"><div class="specimen-chips"><span>12px / 1.3</span><span><code>var(--pp-font, inherit)</code> (<code>--pp-font</code> undefined)</span></div></div>
               </div>
               <div class="specimen-sample">
-                <div class="design-viewport">
+                <div class="design-viewport" style="background: #edf3f5;">
                   <span class="design-annotation-label design-annotation-dimension-label">36 1/2"</span>
                   <span class="design-annotation-label">Dado 3/4" × 3/8"</span>
                 </div>
@@ -1492,6 +1655,182 @@
             <code>sub, sup</code>, and form-control font inheritance) are copied into a lower
             <code>@layer preflight</code> layer on this page.
           </div>
+          </details>
+        </div>
+      </section>
+
+      <section id="colours" class="specimen-chapter" aria-labelledby="colours-heading">
+        <div class="specimen-chapter-head">
+          <h2 id="colours-heading">Colours</h2>
+          <p>
+            Every <code>--pp-*</code> token from <code>src/index.css</code> rendered from the app's own CSS variables
+            in light and dark mode, live-computed WCAG 2.1 contrast ratios, the 3D Dado label check, and hard-coded or
+            near-duplicate colours in <code>src/</code>. Run <code>npm run design:check</code> to catch drift.
+          </p>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-colours-tokens">
+          <div class="specimen-section-head">
+            <h3 id="sec-colours-tokens">App Tokens (<code>--pp-*</code>)</h3>
+            <span>18 tokens in <code>src/index.css</code> · rendered live from computed CSS variables</span>
+          </div>
+          <div class="specimen-colour-table-wrap">
+            <table class="specimen-colour-table" id="colour-tokens-table">
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Light</th>
+                  <th>Dark</th>
+                  <th>Where it is used</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-token="--pp-canvas" data-light="#eff4f7" data-dark="#111a20"><td><code>--pp-canvas</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Page background (<code>body</code>), Cutlist link text in dark mode</td></tr>
+                <tr data-token="--pp-surface" data-light="#fbfdfe" data-dark="#1a2831"><td><code>--pp-surface</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Cards, panels, dialogs, popovers, tool rail, menus, secondary buttons</td></tr>
+                <tr data-token="--pp-raised" data-light="#f2f7fa" data-dark="#22343e"><td><code>--pp-raised</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Nested panels, stock editors, settings rows, active segmented options, hover rows</td></tr>
+                <tr data-token="--pp-text" data-light="#1e3342" data-dark="#e4edf2"><td><code>--pp-text</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Primary body copy, input values, active tab text</td></tr>
+                <tr data-token="--pp-muted" data-light="#536b7a" data-dark="#a2b5c1"><td><code>--pp-muted</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Supporting copy, field labels, table headers, status text, inactive icons</td></tr>
+                <tr data-token="--pp-border" data-light="#d3e0e8" data-dark="#344854"><td><code>--pp-border</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Dividers, card outlines, input/button borders</td></tr>
+                <tr data-token="--pp-blue" data-light="#276a91" data-dark="#80badb"><td><code>--pp-blue</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Primary buttons, links, active tab underline, accent strokes</td></tr>
+                <tr data-token="--pp-navy" data-light="#173b56" data-dark="#c1d8e5"><td><code>--pp-navy</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Headings, brand text, secondary button text, active nav tabs</td></tr>
+                <tr data-token="--pp-input-bg" data-light="#fff" data-dark="#192830"><td><code>--pp-input-bg</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Number stepper, select triggers, dark-mode text inputs and textareas</td></tr>
+                <tr data-token="--pp-hover" data-light="#eaf3f8" data-dark="#2b414e"><td><code>--pp-hover</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Button hover and theme-picker hover backgrounds</td></tr>
+                <tr data-token="--pp-soft-blue" data-light="#e5f0f6" data-dark="#243a47"><td><code>--pp-soft-blue</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Active tab, cost total card, dark cut-diagram stock fill</td></tr>
+                <tr data-token="--pp-grid" data-light="rgb(39 106 145 / 8%)" data-dark="rgb(128 186 219 / 11%)"><td><code>--pp-grid</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Dark-mode viewport background grid lines</td></tr>
+                <tr data-token="--pp-warning-bg" data-light="#fff3d9" data-dark="#49391f"><td><code>--pp-warning-bg</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Warning banners, projection field badges</td></tr>
+                <tr data-token="--pp-warning-text" data-light="#694814" data-dark="#f1d294"><td><code>--pp-warning-text</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Text inside warning banners and projection badges</td></tr>
+                <tr data-token="--pp-danger-bg" data-light="#fff8f7" data-dark="#3b2829"><td><code>--pp-danger-bg</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Destructive button background in dark mode and hover fills</td></tr>
+                <tr data-token="--pp-danger-border" data-light="#d9aaa5" data-dark="#754a49"><td><code>--pp-danger-border</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Destructive button border</td></tr>
+                <tr data-token="--pp-danger" data-light="#8b332b" data-dark="#f0a39a"><td><code>--pp-danger</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Field errors, delete/remove actions, delete confirm background</td></tr>
+                <tr data-token="--pp-focus" data-light="#173b56" data-dark="#91c8e7"><td><code>--pp-focus</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Keyboard focus rings, drop markers, active segmented outline</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="specimen-note" style="margin: 0;">
+            <strong>Note on <code>docs/DESIGN.md</code> vs <code>src/index.css</code>:</strong>
+            The original <code>docs/DESIGN.md</code> colour table lists 18 candidate <code>--color-*</code> tokens
+            (such as <code>--color-canvas</code>, <code>--color-brand</code> <code>#76C6E7</code>). Those candidate
+            names are <strong>not defined</strong> in <code>src/index.css</code>; the app implements the 18
+            <code>--pp-*</code> tokens above (and a separate shadcn <code>:root</code>/<code>.dark</code> block).
+          </p>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-colours-contrast">
+          <div class="specimen-section-head">
+            <h3 id="sec-colours-contrast">Contrast Ratios (WCAG 2.1 AA, Computed Live)</h3>
+            <span>Normal text ≥ 4.5:1 · Large text &amp; UI parts ≥ 3.0:1 · Computed in JS, not hard-coded</span>
+          </div>
+          <div class="specimen-colour-table-wrap">
+            <table class="specimen-colour-table" id="contrast-table">
+              <thead>
+                <tr>
+                  <th>Pair</th>
+                  <th>Rule</th>
+                  <th>Light</th>
+                  <th>Dark</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-colours-dado">
+          <div class="specimen-section-head">
+            <h3 id="sec-colours-dado">3D &ldquo;Dado&rdquo; Annotation Label Check</h3>
+            <span>Why it looked faint in dark mode on this page</span>
+          </div>
+          <div class="specimen-colour-grid">
+            <div class="specimen-colour-card">
+              <h4>In the real app: readable in both themes</h4>
+              <p>
+                <code>src/components/design/scene/DesignScene.tsx:145</code> sets
+                <code>&lt;color attach=&quot;background&quot; args={[&#39;#edf3f5&#39;]} /&gt;</code> unconditionally.
+                The WebGL canvas covers <code>.design-viewport</code> and always clears to light
+                <code>#edf3f5</code> even when dark mode is active, so the <code>#16384a</code> annotation label stays
+                readable (<strong>11.03:1</strong>).
+              </p>
+            </div>
+            <div class="specimen-colour-card">
+              <h4>On this specimen page</h4>
+              <p>
+                The sample in <a href="#sec-diagrams">Diagrams &amp; 3D</a> now sets
+                <code>background: #edf3f5</code> directly on the sample container to match the real WebGL canvas
+                rather than <code>.dark .design-viewport</code> (<code>#1b2b35</code>).
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-colours-hardcoded">
+          <div class="specimen-section-head">
+            <h3 id="sec-colours-hardcoded">Near-Duplicates &amp; Hard-Coded Colours in <code>src/</code></h3>
+            <span>Values bypassing <code>--pp-*</code> tokens</span>
+          </div>
+          <div class="specimen-colour-grid">
+            <div class="specimen-colour-card">
+              <h4>Undefined CSS variables (6)</h4>
+              <p>Six <code>var(--*)</code> references in <code>src/</code> have no matching definition (<code>--color-border</code> <em>is</em> defined at <code>src/index.css:26</code>):</p>
+              <ul>
+                <li><code>--color-surface</code> (<code>cutlist-manager.css:7, 32</code>)</li>
+                <li><code>--color-surface-raised</code> (<code>cutlist-manager.css:51</code>)</li>
+                <li><code>--color-text</code> (<code>cutlist-manager.css:31</code>)</li>
+                <li><code>--color-text-muted</code> (<code>cutlist-manager.css:44, 50</code>)</li>
+                <li><code>--pp-font</code> (<code>src/index.css:620</code>)</li>
+                <li><code>--pp-surface-raised</code> (<code>src/index.css:837</code>)</li>
+              </ul>
+            </div>
+            <div class="specimen-colour-card">
+              <h4>Hard-coded colour counts (non-test <code>src/</code>)</h4>
+              <ul>
+                <li><strong>105</strong> unique hard-coded literals in CSS outside token declarations (<code>src/index.css</code>, <code>planning-scope.css</code>, <code>cutlist-manager.css</code>)</li>
+                <li><strong>53</strong> unique hex colours in TS/TSX (wood tones in <code>HomeTableIllustration.tsx</code>, 3D gizmos/scene in <code>TransformGizmos.tsx</code>, <code>SceneObject.tsx</code>, <code>DesignScene.tsx</code>, cut diagrams)</li>
+                <li><strong>110</strong> near-duplicate hex pairs (Euclidean RGB distance ≤ 10)</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="specimen-colour-table-wrap">
+            <table class="specimen-colour-table">
+              <thead>
+                <tr>
+                  <th>Distance</th>
+                  <th>Pair</th>
+                  <th>Where they appear</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>1.0</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#102a3b"></span><code>#102a3b</code> vs <span class="specimen-dup-chip" style="background:#102b3b"></span><code>#102b3b</code></span></td><td><code>src/index.css</code> (shadow alphas)</td></tr>
+                <tr><td>1.0</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#172b36"></span><code>#172b36</code> vs <span class="specimen-dup-chip" style="background:#172b37"></span><code>#172b37</code></span></td><td><code>src/index.css</code> (move-axis shadow vs print text)</td></tr>
+                <tr><td>1.4</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#192830"></span><code>#192830</code> vs <span class="specimen-dup-chip" style="background:#1a2831"></span><code>#1a2831</code></span></td><td><code>src/index.css</code> (<code>--pp-input-bg</code> vs <code>--pp-surface</code> dark)</td></tr>
+                <tr><td>1.7</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#b8895b"></span><code>#b8895b</code> vs <span class="specimen-dup-chip" style="background:#b98a5c"></span><code>#b98a5c</code></span></td><td><code>commands.ts</code> vs <code>ProjectCardPreview.tsx</code> (default wood)</td></tr>
+                <tr><td>2.0</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#687b84"></span><code>#687b84</code> vs <span class="specimen-dup-chip" style="background:#687b86"></span><code>#687b86</code></span></td><td><code>model-snapshot.ts</code> vs <code>src/index.css</code> (print rule)</td></tr>
+                <tr><td>2.2</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#eff4f7"></span><code>#eff4f7</code> vs <span class="specimen-dup-chip" style="background:#eff6f8"></span><code>#eff6f8</code></span></td><td><code>src/index.css</code> (<code>--pp-canvas</code> vs dark measurement input)</td></tr>
+                <tr><td>2.2</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#f6fafc"></span><code>#f6fafc</code> vs <span class="specimen-dup-chip" style="background:#f8fbfc"></span><code>#f8fbfc</code></span></td><td><code>src/index.css</code> (empty state vs axis badge)</td></tr>
+                <tr><td>2.4</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#213540"></span><code>#213540</code> vs <span class="specimen-dup-chip" style="background:#22343e"></span><code>#22343e</code></span></td><td><code>src/index.css</code> (dark axis badge vs <code>--pp-raised</code>)</td></tr>
+                <tr><td>2.4</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#9cb7c7"></span><code>#9cb7c7</code> vs <span class="specimen-dup-chip" style="background:#9eb8c8"></span><code>#9eb8c8</code></span></td><td>Cut diagrams vs <code>src/index.css</code> secondary border</td></tr>
+                <tr><td>3.0</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#edf3f5"></span><code>#edf3f5</code> vs <span class="specimen-dup-chip" style="background:#eff4f7"></span><code>#eff4f7</code></span></td><td><code>DesignScene.tsx</code> / <code>src/index.css</code> vs <code>--pp-canvas</code></td></tr>
+                <tr><td>3.6</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#d3e0e8"></span><code>#d3e0e8</code> vs <span class="specimen-dup-chip" style="background:#d6e2e8"></span><code>#d6e2e8</code></span></td><td><code>src/index.css</code> (<code>--pp-border</code> vs dark axis label)</td></tr>
+                <tr><td>3.6</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#e5f0f6"></span><code>#e5f0f6</code> vs <span class="specimen-dup-chip" style="background:#e8f0f4"></span><code>#e8f0f4</code></span></td><td><code>--pp-soft-blue</code> vs <code>.design-viewport</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-colours-drift">
+          <details class="specimen-details">
+            <summary id="sec-colours-drift">Show drift check command &amp; known limits</summary>
+            <div class="specimen-note">
+              <strong>Drift check:</strong> Run <code>npm run design:check</code> (<code>scripts/check-design-specimen.mjs</code>)
+              to verify that font families, Phosphor/Lucide icon imports, <code>src/assets/design-tools/*.svg</code>
+              copies, inline component SVGs, and the <code>--pp-*</code> token values on this page still match
+              <code>src/</code> and <code>docs/DESIGN.md</code>.
+              <br /><br />
+              <strong>What it cannot detect:</strong> Hand-written typography size/weight/line-height chips, prose
+              descriptions, usage notes, visual rendering defects in a real browser (such as CSS cascade overrides,
+              z-index layering, or WebGL canvas colours), contrast of dynamic/hover/disabled states not listed in the
+              pair table, or whether Unicode glyphs render as emoji on a given OS.
+            </div>
           </details>
         </div>
       </section>
@@ -2427,6 +2766,184 @@
       </section>
     </main>
 
+    <script>
+      (() => {
+        const parseColor = (value) => {
+          const s = value.trim().toLowerCase();
+          if (s.startsWith('#')) {
+            let h = s.slice(1);
+            if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+            if (h.length === 4) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
+            return {
+              r: parseInt(h.slice(0, 2), 16),
+              g: parseInt(h.slice(2, 4), 16),
+              b: parseInt(h.slice(4, 6), 16),
+              a: h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1,
+            };
+          }
+          const m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[/,]\s*([\d.]+%?))?\s*\)$/.exec(s);
+          if (m) {
+            const rawA = m[4];
+            const a = rawA === undefined ? 1 : (rawA.endsWith('%') ? parseFloat(rawA) / 100 : parseFloat(rawA));
+            return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a };
+          }
+          return null;
+        };
+
+        const composite = (fg, bg) => {
+          const a = fg.a;
+          return {
+            r: Math.round(fg.r * a + bg.r * (1 - a)),
+            g: Math.round(fg.g * a + bg.g * (1 - a)),
+            b: Math.round(fg.b * a + bg.b * (1 - a)),
+            a: 1,
+          };
+        };
+
+        const luminance = ({ r, g, b }) => {
+          const c = [r, g, b].map((v) => {
+            const n = v / 255;
+            return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
+          });
+          return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        };
+
+        const contrastRatio = (fgStr, bgStr) => {
+          const bg = parseColor(bgStr);
+          const fgRaw = parseColor(fgStr);
+          if (!bg || !fgRaw) return null;
+          const fg = fgRaw.a < 1 ? composite(fgRaw, bg) : fgRaw;
+          const l1 = luminance(fg);
+          const l2 = luminance(bg);
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        };
+
+        // Read the real computed token values in both light and dark from the loaded src/index.css.
+        const readThemeTokens = (isDark) => {
+          const probe = document.createElement('div');
+          probe.className = isDark ? 'dark' : '';
+          probe.style.position = 'absolute';
+          probe.style.width = '0';
+          probe.style.height = '0';
+          probe.style.overflow = 'hidden';
+          const prevDark = document.documentElement.classList.contains('dark');
+          document.documentElement.classList.toggle('dark', isDark);
+          const styles = getComputedStyle(document.documentElement);
+          const map = {};
+          document.querySelectorAll('#colour-tokens-table tbody tr[data-token]').forEach((row) => {
+            const token = row.dataset.token;
+            map[token] = styles.getPropertyValue(token).trim();
+          });
+          document.documentElement.classList.toggle('dark', prevDark);
+          probe.remove();
+          return map;
+        };
+
+        const light = readThemeTokens(false);
+        const dark = readThemeTokens(true);
+
+        const renderSwatchCell = (cell, value) => {
+          cell.innerHTML = '';
+          const wrap = document.createElement('span');
+          wrap.className = 'specimen-swatch-cell';
+          const box = document.createElement('span');
+          box.className = 'specimen-swatch';
+          const fill = document.createElement('i');
+          fill.style.background = value;
+          box.appendChild(fill);
+          const code = document.createElement('code');
+          code.textContent = value;
+          wrap.appendChild(box);
+          wrap.appendChild(code);
+          cell.appendChild(wrap);
+        };
+
+        document.querySelectorAll('#colour-tokens-table tbody tr[data-token]').forEach((row) => {
+          const token = row.dataset.token;
+          renderSwatchCell(row.querySelector('[data-cell="light"]'), light[token] || row.dataset.light);
+          renderSwatchCell(row.querySelector('[data-cell="dark"]'), dark[token] || row.dataset.dark);
+        });
+
+        const pairs = [
+          ['Body text on canvas', light['--pp-text'], light['--pp-canvas'], dark['--pp-text'], dark['--pp-canvas'], 'normal'],
+          ['Body text on surface', light['--pp-text'], light['--pp-surface'], dark['--pp-text'], dark['--pp-surface'], 'normal'],
+          ['Body text on raised', light['--pp-text'], light['--pp-raised'], dark['--pp-text'], dark['--pp-raised'], 'normal'],
+          ['Navy heading on surface', light['--pp-navy'], light['--pp-surface'], dark['--pp-navy'], dark['--pp-surface'], 'normal'],
+          ['Muted text on canvas', light['--pp-muted'], light['--pp-canvas'], dark['--pp-muted'], dark['--pp-canvas'], 'normal'],
+          ['Muted text on surface', light['--pp-muted'], light['--pp-surface'], dark['--pp-muted'], dark['--pp-surface'], 'normal'],
+          ['Muted text on raised', light['--pp-muted'], light['--pp-raised'], dark['--pp-muted'], dark['--pp-raised'], 'normal'],
+          ['Muted text on soft blue', light['--pp-muted'], light['--pp-soft-blue'], dark['--pp-muted'], dark['--pp-soft-blue'], 'normal'],
+          ['Blue link on canvas', light['--pp-blue'], light['--pp-canvas'], dark['--pp-blue'], dark['--pp-canvas'], 'normal'],
+          ['Blue link on surface', light['--pp-blue'], light['--pp-surface'], dark['--pp-blue'], dark['--pp-surface'], 'normal'],
+          ['Blue link on raised', light['--pp-blue'], light['--pp-raised'], dark['--pp-blue'], dark['--pp-raised'], 'normal'],
+          ['Primary button text', '#ffffff', light['--pp-blue'], '#132b3a', dark['--pp-blue'], 'normal'],
+          ['Primary button hover', '#ffffff', '#174a6b', '#132b3a', '#6ca7ca', 'normal'],
+          ['Project cutlist link', '#ffffff', light['--pp-blue'], dark['--pp-canvas'], dark['--pp-blue'], 'normal'],
+          ['Warning text on warning bg', light['--pp-warning-text'], light['--pp-warning-bg'], dark['--pp-warning-text'], dark['--pp-warning-bg'], 'normal'],
+          ['Danger text on surface', light['--pp-danger'], light['--pp-surface'], dark['--pp-danger'], dark['--pp-surface'], 'normal'],
+          ['Danger text on danger bg', light['--pp-danger'], light['--pp-danger-bg'], dark['--pp-danger'], dark['--pp-danger-bg'], 'normal'],
+          ['Delete confirm button (.primary)', '#ffffff', light['--pp-danger'], '#132b3a', dark['--pp-danger'], 'normal'],
+          ['Rotation X active button', '#ffffff', '#ee6666', '#ffffff', '#ee6666', 'normal'],
+          ['Rotation Y active button', '#ffffff', '#3f9f60', '#ffffff', '#3f9f60', 'normal'],
+          ['Rotation Z active button', '#ffffff', '#367cad', '#ffffff', '#367cad', 'normal'],
+          ['Planning scope error (.planning-scope-error)', '#9c302b', light['--pp-surface'], '#9c302b', dark['--pp-surface'], 'normal'],
+          ['Measurement box error (.design-measurement-box label small)', '#a52f2f', light['--pp-surface'], '#a52f2f', dark['--pp-surface'], 'normal'],
+          ['Home intro subtitle', '#cfdee7', '#173b56', '#cfdee7', '#173b56', 'normal'],
+          ['Home intro accent span', '#8ac3df', '#173b56', '#8ac3df', '#173b56', 'large'],
+          ['3D Dado label (app #edf3f5 canvas)', '#16384a', '#edf3f5', '#16384a', '#edf3f5', 'normal'],
+          ['Dark axis badge (.design-axis-label)', '#405967', '#f8fbfc', '#d6e2e8', '#213540', 'normal'],
+          ['Dark canvas alert (.design-canvas-alert)', '#543c18', '#fff8e9', '#f1d9a8', '#3b3020', 'normal'],
+          ['Focus ring (--pp-focus) on surface', light['--pp-focus'], light['--pp-surface'], dark['--pp-focus'], dark['--pp-surface'], 'ui'],
+          ['Focus ring (--pp-focus) on canvas', light['--pp-focus'], light['--pp-canvas'], dark['--pp-focus'], dark['--pp-canvas'], 'ui'],
+          ['Global :focus-visible (#276a91) on surface', '#276a91', light['--pp-surface'], '#276a91', dark['--pp-surface'], 'ui'],
+          ['Global :focus-visible (#276a91) on canvas', '#276a91', light['--pp-canvas'], '#276a91', dark['--pp-canvas'], 'ui'],
+          ['Border on surface (decorative divider)', light['--pp-border'], light['--pp-surface'], dark['--pp-border'], dark['--pp-surface'], 'info'],
+        ];
+
+        const makeContrastCell = (fg, bg, kind) => {
+          const td = document.createElement('td');
+          const r = contrastRatio(fg, bg);
+          const sample = document.createElement('span');
+          sample.className = 'specimen-pair-sample';
+          sample.style.color = fg;
+          sample.style.background = bg;
+          sample.textContent = 'Aa';
+          const ratioText = document.createElement('span');
+          ratioText.style.marginLeft = '8px';
+          ratioText.textContent = r === null ? 'n/a' : `${r.toFixed(2)}:1`;
+          td.appendChild(sample);
+          td.appendChild(ratioText);
+          if (kind !== 'info') {
+            const min = kind === 'normal' ? 4.5 : 3.0;
+            const badge = document.createElement('span');
+            const pass = r !== null && r >= min;
+            badge.className = `specimen-contrast-badge ${pass ? 'is-pass' : 'is-fail'}`;
+            badge.textContent = pass ? 'PASS' : 'FAIL';
+            td.appendChild(badge);
+          } else {
+            const note = document.createElement('span');
+            note.className = 'specimen-contrast-badge is-pass';
+            note.textContent = 'INFO';
+            td.appendChild(note);
+          }
+          return td;
+        };
+
+        const tbody = document.querySelector('#contrast-table tbody');
+        pairs.forEach(([label, lfg, lbg, dfg, dbg, kind]) => {
+          const tr = document.createElement('tr');
+          const nameTd = document.createElement('td');
+          nameTd.textContent = label;
+          const ruleTd = document.createElement('td');
+          ruleTd.textContent = kind === 'normal' ? 'Normal (4.5:1)' : (kind === 'large' ? 'Large (3.0:1)' : (kind === 'ui' ? 'UI (3.0:1)' : 'Decorative (n/a; 3:1 only if sole control boundary)'));
+          tr.appendChild(nameTd);
+          tr.appendChild(ruleTd);
+          tr.appendChild(makeContrastCell(lfg, lbg, kind));
+          tr.appendChild(makeContrastCell(dfg, dbg, kind));
+          tbody.appendChild(tr);
+        });
+      })();
+    </script>
     <script>
       (() => {
         const storageKey = 'plankplan-studio-design-specimen-theme';
