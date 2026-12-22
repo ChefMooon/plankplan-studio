@@ -1,0 +1,386 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  extractTokens,
+  extractAllDefinedVars,
+  extractUndefinedVars,
+  extractHardcodedColors,
+  extractLoadedFontFaces,
+  extractDeclaredFonts,
+  findUnloadedFonts,
+  extractWeightsUsed,
+  parseCssRules,
+  extractCssPropertyValue,
+  extractDeclaredFontSizePx,
+  extractSvgCssRules,
+  extractPreflightTypography,
+  findUnreferencedAssets,
+  resolveTokenMap,
+  listSourceFiles,
+} from './css-extract.mjs';
+import { evaluateContrastPairs } from './contrast.mjs';
+import {
+  extractPackageIconImports,
+  renderPackageIcons,
+  extractSvgFiles,
+  extractStaticInlineSvgs,
+} from './icons-extract.mjs';
+import { measureTypography, measureIconSizes } from './measure.mjs';
+import { renderSpecimenHtml } from './render.mjs';
+import { diffLines } from './diff.mjs';
+
+function readJson(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+}
+
+function readOptionalFiles(repoRoot, relPaths) {
+  return (relPaths || [])
+    .map((relPath) => ({ absPath: path.join(repoRoot, relPath), relPath }))
+    .filter((f) => fs.existsSync(f.absPath));
+}
+
+function resolvePairColorSpec(spec, cssRules) {
+  if (typeof spec === 'string') return spec;
+  if (spec && typeof spec === 'object' && spec.selector && spec.prop) {
+    const val = extractCssPropertyValue(cssRules, spec.selector, spec.prop);
+    if (val) return val;
+    if (spec.fallback) return spec.fallback;
+    throw new Error(`Contrast pair CSS lookup failed: selector "${spec.selector}" property "${spec.prop}" not found.`);
+  }
+  return '';
+}
+
+function verifyHandListedInlineSvgs(repoRoot, handListed, svgCssRules = new Map()) {
+  const issues = [];
+  for (const item of handListed) {
+    if (!item.sourceFile) continue;
+    const abs = path.join(repoRoot, item.sourceFile);
+    if (!fs.existsSync(abs)) {
+      issues.push(`Hand-listed inline SVG "${item.name}" references missing file: ${item.sourceFile}`);
+      continue;
+    }
+    const text = fs.readFileSync(abs, 'utf8');
+    if (item.strokeWidth) {
+      const escaped = String(item.strokeWidth).replace('.', '\\.');
+      const re = new RegExp(`stroke(?:-width|Width)\\s*=\\s*(?:["']${escaped}["']|\\{\\s*${escaped}\\s*\\})`);
+      const cssSw = item.cssClass ? svgCssRules.get(item.cssClass)?.['stroke-width'] : undefined;
+      if (!re.test(text) && cssSw !== String(item.strokeWidth)) {
+        issues.push(`Hand-listed inline SVG "${item.name}" stroke-width="${item.strokeWidth}" no longer matches ${item.sourceFile}${item.cssClass ? ` or .${item.cssClass} svg` : ''}`);
+      }
+    }
+  }
+  return issues;
+}
+
+function findUnlistedInlineSvgFiles(repoRoot, config, autoFiles, handListed) {
+  const dirs = config.sources?.inlineSvgDirs || [];
+  if (dirs.length === 0) return [];
+  const excluded = new Set(config.sources?.nonIconSvgFiles || []);
+  const known = new Set(autoFiles || []);
+  for (const h of handListed || []) {
+    if (h.sourceFile) known.add(h.sourceFile);
+  }
+  const files = listSourceFiles(repoRoot, dirs, config.sources?.excludePatterns || [], ['.tsx', '.jsx']);
+  const unlisted = [];
+  for (const f of files) {
+    if (excluded.has(f.relPath) || known.has(f.relPath)) continue;
+    const text = fs.readFileSync(f.absPath, 'utf8');
+    if (/<svg\b/.test(text)) unlisted.push(f.relPath);
+  }
+  return unlisted.sort();
+}
+
+export async function buildSpecimen(repoRoot, options = {}) {
+  const configPath = path.resolve(repoRoot, options.configPath || 'design/specimen.config.json');
+  const contentPath = path.resolve(repoRoot, options.contentPath || 'design/specimen-content.json');
+  const config = readJson(configPath);
+  const content = readJson(contentPath);
+  const outputPath = path.resolve(repoRoot, options.outputPath || config.output);
+
+  // 1. CSS & tokens
+  const cssFiles = readOptionalFiles(repoRoot, config.sources?.cssFiles);
+  const cssTexts = cssFiles.map((f) => fs.readFileSync(f.absPath, 'utf8'));
+  const cssRules = parseCssRules(cssTexts);
+  const svgCssRules = extractSvgCssRules(cssTexts);
+
+  const tokenFileAbs = path.join(repoRoot, config.css?.tokenFile || 'src/index.css');
+  const tokenCss = fs.existsSync(tokenFileAbs) ? fs.readFileSync(tokenFileAbs, 'utf8') : '';
+  const tokens = extractTokens(tokenCss, config.css?.tokenPrefix || '--');
+  const tokenMaps = resolveTokenMap(tokens);
+
+  const fontCssFiles = readOptionalFiles(repoRoot, config.css?.fontCssFiles);
+  const loadedFonts = extractLoadedFontFaces(fontCssFiles.map((f) => fs.readFileSync(f.absPath, 'utf8')));
+
+  const srcFiles = listSourceFiles(
+    repoRoot,
+    config.sources?.codeDirs || ['src'],
+    config.sources?.excludePatterns || [],
+  );
+  const codeFiles = srcFiles.filter((f) => /\.(tsx?|jsx?)$/.test(f.relPath));
+
+  const definedVars = extractAllDefinedVars(cssTexts);
+  const undefinedVars = extractUndefinedVars(
+    [...cssFiles, ...codeFiles],
+    definedVars,
+    config.css?.ignoredUndefinedVarPrefixes || [],
+  );
+  const hardcoded = extractHardcodedColors(cssFiles, codeFiles);
+  const weightsUsed = extractWeightsUsed(cssTexts, codeFiles);
+  const declaredFonts = extractDeclaredFonts([...cssFiles, ...codeFiles]);
+  const unloadedFonts = loadedFonts.length > 0
+    ? findUnloadedFonts(declaredFonts, loadedFonts)
+    : [];
+
+  const indexHtmlPath = path.join(repoRoot, 'index.html');
+  const searchFiles = fs.existsSync(indexHtmlPath)
+    ? [...srcFiles, { absPath: indexHtmlPath, relPath: 'index.html' }]
+    : srcFiles;
+  const unreferencedAssets = findUnreferencedAssets(
+    repoRoot,
+    config.sources?.candidateUnusedAssets || [],
+    searchFiles,
+  );
+
+  const preflightAbs = config.css?.preflightPath
+    ? path.join(repoRoot, config.css.preflightPath)
+    : '';
+  const preflightCss = extractPreflightTypography(preflightAbs);
+
+  // 2. Contrast (resolve any CSS selector-backed colours dynamically)
+  const resolvedPairs = (config.colours?.contrastPairs || []).map((pair) => ({
+    ...pair,
+    lightFg: resolvePairColorSpec(pair.lightFg, cssRules),
+    lightBg: resolvePairColorSpec(pair.lightBg, cssRules),
+    darkFg: resolvePairColorSpec(pair.darkFg, cssRules),
+    darkBg: resolvePairColorSpec(pair.darkBg, cssRules),
+  }));
+  const contrastResults = evaluateContrastPairs(resolvedPairs, tokenMaps);
+
+  // 3. Measure typography and icon sizes in Edge from built app
+  let measurements = options.measurements || {};
+  let measuredIconSizes = options.measuredIconSizes || {};
+  if (!options.skipMeasure && !options.measurements) {
+    measurements = await measureTypography(repoRoot, config);
+  }
+  if (!options.skipMeasure && !options.measuredIconSizes) {
+    measuredIconSizes = await measureIconSizes(repoRoot, config);
+  }
+
+  // Detect any measured selector whose rendered font-size disagrees with its CSS-declared px size.
+  const fontSizeMismatches = [];
+  for (const [id, m] of Object.entries(measurements)) {
+    if (!m || !m.found || !m.selector || !m.fontSize?.endsWith('px')) continue;
+    const declared = extractDeclaredFontSizePx(cssRules, m.selector);
+    if (!declared) continue;
+    const renderedPx = parseFloat(m.fontSize);
+    if (Number.isFinite(renderedPx) && Math.abs(renderedPx - declared.declaredPx) > 0.5) {
+      fontSizeMismatches.push({
+        id,
+        selector: m.selector,
+        declaredPx: declared.declaredPx,
+        renderedPx: Math.round(renderedPx * 100) / 100,
+        raw: declared.raw,
+      });
+    }
+  }
+
+  // 4. Icons
+  const packageIcons = [];
+  const unverifiedIcons = [];
+  for (const lib of config.icons?.libraries || []) {
+    const imports = extractPackageIconImports(codeFiles, lib.packageName);
+    const rendered = await renderPackageIcons(repoRoot, lib, imports, measuredIconSizes);
+    for (const icon of rendered.icons) {
+      if (icon.sizeUnverified) unverifiedIcons.push(`${lib.id}:${icon.name}`);
+    }
+    packageIcons.push({
+      ...lib,
+      version: rendered.version,
+      icons: rendered.icons,
+    });
+  }
+
+  const svgFileGroups = (config.icons?.svgDirectories || []).map((dirCfg) => ({
+    ...dirCfg,
+    icons: extractSvgFiles(repoRoot, dirCfg),
+  }));
+
+  const autoInline = extractStaticInlineSvgs(
+    repoRoot,
+    config.icons?.inlineAutoExtractFiles || [],
+    content.icons?.inlineAutoMeta || {},
+    svgCssRules,
+  );
+  const handListedInline = (content.icons?.inlineHandListed || []).map((item) => ({
+    ...item,
+    autoExtracted: false,
+  }));
+  const handListedIssues = verifyHandListedInlineSvgs(repoRoot, handListedInline, svgCssRules);
+  const unlistedInlineFiles = findUnlistedInlineSvgFiles(
+    repoRoot,
+    config,
+    config.icons?.inlineAutoExtractFiles || [],
+    handListedInline,
+  );
+  const inlineIcons = [...handListedInline, ...autoInline.extracted];
+
+  const html = renderSpecimenHtml({
+    config,
+    content,
+    data: {
+      tokens,
+      undefinedVars,
+      hardcoded,
+      weightsUsed,
+      loadedFonts,
+      declaredFonts,
+      unloadedFonts,
+      unreferencedAssets,
+      contrastResults,
+      resolvedPairs,
+      packageIcons,
+      svgFileGroups,
+      inlineIcons,
+      measurements,
+      fontSizeMismatches,
+    },
+    preflightCss,
+  });
+
+  return {
+    html,
+    outputPath,
+    stats: {
+      tokens: tokens.length,
+      undefinedVars: undefinedVars.length,
+      cssLiterals: hardcoded.cssLiterals.length,
+      tsHexes: hardcoded.tsHexes.length,
+      unloadedFonts: unloadedFonts.map((f) => f.family),
+      unreferencedAssets: unreferencedAssets.length,
+      packageIcons: packageIcons.map((g) => ({ id: g.id, count: g.icons.length })),
+      svgFileGroups: svgFileGroups.map((g) => ({ id: g.id, count: g.icons.length })),
+      inlineAutoExtracted: autoInline.extracted.length,
+      inlineHandListed: handListedInline.length,
+      inlineSkippedDynamic: autoInline.skippedDynamic,
+      handListedIssues,
+      unlistedInlineFiles,
+      unverifiedIcons,
+      fontSizeMismatches,
+      measuredTargets: Object.values(measurements).filter((m) => m.found).length,
+      measuredTotal: Object.keys(measurements).length,
+      contrastFailuresLight: contrastResults.filter((r) => !r.lightPass).length,
+      contrastFailuresDark: contrastResults.filter((r) => !r.darkPass).length,
+    },
+  };
+}
+
+export async function verifySpecimen(repoRoot, options = {}) {
+  const result = await buildSpecimen(repoRoot, options);
+  const extraIssues = [
+    ...result.stats.handListedIssues,
+    ...result.stats.unlistedInlineFiles.map((f) => `Unlisted inline SVG component found in source: ${f}`),
+  ];
+
+  if (!fs.existsSync(result.outputPath)) {
+    return {
+      ok: false,
+      outputPath: result.outputPath,
+      diff: [`Generated file does not exist: ${result.outputPath}`, ...extraIssues].join('\n'),
+      stats: result.stats,
+    };
+  }
+  const existing = fs.readFileSync(result.outputPath, 'utf8');
+  if (existing === result.html && extraIssues.length === 0) {
+    return { ok: true, outputPath: result.outputPath, diff: '', stats: result.stats };
+  }
+  const parts = [];
+  if (existing !== result.html) parts.push(diffLines(result.html, existing));
+  for (const issue of extraIssues) parts.push(`- ${issue}`);
+  return {
+    ok: false,
+    outputPath: result.outputPath,
+    diff: parts.join('\n'),
+    stats: result.stats,
+  };
+}
+
+export function parseCliArgs(args) {
+  const valueFlags = new Set(['--root', '--config', '--content', '--output']);
+  let command = 'build';
+  const flags = {};
+  let dryRun = false;
+  let skipMeasure = false;
+
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === '--dry-run') {
+      dryRun = true;
+    } else if (arg === '--skip-measure') {
+      skipMeasure = true;
+    } else if (valueFlags.has(arg) && i + 1 < args.length) {
+      flags[arg.slice(2)] = args[i + 1];
+      i += 1;
+    } else if (!arg.startsWith('--')) {
+      command = arg;
+    }
+  }
+  return { command, dryRun, skipMeasure, flags };
+}
+
+async function main() {
+  const { command, dryRun, skipMeasure, flags } = parseCliArgs(process.argv.slice(2));
+  const repoRoot = path.resolve(flags.root || process.cwd());
+  const opts = {
+    configPath: flags.config,
+    contentPath: flags.content,
+    outputPath: flags.output,
+    skipMeasure,
+  };
+
+  if (command === 'verify') {
+    const res = await verifySpecimen(repoRoot, opts);
+    if (res.ok) {
+      console.log(`design:verify PASSED — ${path.relative(repoRoot, res.outputPath)} is up to date (${res.stats.tokens} tokens, ${res.stats.undefinedVars} undefined vars, ${res.stats.measuredTargets}/${res.stats.measuredTotal} measured).`);
+      process.exit(0);
+    }
+    console.error(`design:verify FAILED — ${path.relative(repoRoot, res.outputPath)} differs or has drift:\n`);
+    console.error(res.diff);
+    process.exit(1);
+  }
+
+  const res = await buildSpecimen(repoRoot, opts);
+  const relOut = path.relative(repoRoot, res.outputPath);
+  const existed = fs.existsSync(res.outputPath);
+  const prev = existed ? fs.readFileSync(res.outputPath, 'utf8') : null;
+  const changed = prev !== res.html;
+
+  if (dryRun) {
+    if (!existed) {
+      console.log(`design:build --dry-run: would create ${relOut} (${res.html.length} bytes).`);
+    } else if (changed) {
+      console.log(`design:build --dry-run: would update ${relOut} (${prev.length} -> ${res.html.length} bytes).`);
+      console.log(diffLines(prev, res.html, { maxHunks: 8 }));
+    } else {
+      console.log(`design:build --dry-run: ${relOut} is already up to date (no changes).`);
+    }
+    process.exit(0);
+  }
+
+  fs.mkdirSync(path.dirname(res.outputPath), { recursive: true });
+  fs.writeFileSync(res.outputPath, res.html, 'utf8');
+  console.log(`design:build: wrote ${relOut} (${res.html.length} bytes, ${changed ? 'changed' : 'unchanged'}).`);
+  console.log(`  Tokens: ${res.stats.tokens} | Undefined vars: ${res.stats.undefinedVars} | CSS literals: ${res.stats.cssLiterals} | TS hexes: ${res.stats.tsHexes}`);
+  console.log(`  Inline SVGs: ${res.stats.inlineAutoExtracted} auto-extracted, ${res.stats.inlineHandListed} hand-listed | Measured: ${res.stats.measuredTargets}/${res.stats.measuredTotal} targets | Font-size mismatches: ${res.stats.fontSizeMismatches.length}`);
+  if (res.stats.unverifiedIcons.length > 0) {
+    console.log(`  Unverified icon sizes: ${res.stats.unverifiedIcons.join(', ')}`);
+  }
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

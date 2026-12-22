@@ -1,0 +1,279 @@
+{
+  "output": "docs/design-specimen.generated.html",
+  "storagePrefix": "plankplan-studio-design-specimen",
+  "brand": {
+    "title": "PlankPlan Studio",
+    "htmlBrand": "PlankPlan <b>Studio</b>",
+    "subtitle": "Design Specimen",
+    "favicon": "../src/assets/brand/stock-mix-v02.svg",
+    "logo": "../src/assets/brand/stock-mix-v02.svg"
+  },
+  "specimenThemeMap": {
+    "--spec-canvas": "var(--pp-canvas)",
+    "--spec-surface": "var(--pp-surface)",
+    "--spec-raised": "var(--pp-raised)",
+    "--spec-text": "var(--pp-text)",
+    "--spec-muted": "var(--pp-muted)",
+    "--spec-border": "var(--pp-border)",
+    "--spec-accent": "var(--pp-blue)",
+    "--spec-heading": "var(--pp-navy)",
+    "--spec-hover": "var(--pp-hover)",
+    "--spec-soft-accent": "var(--pp-soft-blue)",
+    "--spec-warning-bg": "var(--pp-warning-bg)",
+    "--spec-warning-text": "var(--pp-warning-text)",
+    "--spec-danger-bg": "var(--pp-danger-bg)",
+    "--spec-danger-border": "var(--pp-danger-border)",
+    "--spec-danger": "var(--pp-danger)",
+    "--spec-focus": "var(--pp-focus)"
+  },
+  "sampleResetsCss": "      .specimen-sample .home-intro { margin-top: 0; min-height: 0; }\n      .specimen-sample .hero { padding: 0; border-bottom: 0; }\n      .specimen-sample .hero h1 { margin: 0; }\n      .specimen-sample .project-name { width: auto; padding: 0; }\n      .specimen-sample .panel { padding: 0; border: 0; border-radius: 0; background: transparent; }\n      .specimen-sample .project-navigation-title { white-space: normal; overflow: visible; }\n      .specimen-sample .project-body { padding: 0; }\n      .specimen-sample .planning-scope { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }\n      .specimen-sample .planning-scope h2 { margin: 0; }\n      .specimen-sample .home-popover { position: static; z-index: auto; width: auto; max-width: none; max-height: none; overflow: visible; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }\n      .specimen-sample .home-popover h2 { margin: 0; }\n      .specimen-sample .home-preview-notice { margin-top: 0; }\n      .specimen-sample .eyebrow { margin: 0; }\n      .specimen-sample .stock-fields { display: block; }\n      .specimen-sample .design-status { border: 1px solid var(--pp-border); border-radius: 7px; background: var(--pp-raised); }\n      .specimen-sample .design-viewport { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; width: auto; height: auto; min-height: 0; padding: 8px 12px; border: 1px solid var(--pp-border); border-radius: 8px; }",
+  "decisionProposedCss": "      .specimen-versus .hero h1 { font-size: 36px; letter-spacing: -1.4px; }\n      .specimen-proposed .hero h1 { font-weight: 650; }\n      .specimen-proposed .panel h2 { font-weight: 700; }\n      .specimen-proposed .planning-scope h2, .specimen-proposed .home-popover h2 { font-weight: 650; }",
+  "diagnostics": {
+    "tokens": ["--pp-canvas", "--pp-surface", "--pp-text"],
+    "extraSelectors": [
+      { "label": "Move-axis badge computed font-family", "selector": ".design-move-axis-label" }
+    ]
+  },
+  "sources": {
+    "rootDir": "src",
+    "excludePatterns": [
+      "\\.test\\.[jt]sx?$",
+      "/test/"
+    ],
+    "cssFiles": [
+      "src/index.css",
+      "src/components/cutlist/planning-scope.css",
+      "src/components/cutlist/cutlist-manager.css"
+    ],
+    "codeDirs": [
+      "src"
+    ],
+    "inlineSvgDirs": [
+      "src/components",
+      "src/routes"
+    ],
+    "nonIconSvgFiles": [
+      "src/components/cutlist/LinearCutDiagram.tsx",
+      "src/components/cutlist/SheetCutDiagram.tsx",
+      "src/components/HomeTableIllustration.tsx",
+      "src/components/ProjectCardPreview.tsx"
+    ],
+    "candidateUnusedAssets": [
+      "public/icons.svg",
+      "src/assets/react.svg",
+      "src/assets/vite.svg"
+    ]
+  },
+  "css": {
+    "tokenFile": "src/index.css",
+    "tokenPrefix": "--pp-",
+    "specimenLinks": [
+      "../node_modules/@fontsource-variable/inter/index.css",
+      "../src/index.css",
+      "../src/components/cutlist/planning-scope.css",
+      "../src/components/cutlist/cutlist-manager.css"
+    ],
+    "preflightPath": "node_modules/tailwindcss/preflight.css",
+    "fontCssFiles": [
+      "node_modules/@fontsource-variable/inter/index.css"
+    ],
+    "primaryFontLabel": "Inter Variable",
+    "ignoredUndefinedVarPrefixes": [
+      "--radix-",
+      "--tw-"
+    ]
+  },
+  "builtAppDir": "dist",
+  "measure": {
+    "viewport": { "width": 1440, "height": 900 },
+    "scenarios": [
+      {
+        "id": "home",
+        "route": "/",
+        "waitFor": ".home-intro h1",
+        "targets": [
+          { "id": "home-intro-h1", "selector": ".home-intro h1" },
+          { "id": "home-intro-p", "selector": ".home-intro p" },
+          { "id": "home-title-h2", "selector": ".home-title h2" },
+          { "id": "home-preview-notice", "selector": ".home-preview-notice" },
+          { "id": "body", "selector": "body" },
+          { "id": "brand", "selector": ".brand" },
+          { "id": "primary-btn", "selector": "button.primary" },
+          { "id": "secondary-btn", "selector": "button.secondary" },
+          { "id": "hero-h1", "selector": ".hero h1", "probe": "<div class=\"hero\"><h1>Make a plan. Make the cut.</h1></div>" },
+          { "id": "design-annotation-label", "selector": ".design-annotation-label", "probe": "<span class=\"design-annotation-label\">36 1/2\"</span>" },
+          { "id": "design-move-axis-label", "selector": ".design-move-axis-label", "probe": "<span class=\"design-move-axis-label\">X</span>" },
+          { "id": "beta-badge", "selector": ".project-navigation-beta", "probe": "<div class=\"project-navigation-tabs\"><a href=\"#\">Design <span class=\"project-navigation-beta\">Beta</span></a></div>" },
+          { "id": "compact-btn", "selector": "button.secondary.compact", "probe": "<button class=\"secondary compact\">Export</button>" }
+        ]
+      },
+      {
+        "id": "home-popover",
+        "continueFrom": "home",
+        "steps": [
+          { "click": ".home-info-button" },
+          { "waitFor": ".home-popover h2" }
+        ],
+        "targets": [
+          { "id": "home-popover-h2", "selector": ".home-popover h2" }
+        ]
+      },
+      {
+        "id": "design-preview",
+        "route": "/design-preview",
+        "waitFor": ".eyebrow",
+        "targets": [
+          { "id": "eyebrow", "selector": ".eyebrow" }
+        ]
+      },
+      {
+        "id": "home-with-project",
+        "route": "/",
+        "steps": [
+          { "waitFor": "#home-new-project" },
+          { "click": "#home-new-project" },
+          { "waitFor": ".project-body h3" }
+        ],
+        "targets": [
+          { "id": "project-body-h3", "selector": ".project-body h3" }
+        ]
+      },
+      {
+        "id": "cutlist",
+        "continueFrom": "home-with-project",
+        "steps": [
+          { "click": ".project-cutlist-link" },
+          { "waitFor": ".project-navigation-title" }
+        ],
+        "targets": [
+          { "id": "project-nav-title", "selector": ".project-navigation-title" },
+          { "id": "panel-h2", "selector": ".panel h2" },
+          { "id": "planning-scope-h2", "selector": ".planning-scope h2" },
+          { "id": "cost-total-strong", "selector": ".cost-total strong", "probe": "<div class=\"cost-total\"><strong>$148.50</strong></div>" },
+          { "id": "project-name", "selector": ".project-name", "probe": "<div class=\"project-name\">Shop Workbench</div>" },
+          { "id": "cutlist-help", "selector": ".cutlist-manager-help", "probe": "<p class=\"cutlist-manager-help\">Help</p>" }
+        ]
+      },
+      {
+        "id": "design",
+        "continueFrom": "cutlist",
+        "steps": [
+          { "click": ".project-navigation-tabs a:first-child" },
+          { "waitFor": ".design-status" }
+        ],
+        "targets": [
+          { "id": "design-status", "selector": ".design-status" }
+        ]
+      }
+    ],
+    "iconSizes": [
+      {
+        "icons": ["LockSimple"],
+        "selector": ".material-type-lock svg",
+        "probe": "<span class=\"material-type-lock\"><svg viewBox=\"0 0 256 256\"></svg></span>"
+      },
+      {
+        "icons": ["Monitor", "Moon", "Sun"],
+        "selector": ".theme-picker .segmented-control-option svg",
+        "probe": "<div class=\"theme-picker\"><button class=\"segmented-control-option\"><svg viewBox=\"0 0 256 256\"></svg></button></div>"
+      },
+      {
+        "icons": ["Monitor", "Moon", "Sun"],
+        "viewport": { "width": 390, "height": 844 },
+        "selector": ".theme-cycle svg",
+        "probe": "<button class=\"theme-cycle\"><svg viewBox=\"0 0 256 256\"></svg></button>"
+      },
+      {
+        "icons": ["Ruler", "Stack"],
+        "selector": ".segmented-control svg",
+        "probe": "<div class=\"segmented-control\"><button><svg viewBox=\"0 0 256 256\"></svg></button></div>"
+      },
+      {
+        "icons": ["ChevronDown"],
+        "selector": ".cut-details-card .sheet-cut-toggle svg",
+        "probe": "<div class=\"cut-details-card\"><button class=\"sheet-cut-toggle\"><svg viewBox=\"0 0 24 24\"></svg></button></div>"
+      }
+    ]
+  },
+  "icons": {
+    "libraries": [
+      {
+        "id": "phosphor",
+        "sectionId": "sec-icons-phosphor",
+        "title": "Phosphor Icons",
+        "packageName": "@phosphor-icons/react",
+        "license": "MIT",
+        "defaultSize": 16,
+        "defaultWeight": "regular"
+      },
+      {
+        "id": "lucide",
+        "sectionId": "sec-icons-lucide",
+        "title": "Lucide Icons",
+        "packageName": "lucide-react",
+        "license": "ISC",
+        "defaultSize": 16
+      }
+    ],
+    "svgDirectories": [
+      {
+        "id": "design-tools",
+        "sectionId": "sec-icons-design-tools",
+        "title": "Design Tool Icons",
+        "dir": "src/assets/design-tools",
+        "license": "MIT (repo)",
+        "displaySize": 20
+      }
+    ],
+    "inlineSectionId": "sec-icons-inline",
+    "inlineAutoExtractFiles": [
+      "src/components/design/DesignViewIcons.tsx",
+      "src/components/ProjectInfoButton.tsx",
+      "src/components/ProjectNavigation.tsx",
+      "src/components/cutlist/PartDisclosure.tsx",
+      "src/components/ui/select.tsx",
+      "src/components/design/DesignInfoRail.tsx"
+    ],
+    "glyphSectionId": "sec-icons-glyphs",
+    "brandSectionId": "sec-icons-brand"
+  },
+  "colours": {
+    "tokenTableId": "colour-tokens-table",
+    "contrastTableId": "contrast-table",
+    "contrastPairs": [
+      { "label": "Body text on canvas", "lightFg": "var(--pp-text)", "lightBg": "var(--pp-canvas)", "darkFg": "var(--pp-text)", "darkBg": "var(--pp-canvas)", "kind": "normal" },
+      { "label": "Body text on surface", "lightFg": "var(--pp-text)", "lightBg": "var(--pp-surface)", "darkFg": "var(--pp-text)", "darkBg": "var(--pp-surface)", "kind": "normal" },
+      { "label": "Body text on raised", "lightFg": "var(--pp-text)", "lightBg": "var(--pp-raised)", "darkFg": "var(--pp-text)", "darkBg": "var(--pp-raised)", "kind": "normal" },
+      { "label": "Navy heading on surface", "lightFg": "var(--pp-navy)", "lightBg": "var(--pp-surface)", "darkFg": "var(--pp-navy)", "darkBg": "var(--pp-surface)", "kind": "normal" },
+      { "label": "Muted text on canvas", "lightFg": "var(--pp-muted)", "lightBg": "var(--pp-canvas)", "darkFg": "var(--pp-muted)", "darkBg": "var(--pp-canvas)", "kind": "normal" },
+      { "label": "Muted text on surface", "lightFg": "var(--pp-muted)", "lightBg": "var(--pp-surface)", "darkFg": "var(--pp-muted)", "darkBg": "var(--pp-surface)", "kind": "normal" },
+      { "label": "Muted text on raised", "lightFg": "var(--pp-muted)", "lightBg": "var(--pp-raised)", "darkFg": "var(--pp-muted)", "darkBg": "var(--pp-raised)", "kind": "normal" },
+      { "label": "Muted text on soft blue", "lightFg": "var(--pp-muted)", "lightBg": "var(--pp-soft-blue)", "darkFg": "var(--pp-muted)", "darkBg": "var(--pp-soft-blue)", "kind": "normal" },
+      { "label": "Blue link on canvas", "lightFg": "var(--pp-blue)", "lightBg": "var(--pp-canvas)", "darkFg": "var(--pp-blue)", "darkBg": "var(--pp-canvas)", "kind": "normal" },
+      { "label": "Blue link on surface", "lightFg": "var(--pp-blue)", "lightBg": "var(--pp-surface)", "darkFg": "var(--pp-blue)", "darkBg": "var(--pp-surface)", "kind": "normal" },
+      { "label": "Blue link on raised", "lightFg": "var(--pp-blue)", "lightBg": "var(--pp-raised)", "darkFg": "var(--pp-blue)", "darkBg": "var(--pp-raised)", "kind": "normal" },
+      { "label": "Primary button text", "lightFg": "#ffffff", "lightBg": "var(--pp-blue)", "darkFg": "#132b3a", "darkBg": "var(--pp-blue)", "kind": "normal" },
+      { "label": "Primary button hover", "lightFg": "#ffffff", "lightBg": { "selector": ".primary:hover", "prop": "background" }, "darkFg": "#132b3a", "darkBg": { "selector": ".dark .primary:hover", "prop": "background", "fallback": "#6ca7ca" }, "kind": "normal" },
+      { "label": "Project cutlist link", "lightFg": "#ffffff", "lightBg": "var(--pp-blue)", "darkFg": "var(--pp-canvas)", "darkBg": "var(--pp-blue)", "kind": "normal" },
+      { "label": "Warning text on warning bg", "lightFg": "var(--pp-warning-text)", "lightBg": "var(--pp-warning-bg)", "darkFg": "var(--pp-warning-text)", "darkBg": "var(--pp-warning-bg)", "kind": "normal" },
+      { "label": "Danger text on surface", "lightFg": "var(--pp-danger)", "lightBg": "var(--pp-surface)", "darkFg": "var(--pp-danger)", "darkBg": "var(--pp-surface)", "kind": "normal" },
+      { "label": "Danger text on danger bg", "lightFg": "var(--pp-danger)", "lightBg": "var(--pp-danger-bg)", "darkFg": "var(--pp-danger)", "darkBg": "var(--pp-danger-bg)", "kind": "normal" },
+      { "label": "Delete confirm button (.primary)", "lightFg": "#ffffff", "lightBg": "var(--pp-danger)", "darkFg": "#132b3a", "darkBg": "var(--pp-danger)", "kind": "normal" },
+      { "id": "rotX", "label": "Rotation X active button", "lightFg": "#ffffff", "lightBg": "#ee6666", "darkFg": "#ffffff", "darkBg": "#ee6666", "kind": "normal" },
+      { "id": "rotY", "label": "Rotation Y active button", "lightFg": "#ffffff", "lightBg": "#3f9f60", "darkFg": "#ffffff", "darkBg": "#3f9f60", "kind": "normal" },
+      { "id": "rotZ", "label": "Rotation Z active button", "lightFg": "#ffffff", "lightBg": "#367cad", "darkFg": "#ffffff", "darkBg": "#367cad", "kind": "normal" },
+      { "id": "scopeErr", "label": "Planning scope error (.planning-scope-error)", "lightFg": { "selector": ".planning-scope-error", "prop": "color" }, "lightBg": "var(--pp-surface)", "darkFg": { "selector": ".planning-scope-error", "prop": "color" }, "darkBg": "var(--pp-surface)", "kind": "normal" },
+      { "id": "measErr", "label": "Measurement box error (.design-measurement-box label small)", "lightFg": { "selector": ".design-measurement-box label small", "prop": "color" }, "lightBg": "var(--pp-surface)", "darkFg": { "selector": ".design-measurement-box label small", "prop": "color" }, "darkBg": "var(--pp-surface)", "kind": "normal" },
+      { "label": "Home intro subtitle", "lightFg": "#cfdee7", "lightBg": "#173b56", "darkFg": "#cfdee7", "darkBg": "#173b56", "kind": "normal" },
+      { "label": "Home intro accent span", "lightFg": "#8ac3df", "lightBg": "#173b56", "darkFg": "#8ac3df", "darkBg": "#173b56", "kind": "large" },
+      { "id": "dado", "label": "3D Dado label (app #edf3f5 canvas)", "lightFg": "#16384a", "lightBg": "#edf3f5", "darkFg": "#16384a", "darkBg": "#edf3f5", "kind": "normal" },
+      { "label": "Dark axis badge (.design-axis-label)", "lightFg": "#405967", "lightBg": "#f8fbfc", "darkFg": { "selector": ".dark .design-axis-label", "prop": "color", "fallback": "#d6e2e8" }, "darkBg": { "selector": ".dark .design-axis-label", "prop": "background", "fallback": "#213540" }, "kind": "normal" },
+      { "label": "Dark canvas alert (.design-canvas-alert)", "lightFg": "#543c18", "lightBg": "#fff8e9", "darkFg": { "selector": ".dark .design-canvas-alert", "prop": "color", "fallback": "#f1d9a8" }, "darkBg": { "selector": ".dark .design-canvas-alert", "prop": "background", "fallback": "#3b3020" }, "kind": "normal" },
+      { "label": "Focus ring (--pp-focus) on surface", "lightFg": "var(--pp-focus)", "lightBg": "var(--pp-surface)", "darkFg": "var(--pp-focus)", "darkBg": "var(--pp-surface)", "kind": "ui" },
+      { "label": "Focus ring (--pp-focus) on canvas", "lightFg": "var(--pp-focus)", "lightBg": "var(--pp-canvas)", "darkFg": "var(--pp-focus)", "darkBg": "var(--pp-canvas)", "kind": "ui" },
+      { "id": "focusVisible", "label": "Global :focus-visible (#276a91) on surface", "lightFg": "#276a91", "lightBg": "var(--pp-surface)", "darkFg": "#276a91", "darkBg": "var(--pp-surface)", "kind": "ui" },
+      { "id": "focusVisibleCanvas", "label": "Global :focus-visible (#276a91) on canvas", "lightFg": "#276a91", "lightBg": "var(--pp-canvas)", "darkFg": "#276a91", "darkBg": "var(--pp-canvas)", "kind": "ui" },
+      { "label": "Border on surface (decorative divider)", "lightFg": "var(--pp-border)", "lightBg": "var(--pp-surface)", "darkFg": "var(--pp-border)", "darkBg": "var(--pp-surface)", "kind": "info" }
+    ]
+  }
+}

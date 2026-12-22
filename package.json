@@ -15,7 +15,10 @@
     "test:watch": "vitest",
     "brand:png": "node scripts/generate-brand-pngs.mjs",
     "brand:check": "node scripts/generate-brand-pngs.mjs --check",
-    "design:check": "node scripts/check-design-specimen.mjs"
+    "design:check": "node scripts/check-design-specimen.mjs",
+    "design:build": "node tools/design-specimen/index.mjs build",
+    "design:verify": "node tools/design-specimen/index.mjs verify",
+    "design:test": "node --test tools/design-specimen/*.test.mjs"
   },
   "dependencies": {
     "@chefmooon/cutlist-core": "^0.1.0",

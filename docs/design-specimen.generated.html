@@ -1,0 +1,2433 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PlankPlan Studio — Design Specimen</title>
+    <link rel="icon" type="image/svg+xml" href="../src/assets/brand/stock-mix-v02.svg" />
+    <link rel="stylesheet" href="../node_modules/@fontsource-variable/inter/index.css" />
+    <link rel="stylesheet" href="../src/index.css" />
+    <link rel="stylesheet" href="../src/components/cutlist/planning-scope.css" />
+    <link rel="stylesheet" href="../src/components/cutlist/cutlist-manager.css" />
+    <script>
+      (() => {
+        const storageKey = "plankplan-studio-design-specimen-theme";
+        let stored = null;
+        try {
+          stored = localStorage.getItem(storageKey);
+        } catch {
+          // Storage may be restricted in some file:// contexts.
+        }
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored === 'light' || stored === 'dark' ? stored : (prefersDark ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
+    <style>
+      @layer preflight {
+        /*
+          1. Prevent padding and border from affecting element width. (https://github.com/mozdevs/cssremedy/issues/4)
+          2. Remove default margins and padding
+          3. Reset all borders.
+        */
+        
+        *,
+        ::after,
+        ::before,
+        ::backdrop,
+        ::file-selector-button {
+          box-sizing: border-box; /* 1 */
+          margin: 0; /* 2 */
+          padding: 0; /* 2 */
+          border: 0 solid; /* 3 */
+        }
+        
+        /*
+          1. Use a consistent sensible line-height in all browsers.
+          2. Prevent adjustments of font size after orientation changes in iOS.
+          3. Use a more readable tab size.
+          4. Use the user's configured `sans` font-family by default.
+          5. Use the user's configured `sans` font-feature-settings by default.
+          6. Use the user's configured `sans` font-variation-settings by default.
+          7. Disable tap highlights on iOS.
+        */
+        
+        html,
+        :host {
+          line-height: 1.5; /* 1 */
+          -webkit-text-size-adjust: 100%; /* 2 */
+          tab-size: 4; /* 3 */
+          font-family: ui-sans-serif,
+            system-ui,
+            sans-serif,
+            'Apple Color Emoji',
+            'Segoe UI Emoji',
+            'Segoe UI Symbol',
+            'Noto Color Emoji'; /* 4 */
+          font-feature-settings: normal; /* 5 */
+          font-variation-settings: normal; /* 6 */
+          -webkit-tap-highlight-color: transparent; /* 7 */
+        }
+        
+        /*
+          1. Add the correct height in Firefox.
+          2. Correct the inheritance of border color in Firefox. (https://bugzilla.mozilla.org/show_bug.cgi?id=190655)
+          3. Reset the default border style to a 1px solid border.
+        */
+        
+        hr {
+          height: 0; /* 1 */
+          color: inherit; /* 2 */
+          border-top-width: 1px; /* 3 */
+        }
+        
+        /*
+          Add the correct text decoration in Chrome, Edge, and Safari.
+        */
+        
+        abbr:where([title]) {
+          -webkit-text-decoration: underline dotted;
+          text-decoration: underline dotted;
+        }
+        
+        /*
+          Remove the default font size and weight for headings.
+        */
+        
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+          font-size: inherit;
+          font-weight: inherit;
+        }
+        
+        /*
+          Reset links to optimize for opt-in styling instead of opt-out.
+        */
+        
+        a {
+          color: inherit;
+          -webkit-text-decoration: inherit;
+          text-decoration: inherit;
+        }
+        
+        /*
+          Add the correct font weight in Edge and Safari.
+        */
+        
+        b,
+        strong {
+          font-weight: bolder;
+        }
+        
+        /*
+          1. Use the user's configured `mono` font-family by default.
+          2. Use the user's configured `mono` font-feature-settings by default.
+          3. Use the user's configured `mono` font-variation-settings by default.
+          4. Correct the odd `em` font sizing in all browsers.
+        */
+        
+        code,
+        kbd,
+        samp,
+        pre {
+          font-family: ui-monospace,
+            SFMono-Regular,
+            Menlo,
+            Monaco,
+            Consolas,
+            'Liberation Mono',
+            'Courier New',
+            monospace; /* 1 */
+          font-feature-settings: normal; /* 2 */
+          font-variation-settings: normal; /* 3 */
+          font-size: 1em; /* 4 */
+        }
+        
+        /*
+          Add the correct font size in all browsers.
+        */
+        
+        small {
+          font-size: 80%;
+        }
+        
+        /*
+          Prevent `sub` and `sup` elements from affecting the line height in all browsers.
+        */
+        
+        sub,
+        sup {
+          font-size: 75%;
+          line-height: 0;
+          position: relative;
+          vertical-align: baseline;
+        }
+        
+        sub {
+          bottom: -0.25em;
+        }
+        
+        sup {
+          top: -0.5em;
+        }
+        
+        /*
+          1. Remove text indentation from table contents in Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=999088, https://bugs.webkit.org/show_bug.cgi?id=201297)
+          2. Correct table border color inheritance in all Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=935729, https://bugs.webkit.org/show_bug.cgi?id=195016)
+          3. Remove gaps between table borders by default.
+        */
+        
+        table {
+          text-indent: 0; /* 1 */
+          border-color: inherit; /* 2 */
+          border-collapse: collapse; /* 3 */
+        }
+        
+        /*
+          Use the modern Firefox focus style for all focusable elements.
+        */
+        
+        :-moz-focusring {
+          outline: auto;
+        }
+        
+        /*
+          Add the correct vertical alignment in Chrome and Firefox.
+        */
+        
+        progress {
+          vertical-align: baseline;
+        }
+        
+        /*
+          Add the correct display in Chrome and Safari.
+        */
+        
+        summary {
+          display: list-item;
+        }
+        
+        /*
+          Make lists unstyled by default.
+        */
+        
+        ol,
+        ul,
+        menu {
+          list-style: none;
+        }
+        
+        /*
+          1. Make replaced elements `display: block` by default. (https://github.com/mozdevs/cssremedy/issues/14)
+          2. Add `vertical-align: middle` to align replaced elements more sensibly by default. (https://github.com/jensimmons/cssremedy/issues/14#issuecomment-634934210)
+              This can trigger a poorly considered lint error in some tools but is included by design.
+        */
+        
+        img,
+        svg,
+        video,
+        canvas,
+        audio,
+        iframe,
+        embed,
+        object {
+          display: block; /* 1 */
+          vertical-align: middle; /* 2 */
+        }
+        
+        /*
+          Constrain images and videos to the parent width and preserve their intrinsic aspect ratio. (https://github.com/mozdevs/cssremedy/issues/14)
+        */
+        
+        img,
+        video {
+          max-width: 100%;
+          height: auto;
+        }
+        
+        /*
+          1. Inherit font styles in all browsers.
+          2. Remove border radius in all browsers.
+          3. Remove background color in all browsers.
+          4. Ensure consistent opacity for disabled states in all browsers.
+        */
+        
+        button,
+        input,
+        select,
+        optgroup,
+        textarea,
+        ::file-selector-button {
+          font: inherit; /* 1 */
+          font-feature-settings: inherit; /* 1 */
+          font-variation-settings: inherit; /* 1 */
+          letter-spacing: inherit; /* 1 */
+          color: inherit; /* 1 */
+          border-radius: 0; /* 2 */
+          background-color: transparent; /* 3 */
+          opacity: 1; /* 4 */
+        }
+        
+        /*
+          Restore default font weight.
+        */
+        
+        :where(select:is([multiple], [size])) optgroup {
+          font-weight: bolder;
+        }
+        
+        /*
+          Restore indentation.
+        */
+        
+        :where(select:is([multiple], [size])) optgroup option {
+          padding-inline-start: 20px;
+        }
+        
+        /*
+          Restore space after button.
+        */
+        
+        ::file-selector-button {
+          margin-inline-end: 4px;
+        }
+        
+        /*
+          Reset the default placeholder opacity in Firefox. (https://github.com/tailwindlabs/tailwindcss/issues/3300)
+        */
+        
+        ::placeholder {
+          opacity: 1;
+        }
+        
+        /*
+          Set the default placeholder color to a semi-transparent version of the current text color in browsers that do not
+          crash when using `color-mix(…)` with `currentcolor`. (https://github.com/tailwindlabs/tailwindcss/issues/17194)
+        */
+        
+        @supports (not (-webkit-appearance: -apple-pay-button)) /* Not Safari */ or
+          (contain-intrinsic-size: 1px) /* Safari 17+ */ {
+          ::placeholder {
+            color: color-mix(in oklab, currentcolor 50%, transparent);
+          }
+        }
+        
+        /*
+          Prevent resizing textareas horizontally by default.
+        */
+        
+        textarea {
+          resize: vertical;
+        }
+        
+        /*
+          Remove the inner padding in Chrome and Safari on macOS.
+        */
+        
+        ::-webkit-search-decoration {
+          -webkit-appearance: none;
+        }
+        
+        /*
+          1. Ensure date/time inputs have the same height when empty in iOS Safari.
+          2. Ensure text alignment can be changed on date/time inputs in iOS Safari.
+        */
+        
+        ::-webkit-date-and-time-value {
+          min-height: 1lh; /* 1 */
+          text-align: inherit; /* 2 */
+        }
+        
+        /*
+          Prevent height from changing on date/time inputs in macOS Safari when the input is set to `display: block`.
+        */
+        
+        ::-webkit-datetime-edit {
+          display: inline-flex;
+        }
+        
+        /*
+          Remove excess padding from pseudo-elements in date/time inputs to ensure consistent height across browsers.
+        */
+        
+        ::-webkit-datetime-edit-fields-wrapper {
+          padding: 0;
+        }
+        
+        ::-webkit-datetime-edit,
+        ::-webkit-datetime-edit-year-field,
+        ::-webkit-datetime-edit-month-field,
+        ::-webkit-datetime-edit-day-field,
+        ::-webkit-datetime-edit-hour-field,
+        ::-webkit-datetime-edit-minute-field,
+        ::-webkit-datetime-edit-second-field,
+        ::-webkit-datetime-edit-millisecond-field,
+        ::-webkit-datetime-edit-meridiem-field {
+          padding-block: 0;
+        }
+        
+        /*
+          Center dropdown marker shown on inputs with paired `<datalist>`s in Chrome. (https://github.com/tailwindlabs/tailwindcss/issues/18499)
+        */
+        
+        ::-webkit-calendar-picker-indicator {
+          line-height: 1;
+        }
+        
+        /*
+          Remove the additional `:invalid` styles in Firefox. (https://github.com/mozilla/gecko-dev/blob/2f9eacd9d3d995c937b4251a5557d95d494c9be1/layout/style/res/forms.css#L728-L737)
+        */
+        
+        :-moz-ui-invalid {
+          box-shadow: none;
+        }
+        
+        /*
+          Correct the inability to style the border radius in iOS Safari.
+        */
+        
+        button,
+        input:where([type='button'], [type='reset'], [type='submit']),
+        ::file-selector-button {
+          appearance: button;
+        }
+        
+        /*
+          Correct the cursor style of increment and decrement buttons in Safari.
+        */
+        
+        ::-webkit-inner-spin-button,
+        ::-webkit-outer-spin-button {
+          height: auto;
+        }
+        
+        /*
+          Make elements with the HTML hidden attribute stay hidden by default.
+        */
+        
+        [hidden]:where(:not([hidden='until-found'])) {
+          display: none !important;
+        }
+      }
+
+      :root {
+        --spec-canvas: var(--pp-canvas);
+        --spec-surface: var(--pp-surface);
+        --spec-raised: var(--pp-raised);
+        --spec-text: var(--pp-text);
+        --spec-muted: var(--pp-muted);
+        --spec-border: var(--pp-border);
+        --spec-accent: var(--pp-blue);
+        --spec-heading: var(--pp-navy);
+        --spec-hover: var(--pp-hover);
+        --spec-soft-accent: var(--pp-soft-blue);
+        --spec-warning-bg: var(--pp-warning-bg);
+        --spec-warning-text: var(--pp-warning-text);
+        --spec-danger-bg: var(--pp-danger-bg);
+        --spec-danger-border: var(--pp-danger-border);
+        --spec-danger: var(--pp-danger);
+        --spec-focus: var(--pp-focus);
+      }
+
+      .specimen-shell { max-width: 1160px; margin: 0 auto; padding: 0 28px 64px; }
+      .specimen-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 74px; border-bottom: 1px solid var(--spec-border); position: sticky; top: 0; z-index: 20; background: var(--spec-canvas); }
+      .specimen-topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+      .specimen-topbar .brand { white-space: nowrap; }
+      .specimen-subtitle { display: none; font-size: 12px; color: var(--spec-muted); border: 1px solid var(--spec-border); border-radius: 20px; padding: 5px 11px; background: var(--spec-surface); white-space: nowrap; }
+
+      .specimen-theme-toggle { display: inline-grid; grid-template-columns: 76px 76px; flex: 0 0 auto; gap: 2px; padding: 3px; border: 1px solid var(--spec-border); border-radius: 9px; background: var(--spec-raised); }
+      .specimen-theme-toggle button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 76px; height: 32px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--spec-muted); font: inherit; font-size: 12px; font-weight: 600; line-height: 1; cursor: pointer; }
+      .specimen-theme-toggle button:hover { background: var(--spec-hover); color: var(--spec-text); }
+      .specimen-theme-toggle button[aria-checked="true"] { border-color: var(--spec-border); background: var(--spec-surface); color: var(--spec-heading); box-shadow: 0 1px 2px rgb(0 0 0 / 10%); }
+      .specimen-theme-toggle button:focus-visible { outline: 3px solid var(--spec-focus); outline-offset: 2px; }
+      .specimen-theme-toggle svg { width: 14px; height: 14px; flex: none; }
+
+      html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+      .specimen-nav { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+      .specimen-nav a { padding: 6px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--spec-muted); white-space: nowrap; }
+      .specimen-nav a:hover { background: var(--spec-hover); color: var(--spec-text); }
+      .specimen-nav a[aria-current="true"] { background: var(--spec-soft-accent); color: var(--spec-heading); }
+
+      .specimen-intro { padding: 28px 0 0; display: grid; gap: 12px; }
+      .specimen-intro h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; color: var(--spec-heading); }
+      .specimen-intro p { margin: 0; max-width: 72ch; font-size: 13px; line-height: 1.6; color: var(--spec-muted); }
+
+      .specimen-stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+      .specimen-stats div { min-width: 170px; padding: 12px 16px; border: 1px solid var(--spec-border); border-top: 3px solid var(--spec-accent); border-radius: 10px; background: var(--spec-surface); }
+      .specimen-stats dt { font-size: 11px; color: var(--spec-muted); }
+      .specimen-stats dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; color: var(--spec-heading); }
+
+      .specimen-findings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding: 14px 16px; border-radius: 12px; background: var(--spec-warning-bg); color: var(--spec-warning-text); }
+      .specimen-findings h2 { margin: 0 0 8px; font-size: 13px; font-weight: 700; }
+      .specimen-findings h2 span { font-weight: 400; }
+      .specimen-findings ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 18px; margin: 0; padding: 0; list-style: none; align-content: start; }
+      .specimen-findings li { display: grid; gap: 2px; font-size: 12px; align-content: start; overflow-wrap: anywhere; }
+      .specimen-findings a { font-weight: 700; text-decoration: underline; }
+      .specimen-checked { font-size: 12px; }
+
+      .specimen-chapter { padding-top: 28px; display: grid; gap: 24px; }
+      .specimen-chapter-head { display: grid; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--spec-border); }
+      .specimen-chapter-head h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.4px; color: var(--spec-heading); }
+      .specimen-chapter-head p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--spec-muted); }
+
+      .specimen-section { display: grid; gap: 14px; padding-top: 16px; }
+      .specimen-section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding-bottom: 8px; border-bottom: 2px solid var(--spec-accent); }
+      .specimen-section-head h3 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; color: var(--spec-heading); }
+      .specimen-section-head span { font-size: 12px; color: var(--spec-muted); }
+
+      .specimen-list { display: grid; gap: 12px; }
+      .specimen-row { display: grid; grid-template-columns: minmax(210px, 260px) minmax(0, 1fr); gap: 0; padding: 0; align-items: stretch; overflow: hidden; border: 1px solid var(--spec-border); border-radius: 12px; background: var(--spec-surface); }
+      .specimen-meta { display: grid; align-content: start; gap: 6px; padding: 16px 18px; min-width: 0; background: var(--spec-raised); border-right: 1px solid var(--spec-border); }
+      .specimen-role { font-size: 13px; font-weight: 650; color: var(--spec-heading); }
+      .specimen-classes { display: flex; flex-wrap: wrap; gap: 0 6px; font-size: 10px; color: var(--spec-muted); }
+      .specimen-spec { display: grid; gap: 4px; font-size: 11px; line-height: 1.5; color: var(--spec-muted); font-variant-numeric: tabular-nums; }
+      .specimen-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+      .specimen-chips span { padding: 1px 7px; border: 1px solid var(--spec-border); border-radius: 8px; background: var(--spec-surface); }
+      .specimen-chips span:first-child { font-weight: 700; color: var(--spec-text); }
+      .specimen-flag { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: var(--spec-warning-bg); color: var(--spec-warning-text); font-size: 10px; font-style: normal; font-weight: 700; }
+      .specimen-sample { min-width: 0; align-self: center; padding: 18px 22px; overflow-wrap: anywhere; }
+
+      .specimen-sample .home-intro { margin-top: 0; min-height: 0; }
+      .specimen-sample .hero { padding: 0; border-bottom: 0; }
+      .specimen-sample .hero h1 { margin: 0; }
+      .specimen-sample .project-name { width: auto; padding: 0; }
+      .specimen-sample .panel { padding: 0; border: 0; border-radius: 0; background: transparent; }
+      .specimen-sample .project-navigation-title { white-space: normal; overflow: visible; }
+      .specimen-sample .project-body { padding: 0; }
+      .specimen-sample .planning-scope { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+      .specimen-sample .planning-scope h2 { margin: 0; }
+      .specimen-sample .home-popover { position: static; z-index: auto; width: auto; max-width: none; max-height: none; overflow: visible; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+      .specimen-sample .home-popover h2 { margin: 0; }
+      .specimen-sample .home-preview-notice { margin-top: 0; }
+      .specimen-sample .eyebrow { margin: 0; }
+      .specimen-sample .stock-fields { display: block; }
+      .specimen-sample .design-status { border: 1px solid var(--pp-border); border-radius: 7px; background: var(--pp-raised); }
+      .specimen-sample .design-viewport { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; width: auto; height: auto; min-height: 0; padding: 8px 12px; border: 1px solid var(--pp-border); border-radius: 8px; }
+
+      .specimen-stack { display: grid; gap: 8px; }
+      .specimen-controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .specimen-numeric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: start; }
+      .specimen-tabular-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+      .specimen-tabular-table th, .specimen-tabular-table td { padding: 6px 8px; border-bottom: 1px solid var(--spec-border); text-align: left; }
+      .specimen-tabular-table th { font-size: 11px; font-weight: 600; color: var(--spec-muted); }
+      .specimen-tabular-table td.num, .specimen-tabular-table th.num { text-align: right; }
+      .specimen-svg-diagram { max-width: 460px; }
+      .specimen-overlay-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+      .specimen-fallback-note { margin: 8px 0 0; padding: 8px 10px; border-radius: 7px; background: var(--spec-warning-bg); color: var(--spec-warning-text); font-size: 12px; line-height: 1.45; }
+
+      .weight-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+      .weight-card { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--spec-border); border-radius: 10px; background: var(--spec-surface); }
+      .weight-card[data-active="true"] { border-color: var(--spec-accent); }
+      .weight-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--spec-muted); font-variant-numeric: tabular-nums; }
+      .weight-card-badge { padding: 1px 6px; border-radius: 999px; background: var(--spec-soft-accent); color: var(--spec-heading); font-size: 10px; font-weight: 650; }
+      .weight-card-sample { font-size: 18px; line-height: 1.3; color: var(--spec-heading); }
+
+      .specimen-diagnostics { display: grid; gap: 6px; padding: 14px 18px; border: 1px solid var(--spec-border); border-radius: 12px; background: var(--spec-surface); font-size: 12px; line-height: 1.6; color: var(--spec-muted); }
+      .specimen-diagnostics strong { color: var(--spec-text); }
+      .specimen-note { padding: 12px 16px; border: 1px solid var(--spec-border); border-radius: 10px; background: var(--spec-raised); font-size: 12px; line-height: 1.55; color: var(--spec-muted); }
+      .specimen-note strong { color: var(--spec-text); }
+      .specimen-details summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--spec-muted); }
+      .specimen-details > div { margin-top: 10px; }
+
+      .specimen-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+      .specimen-icon-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; border: 1px solid var(--spec-border); border-radius: 10px; background: var(--spec-surface); overflow: hidden; }
+      .specimen-icon-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 8px; background: var(--spec-raised); border-bottom: 1px solid var(--spec-border); color: var(--spec-heading); }
+      .specimen-icon-stage-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+      .specimen-icon-stage svg { display: block; flex: none; }
+      .specimen-icon-zoom { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 60px; line-height: 1; }
+      .specimen-icon-stage .specimen-icon-zoom svg { width: 44px; height: 44px; }
+      .specimen-icon-actual { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 26px; }
+      .specimen-icon-size-caption { font-size: 10px; color: var(--spec-muted); font-variant-numeric: tabular-nums; }
+      .specimen-glyph-sample { display: inline-flex; align-items: center; justify-content: center; line-height: 1; color: var(--spec-heading); }
+      .specimen-icon-body { display: grid; align-content: start; gap: 5px; padding: 10px 12px; min-width: 0; }
+      .specimen-icon-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; font-weight: 650; color: var(--spec-heading); }
+      .specimen-icon-name .specimen-flag { margin-left: 0; }
+      .specimen-icon-body .specimen-chips, .specimen-brand-info .specimen-chips { font-size: 11px; line-height: 1.45; color: var(--spec-muted); font-variant-numeric: tabular-nums; }
+      .specimen-icon-body .specimen-chips span { font-size: 10px; }
+      .specimen-icon-usage { margin: 0; font-size: 11px; line-height: 1.45; color: var(--spec-muted); overflow-wrap: anywhere; }
+
+      .specimen-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 10px; }
+      .specimen-compare-group { padding: 12px 14px; border: 1px solid var(--spec-border); border-radius: 10px; background: var(--spec-surface); }
+      .specimen-compare-group h4 { margin: 0 0 10px; font-size: 13px; font-weight: 700; color: var(--spec-heading); }
+      .specimen-compare-items { display: flex; flex-wrap: wrap; gap: 8px; }
+      .specimen-compare-item { display: grid; justify-items: center; align-content: start; gap: 6px; width: 92px; padding: 10px 4px; border-radius: 8px; background: var(--spec-raised); color: var(--spec-heading); font-size: 10px; text-align: center; }
+      .specimen-compare-item .specimen-icon-zoom { min-height: 46px; gap: 4px; }
+      .specimen-compare-item svg { width: 40px; height: 40px; }
+
+      .specimen-brand-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+      .specimen-brand-card { display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--spec-border); border-radius: 12px; background: var(--spec-surface); overflow: hidden; }
+      .specimen-brand-preview { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 96px; padding: 16px; background: linear-gradient(45deg, var(--spec-raised) 25%, transparent 25%), linear-gradient(-45deg, var(--spec-raised) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--spec-raised) 75%), linear-gradient(-45deg, transparent 75%, var(--spec-raised) 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; border-bottom: 1px solid var(--spec-border); }
+      .specimen-brand-preview img { display: block; max-width: 100%; height: auto; border-radius: 6px; }
+      .specimen-brand-preview .brand-og-preview { width: 100%; max-width: 240px; border: 1px solid var(--spec-border); }
+      .specimen-brand-info { display: grid; align-content: start; gap: 6px; padding: 12px 14px; }
+
+      .specimen-decisions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .specimen-decision { display: grid; border: 1px solid var(--spec-border); border-radius: 12px; background: var(--spec-surface); overflow: hidden; }
+      .specimen-decision.is-full-width { grid-column: 1 / -1; }
+      .specimen-decision header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--spec-border); background: var(--spec-raised); }
+      .specimen-decision h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--spec-heading); }
+      .specimen-decision header span { font-size: 11px; color: var(--spec-muted); }
+      .specimen-versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .specimen-versus > div { display: grid; grid-template-rows: auto 1fr; gap: 8px; padding: 12px 14px; }
+      .specimen-versus > div + div { border-left: 1px dashed var(--spec-accent); }
+      .specimen-versus-label { margin: 0; font-size: 11px; font-weight: 700; color: var(--spec-muted); }
+      .specimen-proposed .specimen-versus-label { color: var(--spec-accent); }
+      .specimen-versus .specimen-sample { padding: 0; align-self: center; }
+      .specimen-versus .hero h1 { font-size: 36px; letter-spacing: -1.4px; }
+      .specimen-proposed .hero h1 { font-weight: 650; }
+      .specimen-proposed .panel h2 { font-weight: 700; }
+      .specimen-proposed .planning-scope h2, .specimen-proposed .home-popover h2 { font-weight: 650; }
+      .specimen-decision fieldset { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 10px 14px; border: 0; border-top: 1px solid var(--spec-border); font-size: 12px; }
+      .specimen-decision legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .specimen-decision label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+      .specimen-swap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .specimen-swap-grid span { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border: 1px solid var(--spec-border); border-radius: 7px; font-size: 12px; color: var(--spec-heading); }
+      .specimen-swap-grid i { display: inline-flex; gap: 4px; }
+      .specimen-copy { display: flex; align-items: center; gap: 12px; }
+      .specimen-copy output { font-size: 12px; color: var(--spec-muted); }
+      #decision-text { font: 12px/1.5 ui-monospace, Consolas, monospace; padding: 10px; }
+
+      .specimen-colour-table-wrap { overflow-x: auto; border: 1px solid var(--spec-border); border-radius: 12px; background: var(--spec-surface); }
+      .specimen-colour-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+      .specimen-colour-table th, .specimen-colour-table td { padding: 9px 12px; border-bottom: 1px solid var(--spec-border); text-align: left; vertical-align: middle; }
+      .specimen-colour-table tr:last-child td { border-bottom: 0; }
+      .specimen-colour-table th { background: var(--spec-raised); color: var(--spec-muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+      .specimen-swatch-cell { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+      .specimen-swatch { display: inline-block; width: 24px; height: 24px; flex: 0 0 24px; border: 1px solid var(--spec-border); border-radius: 6px; background-image: linear-gradient(45deg, rgb(0 0 0 / 8%) 25%, transparent 25%), linear-gradient(-45deg, rgb(0 0 0 / 8%) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgb(0 0 0 / 8%) 75%), linear-gradient(-45deg, transparent 75%, rgb(0 0 0 / 8%) 75%); background-size: 8px 8px; background-position: 0 0, 0 4px, 4px -4px, -4px 0; overflow: hidden; }
+      .specimen-swatch > i { display: block; width: 100%; height: 100%; }
+      .specimen-pair-sample { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 26px; padding: 0 8px; border: 1px solid var(--spec-border); border-radius: 6px; font-size: 11px; font-weight: 700; }
+      .specimen-contrast-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; margin-left: 6px; }
+      .specimen-contrast-badge.is-pass { background: var(--spec-soft-accent); color: var(--spec-heading); }
+      .specimen-contrast-badge.is-fail { background: var(--spec-danger-bg); color: var(--spec-danger); border: 1px solid var(--spec-danger-border); }
+      .specimen-colour-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+      .specimen-colour-card { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--spec-border); border-radius: 12px; background: var(--spec-surface); font-size: 12px; line-height: 1.5; color: var(--spec-muted); }
+      .specimen-colour-card h4 { margin: 0; font-size: 13px; font-weight: 700; color: var(--spec-heading); }
+      .specimen-colour-card strong { color: var(--spec-text); }
+      .specimen-colour-card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+
+      .specimen-fold > summary, .specimen-pass-toggle { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--spec-accent); }
+      .specimen-fold[open] > summary { margin-bottom: 10px; }
+      .specimen-pass-toggle { justify-self: start; }
+      .specimen-colour-table.failures-only tr.passes { display: none; }
+
+      @media (max-width: 760px) {
+        .specimen-shell { padding: 0 16px 48px; }
+        .specimen-topbar { position: static; flex-wrap: wrap; padding: 12px 0; }
+        .specimen-nav { margin-left: 0; }
+        .specimen-row { grid-template-columns: minmax(0, 1fr); }
+        .specimen-meta { border-right: 0; border-bottom: 1px solid var(--spec-border); }
+        .specimen-findings { grid-template-columns: minmax(0, 1fr); }
+        .specimen-decisions, .specimen-swap-grid { grid-template-columns: minmax(0, 1fr); }
+        .specimen-compare { grid-template-columns: minmax(0, 1fr); }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="specimen-shell">
+      <header class="specimen-topbar">
+        <div class="specimen-topbar-left">
+          <div class="brand">
+            <img src="../src/assets/brand/stock-mix-v02.svg" alt="" />
+            <span>PlankPlan <b>Studio</b></span>
+          </div>
+          <span class="specimen-subtitle">Design Specimen</span>
+        </div>
+
+        <nav class="specimen-nav" aria-label="Sections">
+          <a href="#decisions">Decisions</a>
+          <a href="#typography">Typography</a>
+          <a href="#colours">Colours</a>
+          <a href="#icons">Icons</a>
+        </nav>
+
+        <div id="theme-toggle" class="specimen-theme-toggle" role="radiogroup" aria-label="Color theme">
+          <button type="button" role="radio" data-theme="light" aria-checked="false" tabindex="-1">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <circle cx="8" cy="8" r="3" />
+              <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke-linecap="round" />
+            </svg>
+            <span>Light</span>
+          </button>
+          <button type="button" role="radio" data-theme="dark" aria-checked="false" tabindex="-1">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M13.2 10.1A5.5 5.5 0 0 1 5.9 2.8a5.5 5.5 0 1 0 7.3 7.3Z" stroke-linejoin="round" />
+            </svg>
+            <span>Dark</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="specimen-intro">
+        <h1>PlankPlan Studio Design Specimen</h1>
+        <p>The app's real fonts, classes and light/dark tokens, loaded from the source files.</p>
+        <dl class="specimen-stats">
+          <div><dt>Family</dt><dd>Inter Variable</dd></div>
+          <div><dt>Weights in use</dt><dd>400 to 750</dd></div>
+          <div><dt>Smallest to largest</dt><dd>9px to 53px</dd></div>
+          <div><dt>Colour tokens</dt><dd>18 --pp-*</dd></div>
+          <div><dt>UI icons</dt><dd>53 SVGs + 12 glyphs</dd></div>
+        </dl>
+        <div class="specimen-findings">
+          <div class="specimen-findings-group">
+            <h2>Broken <span>5</span></h2>
+            <ul>
+              <li><a href="#sec-colours-contrast">Dark-mode hard-coded failures</a><span>:focus-visible (2.56:1–2.98:1), .planning-scope-error (2.06:1), .design-measurement-box label small (2.19:1)</span></li>
+              <li><a href="#sec-colours-contrast">Rotation X &amp; Y active buttons fail AA</a><span>#fff on #ee6666 (3.12:1) and #3f9f60 (3.31:1)</span></li>
+              <li><a href="#sec-diagrams">Font family fallback detected</a><span>Asks for Inter, which is not loaded</span></li>
+              <li><a href="#sec-colours-hardcoded">6 undefined CSS variables</a><span>--color-surface, --color-surface-raised, --color-text, --color-text-muted, --pp-font, --pp-surface-raised</span></li>
+              <li><a href="#sec-diagrams">1 invalid font-size declaration</a><span>.design-annotation-label (declared 12px, rendered 16px)</span></li>
+            </ul>
+          </div>
+          <div class="specimen-findings-group">
+            <h2>Inconsistent <span>5</span></h2>
+            <ul>
+              <li><a href="#sec-display">4 headings ship at weight 400</a><span>hero-h1, home-popover-h2, panel-h2, planning-scope-h2</span></li>
+              <li><a href="#sec-icons-inline">Duplicate icons for one action</a><span>6 disclosure chevrons, 2 info icons, 2 menus, 2 adds, 2 checks</span></li>
+              <li><a href="#sec-icons-inline">Mismatched stroke weights</a><span>Custom SVGs span 1.6 to 2.0; Phosphor mixes regular and bold</span></li>
+              <li><a href="#sec-icons-lucide">Mixed icon libraries</a><span>lucide-react is loaded for 1 icon alongside Phosphor and custom SVGs</span></li>
+              <li><a href="#sec-icons-glyphs">12 text glyphs used as icons</a><span>Includes ⚠ emoji risk and ⠿ reused for reorder and numeric scrub</span></li>
+            </ul>
+          </div>
+          <div class="specimen-findings-group">
+            <h2>Tidy-up <span>3</span></h2>
+            <ul>
+              <li><a href="#sec-colours-hardcoded">Hard-coded colours</a><span>105 CSS literals and 53 TS/TSX hexes bypass the tokens</span></li>
+              <li><a href="#sec-icons-design-tools">Icon notes out of date</a><span>design-tool-icons.md omits the text and dimensions icons</span></li>
+              <li><a href="#sec-icons-notes">Unused starter files</a><span>3 Vite starter assets are still on disk</span></li>
+            </ul>
+          </div>
+        </div>
+        <p class="specimen-checked">Checked 2026-12-22. Run <code>npm run design:check</code> to see whether the code has moved on.</p>
+      </section>
+
+      <section id="decisions" class="specimen-chapter" aria-labelledby="decisions-heading">
+        <div class="specimen-chapter-head">
+          <h2 id="decisions-heading">Decisions</h2>
+          <p>Current is what ships. Proposed exists only on this page; the app is unchanged.</p>
+        </div>
+        <div class="specimen-decisions">
+          <article class="specimen-decision" data-key="hero" data-title="Hero headline: 400 to 650">
+            <header><h3>Hero headline</h3><span>.hero h1</span></header>
+            <div class="specimen-versus">
+              <div><p class="specimen-versus-label">Current · 400</p>
+                <div class="specimen-sample"><div class="hero"><h1>Make a plan.</h1></div></div></div>
+              <div class="specimen-proposed"><p class="specimen-versus-label">Proposed · 650</p>
+                <div class="specimen-sample"><div class="hero"><h1>Make a plan.</h1></div></div></div>
+            </div>
+            <fieldset>
+              <legend>Your pick for Hero headline</legend>
+              <label><input type="radio" name="hero" value="Keep current"> Keep current</label>
+              <label><input type="radio" name="hero" value="Use proposed"> Use proposed</label>
+              <label><input type="radio" name="hero" value="Decide later" checked> Decide later</label>
+            </fieldset>
+          </article>
+          <article class="specimen-decision" data-key="panel" data-title="Panel title: 400 to 700">
+            <header><h3>Panel title</h3><span>.panel h2</span></header>
+            <div class="specimen-versus">
+              <div><p class="specimen-versus-label">Current · 400</p>
+                <div class="specimen-sample"><div class="panel"><h2>Materials &amp; stock</h2></div></div></div>
+              <div class="specimen-proposed"><p class="specimen-versus-label">Proposed · 700</p>
+                <div class="specimen-sample"><div class="panel"><h2>Materials &amp; stock</h2></div></div></div>
+            </div>
+            <fieldset>
+              <legend>Your pick for Panel title</legend>
+              <label><input type="radio" name="panel" value="Keep current"> Keep current</label>
+              <label><input type="radio" name="panel" value="Use proposed"> Use proposed</label>
+              <label><input type="radio" name="panel" value="Decide later" checked> Decide later</label>
+            </fieldset>
+          </article>
+          <article class="specimen-decision" data-key="scope" data-title="Planning scope heading: 400 to 650">
+            <header><h3>Planning scope heading</h3><span>.planning-scope h2</span></header>
+            <div class="specimen-versus">
+              <div><p class="specimen-versus-label">Current · 400</p>
+                <div class="specimen-sample"><div class="planning-scope"><h2>Planning scope</h2></div></div></div>
+              <div class="specimen-proposed"><p class="specimen-versus-label">Proposed · 650</p>
+                <div class="specimen-sample"><div class="planning-scope"><h2>Planning scope</h2></div></div></div>
+            </div>
+            <fieldset>
+              <legend>Your pick for Planning scope heading</legend>
+              <label><input type="radio" name="scope" value="Keep current"> Keep current</label>
+              <label><input type="radio" name="scope" value="Use proposed"> Use proposed</label>
+              <label><input type="radio" name="scope" value="Decide later" checked> Decide later</label>
+            </fieldset>
+          </article>
+          <article class="specimen-decision" data-key="popover" data-title="Popover heading: 400 to 650">
+            <header><h3>Popover heading</h3><span>.home-popover h2</span></header>
+            <div class="specimen-versus">
+              <div><p class="specimen-versus-label">Current · 400</p>
+                <div class="specimen-sample"><div class="home-popover"><h2>Your local workspace</h2></div></div></div>
+              <div class="specimen-proposed"><p class="specimen-versus-label">Proposed · 650</p>
+                <div class="specimen-sample"><div class="home-popover"><h2>Your local workspace</h2></div></div></div>
+            </div>
+            <fieldset>
+              <legend>Your pick for Popover heading</legend>
+              <label><input type="radio" name="popover" value="Keep current"> Keep current</label>
+              <label><input type="radio" name="popover" value="Use proposed"> Use proposed</label>
+              <label><input type="radio" name="popover" value="Decide later" checked> Decide later</label>
+            </fieldset>
+          </article>
+          <article class="specimen-decision" data-key="chevrons" data-title="Chevrons: six designs to one Phosphor caret">
+            <header><h3>Chevrons</h3><span>six designs today, shown at real size</span></header>
+            <div class="specimen-versus">
+              <div><p class="specimen-versus-label">Current · six designs</p>
+                <div class="specimen-sample"><div class="specimen-swap-grid" data-icon-swap="current"></div></div></div>
+              <div class="specimen-proposed"><p class="specimen-versus-label">Proposed · one Phosphor caret</p>
+                <div class="specimen-sample"><div class="specimen-swap-grid" data-icon-swap="proposed"></div></div></div>
+            </div>
+            <fieldset>
+              <legend>Your pick for Chevrons</legend>
+              <label><input type="radio" name="chevrons" value="Keep current"> Keep current</label>
+              <label><input type="radio" name="chevrons" value="Use proposed"> Use proposed</label>
+              <label><input type="radio" name="chevrons" value="Decide later" checked> Decide later</label>
+            </fieldset>
+          </article>
+        </div>
+        <div class="specimen-copy">
+          <button type="button" class="primary" id="copy-decisions">Copy decisions</button>
+          <output id="copy-status" aria-live="polite"></output>
+        </div>
+        <textarea id="decision-text" readonly hidden rows="6" aria-label="Your decisions"></textarea>
+      </section>
+
+      <section id="typography" class="specimen-chapter" aria-labelledby="typography-heading">
+        <div class="specimen-chapter-head">
+          <h2 id="typography-heading">Typography</h2>
+          <p>Every typographic role currently shipped in the app, rendered with the app's own classes and sample copy from PlankPlan Studio. Chips are measured directly in Edge from the built app.</p>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-display">
+          <div class="specimen-section-head">
+            <h3 id="sec-display">Display &amp; Headings</h3>
+            <span>Inter Variable · <code>--font-heading: var(--font-sans)</code></span>
+          </div>
+          <div class="specimen-list">
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Home intro banner</div>
+                <div class="specimen-classes"><code>.home-intro h1</code> <code>.home-intro p</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>h1: 36px</span><span>650</span><span>1.18</span><span>-1px</span></div><div class="specimen-chips"><span>p: 14px</span><span>400</span><span>1.6</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="home-intro"><div class="home-intro-copy"><h1>Make a plan. <span>Make the cut.</span></h1><p>Design your next build, plan your stock, and turn dimensions into a clear cutlist.</p></div></div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Hero headline <em class="specimen-flag">400</em></div>
+                <div class="specimen-classes"><code>.hero h1</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>53px</span><span>400</span><span>1.08</span><span>-2px</span><span>css probe</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="hero"><h1>Make a plan. Make the cut.</h1></div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Section heading</div>
+                <div class="specimen-classes"><code>.home-title h2</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>30px</span><span>700</span><span>1.2</span><span>-0.8px</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="home-title"><h2>Projects</h2><span class="home-project-count">4</span></div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Workspace project name</div>
+                <div class="specimen-classes"><code>.project-name</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>25px</span><span>750</span><span>1.5</span><span>css probe</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="project-name">Shop Workbench — 2×4 Frame &amp; Birch Top</div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Panel / dialog title <em class="specimen-flag">400</em></div>
+                <div class="specimen-classes"><code>.panel h2</code> <code>.project-info-title</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>20px</span><span>400</span><span>1.5</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="panel"><h2>Materials &amp; stock · Cut plan · Your local workspace</h2></div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Brand &amp; navigation title</div>
+                <div class="specimen-classes"><code>.brand</code> <code>.project-navigation-title</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>.brand: 18px</span><span>400</span><span>1.5</span><span>-0.4px</span></div><div class="specimen-chips"><span>nav: 18px</span><span>750</span><span>1.5</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="project-navigation-title">Shop Workbench — 2×4 Frame &amp; Birch Top</div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Project card title</div>
+                <div class="specimen-classes"><code>.project-body h3</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>16px</span><span>650</span><span>1.5</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="project-body"><h3>Garage Storage Shelving</h3></div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Planning scope heading <em class="specimen-flag">400</em></div>
+                <div class="specimen-classes"><code>.planning-scope h2</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>15px</span><span>400</span><span>1.5</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="planning-scope"><h2>Planning scope</h2></div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Popover heading <em class="specimen-flag">400</em></div>
+                <div class="specimen-classes"><code>.home-popover h2</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>15px</span><span>400</span><span>1.5</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="home-popover"><h2>Your local workspace · Older project data</h2></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-body">
+          <div class="specimen-section-head">
+            <h3 id="sec-body">Body, Controls &amp; Labels</h3>
+            <span>Inter Variable · <code>--font-sans: 'Inter Variable', sans-serif</code></span>
+          </div>
+          <div class="specimen-list">
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Default body</div>
+                <div class="specimen-classes"><code>body</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>16px</span><span>400</span><span>1.5</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <p style="margin: 0;">Turn project parts, materials, and stock prices into verified cut plans, shopping lists, and total costs.</p>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Cutlist manager help</div>
+                <div class="specimen-classes"><code>.cutlist-manager-help</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>14px</span><span>400</span><span>1.5</span><span>css probe</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <p class="cutlist-manager-help">Rename, duplicate, or switch between saved cutlists for this project.</p>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Notice &amp; muted copy</div>
+                <div class="specimen-classes"><code>.home-preview-notice</code> <code>.muted</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>13px</span><span>400</span><span>1.5</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="home-preview-notice"><strong>Projects are saved in this browser</strong><p>Export each project as JSON from its Cutlist workspace to back it up. Clearing browser data can delete them.</p></div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Primary &amp; secondary actions, tabs, badges</div>
+                <div class="specimen-classes"><code>.primary</code> <code>.secondary</code> <code>.compact</code> <code>.project-navigation-beta</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>primary: 16px</span><span>650</span><span>1.5</span></div><div class="specimen-chips"><span>secondary: 16px</span><span>650</span><span>1.5</span></div><div class="specimen-chips"><span>compact: 12px</span><span>650</span><span>1.5</span><span>css probe</span></div><div class="specimen-chips"><span>beta: 9px</span><span>700</span><span>1</span><span>uppercase</span><span>css probe</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="specimen-controls-row"><button type="button" class="primary">New project</button><button type="button" class="secondary">Import</button><button type="button" class="secondary compact">Export JSON</button><span class="local-badge home-preview-label">Preview</span><div class="project-navigation-tabs" aria-label="Workspace tabs sample"><a href="#sec-body" class="active" onclick="return false;">Cutlist</a><a href="#sec-body" onclick="return false;">Design <span class="project-navigation-beta">Beta</span></a></div></div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Eyebrow &amp; form labels</div>
+                <div class="specimen-classes"><code>.eyebrow</code> <code>.number-field label</code> <code>.field-help</code> <code>.field-error</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>11px</span><span>750</span><span>1.5</span><span>1.2px</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="specimen-stack"><p class="eyebrow">Local-only woodshop planner</p><div class="number-field"><label>Blade kerf (in) · Owned quantity · Purchase limit</label></div><p class="field-help">Price unknown — only owned quantity can be used without a positive price.</p><p class="field-error">Enter a whole number from 1 to 10000.</p></div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Dense fields &amp; Design status bar</div>
+                <div class="specimen-classes"><code>.stock-fields label</code> <code>.design-status</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>10px</span><span>400</span><span>1.5</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="specimen-stack"><div class="stock-fields"><label>Stock length · Stock width · Price per piece (USD)</label></div><div class="design-status"><span class="design-status-selection">2×4 Frame Leg · 3 selected</span><span class="design-status-message">Drag along axis or type a dimension to commit</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-numeric">
+          <div class="specimen-section-head">
+            <h3 id="sec-numeric">Measurements, Counts &amp; Currency</h3>
+            <span>Inter Variable · <code>font-variant-numeric: tabular-nums</code></span>
+          </div>
+          <div class="specimen-list">
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Cost total &amp; aligned numbers</div>
+                <div class="specimen-classes"><code>.cost-total strong</code> <code>.number-stepper input</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>28px</span><span>700</span><span>1.5</span><span>tabular-nums</span><span>css probe</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="specimen-numeric-grid"><div class="cost-total"><span>Estimated buy cost (USD)</span><strong>$148.50</strong></div><table class="specimen-tabular-table" aria-label="Sample cutlist measurements"><thead><tr><th>Part</th><th class="num">Length</th><th class="num">Qty</th><th class="num">Subtotal</th></tr></thead><tbody><tr><td>Front apron</td><td class="num">60.000 in</td><td class="num">2</td><td class="num">$18.40</td></tr><tr><td>End stretcher</td><td class="num">24.125 in</td><td class="num">4</td><td class="num">$14.90</td></tr><tr><td>Birch ply top</td><td class="num">96.000 in</td><td class="num">1</td><td class="num">$115.20</td></tr></tbody></table></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-diagrams">
+          <div class="specimen-section-head">
+            <h3 id="sec-diagrams">Diagrams &amp; 3D Canvas Overlays</h3>
+            <span>SVG cut diagrams, 3D annotations, and move-axis gizmo badge</span>
+          </div>
+          <div class="specimen-list">
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">SVG cut diagram labels</div>
+                <div class="specimen-classes"><code>LinearCutDiagram</code> <code>SheetCutDiagram</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>SVG &lt;text font-size="10"&gt;</span><span>inherits Inter Variable</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <svg class="cut-diagram specimen-svg-diagram" viewBox="0 0 460 56" role="img" aria-label="Sample linear cut diagram"><rect class="stock-outline" x="2" y="8" width="456" height="40" rx="4" fill="#e5f0f6" stroke="#8fa6b5" stroke-width="1.5" /><rect class="part-block" x="4" y="10" width="165" height="36" rx="2" fill="#276a91" stroke="#fbfdfe" stroke-width="1" /><text x="86.5" y="32" text-anchor="middle" fill="#ffffff" font-size="10">Front apron (60")</text><rect class="part-block" x="172" y="10" width="165" height="36" rx="2" fill="#276a91" stroke="#fbfdfe" stroke-width="1" /><text x="254.5" y="32" text-anchor="middle" fill="#ffffff" font-size="10">Back apron (60")</text><rect class="part-block" x="340" y="10" width="72" height="36" rx="2" fill="#276a91" stroke="#fbfdfe" stroke-width="1" /><text x="376" y="32" text-anchor="middle" fill="#ffffff" font-size="10">Rail ↻</text><text x="435" y="32" text-anchor="middle" fill="currentColor" font-size="9">Offcut</text></svg>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">3D annotations <em class="specimen-flag">check</em></div>
+                <div class="specimen-classes"><code>.design-annotation-label</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>16px</span><span>400</span><span>1.5</span><span>css probe</span></div><div class="specimen-chips"><span>declared font: 12px/1.3 var(--pp-font, inherit) — invalid, renders 16px</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="design-viewport" style="background: #edf3f5;"><span class="design-annotation-label design-annotation-dimension-label">36 1/2"</span><span class="design-annotation-label">Dado 3/4" × 3/8"</span></div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">3D move-axis gizmo <em class="specimen-flag">check</em></div>
+                <div class="specimen-classes"><code>.design-move-axis-label</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>11px</span><span>700</span><span>1</span><span>css probe</span></div><div class="specimen-chips"><span>asks for Inter, sans-serif</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="specimen-overlay-row"><span class="design-move-axis-label">X</span><span class="design-move-axis-label">Y</span><span class="design-move-axis-label is-active">Z</span></div><p class="specimen-fallback-note"><strong>Silent fallback in app CSS:</strong> <code>.design-move-axis-label</code> requests <code>Inter, sans-serif</code>, whereas <code>@fontsource-variable/inter</code> only registers <code>Inter Variable</code>. Unless Inter is installed locally on the OS, this badge falls back to system <code>sans-serif</code>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-weights">
+          <div class="specimen-section-head">
+            <h3 id="sec-weights">Inter Variable Weight Ramp</h3>
+            <span>Variable range 100–900 · Highlighted weights are used in <code>src/index.css</code></span>
+          </div>
+          <div class="weight-grid">
+            <div class="weight-card" data-active="true">
+              <div class="weight-card-head"><span>400 Regular</span><span class="weight-card-badge">Used</span></div>
+              <div class="weight-card-sample" style="font-weight: 400;">2×4 Stud · 96&quot;</div>
+            </div>
+            <div class="weight-card" data-active="true">
+              <div class="weight-card-head"><span>500 Medium</span><span class="weight-card-badge">Used</span></div>
+              <div class="weight-card-sample" style="font-weight: 500;">2×4 Stud · 96&quot;</div>
+            </div>
+            <div class="weight-card" data-active="true">
+              <div class="weight-card-head"><span>600 SemiBold</span><span class="weight-card-badge">Used</span></div>
+              <div class="weight-card-sample" style="font-weight: 600;">2×4 Stud · 96&quot;</div>
+            </div>
+            <div class="weight-card" data-active="true">
+              <div class="weight-card-head"><span>650 Custom</span><span class="weight-card-badge">Used</span></div>
+              <div class="weight-card-sample" style="font-weight: 650;">2×4 Stud · 96&quot;</div>
+            </div>
+            <div class="weight-card" data-active="true">
+              <div class="weight-card-head"><span>700 Bold</span><span class="weight-card-badge">Used</span></div>
+              <div class="weight-card-sample" style="font-weight: 700;">2×4 Stud · 96&quot;</div>
+            </div>
+            <div class="weight-card" data-active="true">
+              <div class="weight-card-head"><span>750 Custom</span><span class="weight-card-badge">Used</span></div>
+              <div class="weight-card-sample" style="font-weight: 750;">2×4 Stud · 96&quot;</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-runtime">
+          <div class="specimen-section-head">
+            <h3 id="sec-runtime">Loaded Fonts, Active Tokens &amp; Known Limits</h3>
+            <span>Verified live in this browser</span>
+          </div>
+          <details class="specimen-details">
+            <summary>Show loaded fonts, tokens and page limits</summary>
+            <div id="font-diagnostics" class="specimen-diagnostics">Checking loaded font faces…</div>
+            <div class="specimen-note"><strong>Known limit when loading source CSS straight from disk:</strong> <code>src/index.css</code> begins with four bundler-resolved bare <code>@import</code> statements (<code>tailwindcss</code>, <code>tw-animate-css</code>, <code>shadcn/tailwind.css</code>, <code>@fontsource-variable/inter</code>), which log <code>ERR_FILE_NOT_FOUND</code> console errors over <code>file://</code>. The font itself is loaded directly by relative path via <code>../node_modules/@fontsource-variable/inter/index.css</code>, and Tailwind v4 preflight rules (with <code>--theme()</code> fallbacks resolved) are embedded in a lower <code>@layer preflight</code> layer so the page matches the built app without Vite.</div>
+          </details>
+        </div>
+      </section>
+
+      <section id="colours" class="specimen-chapter" aria-labelledby="colours-heading">
+        <div class="specimen-chapter-head">
+          <h2 id="colours-heading">Colours</h2>
+          <p>Every <code>--pp-*</code> token from <code>src/index.css</code> rendered from the app's own CSS variables in light and dark mode, live-computed WCAG 2.1 contrast ratios, the 3D Dado label check, and hard-coded colours in <code>src/</code>. Run <code>npm run design:check</code> to catch drift.</p>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-colours-tokens">
+          <div class="specimen-section-head">
+            <h3 id="sec-colours-tokens">App Tokens (<code>--pp-*</code>)</h3>
+            <span>18 tokens in <code>src/index.css</code> · rendered live from computed CSS variables</span>
+          </div>
+          <div class="specimen-colour-table-wrap">
+            <table class="specimen-colour-table" id="colour-tokens-table">
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Light</th>
+                  <th>Dark</th>
+                  <th>Where it is used</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-token="--pp-blue" data-light="#276a91" data-dark="#80badb"><td><code>--pp-blue</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Primary buttons, links, active tab underline, accent strokes</td></tr>
+                <tr data-token="--pp-border" data-light="#d3e0e8" data-dark="#344854"><td><code>--pp-border</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Dividers, card outlines, input/button borders</td></tr>
+                <tr data-token="--pp-canvas" data-light="#eff4f7" data-dark="#111a20"><td><code>--pp-canvas</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Page background (<code>body</code>), Cutlist link text in dark mode</td></tr>
+                <tr data-token="--pp-danger" data-light="#8b332b" data-dark="#f0a39a"><td><code>--pp-danger</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Field errors, delete/remove actions, delete confirm background</td></tr>
+                <tr data-token="--pp-danger-bg" data-light="#fff8f7" data-dark="#3b2829"><td><code>--pp-danger-bg</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Destructive button background in dark mode and hover fills</td></tr>
+                <tr data-token="--pp-danger-border" data-light="#d9aaa5" data-dark="#754a49"><td><code>--pp-danger-border</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Destructive button border</td></tr>
+                <tr data-token="--pp-focus" data-light="#173b56" data-dark="#91c8e7"><td><code>--pp-focus</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Keyboard focus rings, drop markers, active segmented outline</td></tr>
+                <tr data-token="--pp-grid" data-light="rgb(39 106 145 / 8%)" data-dark="rgb(128 186 219 / 11%)"><td><code>--pp-grid</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Dark-mode viewport background grid lines</td></tr>
+                <tr data-token="--pp-hover" data-light="#eaf3f8" data-dark="#2b414e"><td><code>--pp-hover</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Button hover and theme-picker hover backgrounds</td></tr>
+                <tr data-token="--pp-input-bg" data-light="#fff" data-dark="#192830"><td><code>--pp-input-bg</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Number stepper, select triggers, dark-mode text inputs and textareas</td></tr>
+                <tr data-token="--pp-muted" data-light="#536b7a" data-dark="#a2b5c1"><td><code>--pp-muted</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Supporting copy, field labels, table headers, status text, inactive icons</td></tr>
+                <tr data-token="--pp-navy" data-light="#173b56" data-dark="#c1d8e5"><td><code>--pp-navy</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Headings, brand text, secondary button text, active nav tabs</td></tr>
+                <tr data-token="--pp-raised" data-light="#f2f7fa" data-dark="#22343e"><td><code>--pp-raised</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Nested panels, stock editors, settings rows, active segmented options, hover rows</td></tr>
+                <tr data-token="--pp-soft-blue" data-light="#e5f0f6" data-dark="#243a47"><td><code>--pp-soft-blue</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Active tab, cost total card, dark cut-diagram stock fill</td></tr>
+                <tr data-token="--pp-surface" data-light="#fbfdfe" data-dark="#1a2831"><td><code>--pp-surface</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Cards, panels, dialogs, popovers, tool rail, menus, secondary buttons</td></tr>
+                <tr data-token="--pp-text" data-light="#1e3342" data-dark="#e4edf2"><td><code>--pp-text</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Primary body copy, input values, active tab text</td></tr>
+                <tr data-token="--pp-warning-bg" data-light="#fff3d9" data-dark="#49391f"><td><code>--pp-warning-bg</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Warning banners, projection field badges</td></tr>
+                <tr data-token="--pp-warning-text" data-light="#694814" data-dark="#f1d294"><td><code>--pp-warning-text</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Text inside warning banners and projection badges</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="specimen-note" style="margin: 0;"><strong>Note on <code>docs/DESIGN.md</code> vs <code>src/index.css</code>:</strong> The original <code>docs/DESIGN.md</code> colour table lists 18 candidate <code>--color-*</code> tokens (such as <code>--color-canvas</code>, <code>--color-brand</code> <code>#76C6E7</code>). Those candidate names are <strong>not defined</strong> in <code>src/index.css</code>; the app implements the 18 <code>--pp-*</code> tokens above (and a separate shadcn <code>:root</code>/<code>.dark</code> block).</p>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-colours-contrast">
+          <div class="specimen-section-head">
+            <h3 id="sec-colours-contrast">Contrast Ratios (WCAG 2.1 AA, Computed Live)</h3>
+            <span>Normal text ≥ 4.5:1 · Large text &amp; UI parts ≥ 3.0:1 · Computed in JS, not hard-coded</span>
+          </div>
+          <div class="specimen-colour-table-wrap">
+            <table class="specimen-colour-table" id="contrast-table">
+              <thead>
+                <tr>
+                  <th>Pair</th>
+                  <th>Rule</th>
+                  <th>Light</th>
+                  <th>Dark</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-colours-dado">
+          <div class="specimen-section-head">
+            <h3 id="sec-colours-dado">3D “Dado” Annotation Label Check</h3>
+            <span>Why it looked faint in dark mode on this page</span>
+          </div>
+          <div class="specimen-colour-grid">
+            <div class="specimen-colour-card">
+              <h4>In the real app: readable in both themes</h4>
+              <p><code>src/components/design/scene/DesignScene.tsx:145</code> sets <code>&lt;color attach="background" args={['#edf3f5']} /&gt;</code> unconditionally. The WebGL canvas covers <code>.design-viewport</code> and always clears to light <code>#edf3f5</code> even when dark mode is active, so the <code>#16384a</code> annotation label stays readable (<strong>11.03:1</strong>).</p>
+            </div>
+            <div class="specimen-colour-card">
+              <h4>On this specimen page</h4>
+              <p>The sample in <a href="#sec-diagrams">Diagrams &amp; 3D</a> now sets <code>background: #edf3f5</code> directly on the sample container to match the real WebGL canvas rather than <code>.dark .design-viewport</code> (<code>#1b2b35</code>).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-colours-hardcoded">
+          <div class="specimen-section-head">
+            <h3 id="sec-colours-hardcoded">Undefined &amp; Hard-Coded Colours in <code>src/</code></h3>
+            <span>Values bypassing <code>--pp-*</code> tokens</span>
+          </div>
+          <div class="specimen-colour-grid">
+            <div class="specimen-colour-card">
+              <h4>Undefined CSS variables (6)</h4>
+              <p>6 <code>var(--*)</code> references have no matching definition in configured CSS:</p>
+              <ul>
+                <li><code>--color-surface</code> (<code>src/components/cutlist/cutlist-manager.css:7, src/components/cutlist/cutlist-manager.css:32</code>)</li>
+                <li><code>--color-surface-raised</code> (<code>src/components/cutlist/cutlist-manager.css:51</code>)</li>
+                <li><code>--color-text</code> (<code>src/components/cutlist/cutlist-manager.css:31</code>)</li>
+                <li><code>--color-text-muted</code> (<code>src/components/cutlist/cutlist-manager.css:44, src/components/cutlist/cutlist-manager.css:50</code>)</li>
+                <li><code>--pp-font</code> (<code>src/index.css:620</code>)</li>
+                <li><code>--pp-surface-raised</code> (<code>src/index.css:837</code>)</li>
+              </ul>
+            </div>
+            <div class="specimen-colour-card">
+              <h4>Hard-coded colour counts (non-test <code>src/</code>)</h4>
+              <ul>
+                <li><strong>105</strong> unique hard-coded literals in CSS outside token declarations</li>
+                <li><strong>53</strong> unique hex colours in TS/TSX source files</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-colours-drift">
+          <details class="specimen-details">
+            <summary id="sec-colours-drift">Show drift check command &amp; known limits</summary>
+            <div class="specimen-note"><strong>Drift check:</strong> Run <code>npm run design:check</code> (<code>scripts/check-design-specimen.mjs</code>) to verify the hand-maintained reference page, and <code>npm run design:verify</code> to rebuild this generated page in memory and compare it byte-for-byte.<br /><br /><strong>What it cannot detect:</strong> Prose descriptions, usage notes, visual rendering defects in a real browser (such as CSS cascade overrides, z-index layering, or WebGL canvas colours), contrast of dynamic/hover/disabled states not listed in the pair table, or whether Unicode glyphs render as colour emoji on a given OS.</div>
+          </details>
+        </div>
+      </section>
+
+      <section id="icons" class="specimen-chapter" aria-labelledby="icons-heading">
+        <div class="specimen-chapter-head">
+          <h2 id="icons-heading">Icons</h2>
+          <p>Every icon rendered in the app today: package icons, SVG files, inline component SVGs, text glyphs, and brand assets.</p>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-compare">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-compare">Same job, different icons</h3>
+            <span>Enlarged side-by-side comparison of duplicate shapes</span>
+          </div>
+          <div id="icon-compare" class="specimen-compare"></div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-phosphor">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-phosphor">Phosphor Icons</h3>
+            <span><code>@phosphor-icons/react</code> v2.1.10 · MIT licence · 19 imported icons</span>
+          </div>
+
+          <div class="specimen-icon-grid">
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg>
+                <span class="specimen-icon-size-caption">16px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">ArrowRight <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>16px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Open cutlist &amp; Open design links in <code>project-card.tsx</code> (duplicates <code>→</code> in preview)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z"></path></svg>
+                <span class="specimen-icon-size-caption">17px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">ArrowSquareOut</div>
+                <div class="specimen-chips"><span>17px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Explore workspace preview button in <code>routes/index.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                <span class="specimen-icon-size-caption">unverified</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">CaretDown <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>unverified</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Material &amp; stock collapse toggles in <code>MaterialsStockEditor.tsx</code> (1 of 6 chevrons)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"></path></svg>
+                <span class="specimen-icon-size-caption">unverified</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Check <em class="specimen-flag">bold</em> <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>unverified</span><span>bold</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Mobile compact save-status badge in <code>ProjectSaveStatus.tsx</code> (duplicates <code>✓</code> in Select)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"></path></svg>
+                <span class="specimen-icon-size-caption">17px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Copy</div>
+                <div class="specimen-chips"><span>17px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Duplicate project menu item in <code>project-card.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M223.68,66.15,135.68,18h0a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32h0l80.34,44L128,120,47.66,76ZM40,90l80,43.78v85.79L40,175.82Zm96,129.57V133.82L216,90v85.78Z"></path></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Cube</div>
+                <div class="specimen-chips"><span>18px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Open design link in <code>project-card.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M144,128a16,16,0,1,1-16-16A16,16,0,0,1,144,128ZM60,112a16,16,0,1,0,16,16A16,16,0,0,0,60,112Zm136,0a16,16,0,1,0,16,16A16,16,0,0,0,196,112Z"></path></svg>
+                <span class="specimen-icon-size-caption">22px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">DotsThree <em class="specimen-flag">bold</em> <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>22px</span><span>bold</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Project card actions menu in <code>project-card.tsx</code> (duplicates <code>⋯</code> in QuickActions)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"></path></svg></div>
+                <span class="specimen-icon-size-caption">17px · 21px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Info <em class="specimen-flag">dup</em> <em class="specimen-flag">2 meanings</em></div>
+                <div class="specimen-chips"><span>17px / 21px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Project info menu (<code>project-card.tsx</code>), About workspace &amp; Legacy recovery notice (<code>routes/index.tsx</code>); duplicates <code>ProjectInfoButton</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z"></path></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">ListChecks</div>
+                <div class="specimen-chips"><span>18px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Open cutlist link in <code>project-card.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"></path></svg>
+                <span class="specimen-icon-size-caption">12px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">LockSimple</div>
+                <div class="specimen-chips"><span>12px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Locked material type indicator in <code>MaterialTypeToggle.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Z"></path></svg></div>
+                <span class="specimen-icon-size-caption">14px · 18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Monitor</div>
+                <div class="specimen-chips"><span>14px / 18px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">System theme option in <code>theme-toggle.tsx</code> (14px desktop, 18px mobile cycle)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"></path></svg></div>
+                <span class="specimen-icon-size-caption">14px · 18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Moon</div>
+                <div class="specimen-chips"><span>14px / 18px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Dark theme option in <code>theme-toggle.tsx</code> (14px desktop, 18px mobile cycle)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"></path></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Plus <em class="specimen-flag">bold</em> <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>18px</span><span>bold</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">New project button &amp; empty state in <code>routes/index.tsx</code> (duplicates <code>＋</code> in Cutlist)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M235.32,73.37,182.63,20.69a16,16,0,0,0-22.63,0L20.68,160a16,16,0,0,0,0,22.63l52.69,52.68a16,16,0,0,0,22.63,0L235.32,96A16,16,0,0,0,235.32,73.37ZM84.68,224,32,171.31l32-32,26.34,26.35a8,8,0,0,0,11.32-11.32L75.31,128,96,107.31l26.34,26.35a8,8,0,0,0,11.32-11.32L107.31,96,128,75.31l26.34,26.35a8,8,0,0,0,11.32-11.32L139.31,64l32-32L224,84.69Z"></path></svg>
+                <span class="specimen-icon-size-caption">15px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Ruler</div>
+                <div class="specimen-chips"><span>15px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Custom stock source option in <code>StockCreationForm.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"></path></svg>
+                <span class="specimen-icon-size-caption">15px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Stack</div>
+                <div class="specimen-chips"><span>15px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Preset stock source option in <code>StockCreationForm.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"></path></svg></div>
+                <span class="specimen-icon-size-caption">14px · 18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Sun</div>
+                <div class="specimen-chips"><span>14px / 18px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Light theme option in <code>theme-toggle.tsx</code> (14px desktop, 18px mobile cycle)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"></path></svg>
+                <span class="specimen-icon-size-caption">17px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Trash</div>
+                <div class="specimen-chips"><span>17px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Delete project menu item in <code>project-card.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"></path></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">UploadSimple</div>
+                <div class="specimen-chips"><span>18px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Import project button in <code>routes/index.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+                <span class="specimen-icon-size-caption">17px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">X</div>
+                <div class="specimen-chips"><span>17px</span><span>regular</span><span>MIT</span></div>
+                <p class="specimen-icon-usage">Close buttons in workspace info &amp; recovery popovers (<code>routes/index.tsx</code>)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-lucide">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-lucide">Lucide Icons</h3>
+            <span><code>lucide-react</code> v1.21.0 · ISC licence · 1 imported icon</span>
+          </div>
+
+          <div class="specimen-icon-grid">
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                <span class="specimen-icon-size-caption">13px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">ChevronDown <em class="specimen-flag">mixed lib</em> <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>13px</span><span>ISC</span></div>
+                <p class="specimen-icon-usage">Sole <code>lucide-react</code> icon in the app; Board cuts &amp; Cut order toggles in <code>CutPlan.tsx</code></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-design-tools">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-design-tools">Design Tool Icons</h3>
+            <span><code>src/assets/design-tools/</code> · MIT (repo) · rendered at 20px · 14 SVG files</span>
+          </div>
+
+          <div class="specimen-icon-grid">
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M4 7v10M20 7v10M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Dimensions <em class="specimen-flag">doc drift</em></div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>D</span></div>
+                <p class="specimen-icon-usage"><code>dimensions.svg</code> · DesignToolRail (omitted from design-tool-icons.md)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="m4.5 14 8.8-9a2 2 0 0 1 2.8 0l3.4 3.4a2 2 0 0 1 0 2.8L11 19.5H7L4.5 17a2.1 2.1 0 0 1 0-3Z"/><path d="m9 9.5 6.5 6.5M11 19.5h9"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Eraser</div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>E</span></div>
+                <p class="specimen-icon-usage"><code>erase.svg</code> · DesignToolRail</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Line</div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>L</span></div>
+                <p class="specimen-icon-usage"><code>line.svg</code> · DesignToolRail</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 14.5a4.5 4.5 0 0 1 0-6.4l2.6-2.6a4.5 4.5 0 0 1 6.4 0l4.5 4.5-7 7-3-3-3.5.5Z"/><path d="m12 7 4.5 4.5M9.5 9.5l2 2m.5-4.5 2 2M8 14l2-2"/><path d="M17 10h3v6h-3"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Tape Measure</div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>T</span></div>
+                <p class="specimen-icon-usage"><code>measure.svg</code> · DesignToolRail</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3 9 6m3-3 3 3m-3 15-3-3m3 3 3-3M3 12l3-3m-3 3 3 3m15-3-3-3m3 3-3 3"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Move</div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>M</span></div>
+                <p class="specimen-icon-usage"><code>move.svg</code> · DesignToolRail</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(-35 12 12)"/><path d="m18.4 4.8 1.3 3.3-3.5-.5"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Orbit</div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>O</span></div>
+                <p class="specimen-icon-usage"><code>orbit.svg</code> · DesignToolRail</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h1.2A3.7 3.7 0 0 0 21 11C21 6.6 17 3 12 3Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.7" r="1"/><circle cx="15.5" cy="8" r="1"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Paint</div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>B</span></div>
+                <p class="specimen-icon-usage"><code>paint.svg</code> · DesignToolRail</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6c0 4-2.5 7-6.5 7H12c-2 0-3.5-1-4.5-2.5L4 14a1.7 1.7 0 0 1 2.8-2L8 13"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Pan</div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>H</span></div>
+                <p class="specimen-icon-usage"><code>pan.svg</code> · DesignToolRail</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="m5 12 7-4 7 4-7 4-7-4Z"/><path d="M5 12v5l7 4 7-4v-5M12 16v5M12 2v8m-3-3 3 3 3-3"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Push / Pull</div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>P</span></div>
+                <p class="specimen-icon-usage"><code>push-pull.svg</code> · DesignToolRail</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Rectangle</div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>R</span></div>
+                <p class="specimen-icon-usage"><code>rectangle.svg</code> · DesignToolRail</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M20 8V4l-3 3a8 8 0 1 0 2.1 8"/><path d="M20 4h-4"/><circle cx="12" cy="12" r="1.5"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Rotate</div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>Q</span></div>
+                <p class="specimen-icon-usage"><code>rotate.svg</code> · DesignToolRail</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 19 19 5M11 5h8v8"/><path d="M5 19h5M5 19v-5"/><circle cx="5" cy="19" r="1.3"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Scale</div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>S</span></div>
+                <p class="specimen-icon-usage"><code>scale.svg</code> · DesignToolRail</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 3.5 18.5 14l-6.2.8-3.1 5.7L5 3.5Z"/><path d="m12.3 14.8 3 5.1"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Select</div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>Space</span></div>
+                <p class="specimen-icon-usage"><code>select.svg</code> · DesignToolRail</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 6h14M12 6v12M9 18h6"/><path d="M19 18h3"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Text <em class="specimen-flag">doc drift</em></div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.8</span><span>A</span></div>
+                <p class="specimen-icon-usage"><code>text.svg</code> · DesignToolRail (omitted from design-tool-icons.md)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-inline">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-inline">Inline Component SVGs</h3>
+            <span>Project-authored · 19 icons</span>
+          </div>
+          <div class="specimen-icon-grid">
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 15 13-11 5 3-13 11-5-3Z"/><path d="M3 15v4l5 3L21 11V7M8 18v4"/><path d="m7 13 9-7M9 14l5-4"/></svg>
+                <span class="specimen-icon-size-caption">23px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">MaterialTypeIcon (linear) <em class="specimen-flag">sw 1.6</em></div>
+                <div class="specimen-chips"><span>23px</span><span>24×24</span><span>sw 1.6</span></div>
+                <p class="specimen-icon-usage"><code>MaterialTypeIcon.tsx</code> · <code>MaterialTypeToggle</code> (parts &amp; materials)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 12-6 8 10-12 6L2 9Z"/><path d="M2 9v3l8 10 12-6v-3M10 19v3"/></svg>
+                <span class="specimen-icon-size-caption">23px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">MaterialTypeIcon (sheet) <em class="specimen-flag">sw 1.6</em></div>
+                <div class="specimen-chips"><span>23px</span><span>24×24</span><span>sw 1.6</span></div>
+                <p class="specimen-icon-usage"><code>MaterialTypeIcon.tsx</code> · <code>MaterialTypeToggle</code> (parts &amp; materials)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5M8 17h8"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">DesignPanelIcon (entity) <em class="specimen-flag">sw 1.7</em></div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.7</span></div>
+                <p class="specimen-icon-usage"><code>DesignPanelIcon.tsx</code> · Entity Info tab in <code>DesignInfoRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v13H4zM4 7l3-4h10l3 4"/><path d="M8 11h8M8 15h5"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">DesignPanelIcon (materials) <em class="specimen-flag">sw 1.7</em></div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.7</span></div>
+                <p class="specimen-icon-usage"><code>DesignPanelIcon.tsx</code> · Materials tab in <code>DesignInfoRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4.5 7.8 7.5 4.4 7.5-4.4M12 12.2V21"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">DesignPanelIcon (components) <em class="specimen-flag">sw 1.7</em></div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.7</span></div>
+                <p class="specimen-icon-usage"><code>DesignPanelIcon.tsx</code> · Components tab in <code>DesignInfoRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/><path d="M7 9h10M7 13h6"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">DesignPanelIcon (display) <em class="specimen-flag">sw 1.7</em></div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.7</span></div>
+                <p class="specimen-icon-usage"><code>DesignPanelIcon.tsx</code> · Display tab in <code>DesignInfoRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4M4 20h16"/><path d="m7 16 4-5 3 2 5-7"/><circle cx="7" cy="16" r="1"/><circle cx="11" cy="11" r="1"/><circle cx="14" cy="13" r="1"/><circle cx="19" cy="6" r="1"/></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">DesignPanelIcon (model) <em class="specimen-flag">sw 1.7</em></div>
+                <div class="specimen-chips"><span>20px</span><span>24×24</span><span>sw 1.7</span></div>
+                <p class="specimen-icon-usage"><code>DesignPanelIcon.tsx</code> · Model Info tab in <code>DesignInfoRail</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 6 4.5 4 4.5-4"/></svg>
+                <span class="specimen-icon-size-caption">15px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Material form chevron <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>15px</span><span>16×16</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>MaterialsStockEditor.tsx</code> · Show/hide material form button (1 of 6 chevrons)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 8 6l4.5 4.5"/></svg><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5 8 10l4.5-4.5"/></svg></div>
+                <span class="specimen-icon-size-caption">14px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Rail scroll chevrons <em class="specimen-flag">dup</em> <em class="specimen-flag">sw 2</em></div>
+                <div class="specimen-chips"><span>14px</span><span>16×16</span><span>sw 2</span></div>
+                <p class="specimen-icon-usage"><code>DesignToolRail.tsx</code> · Scroll up/down overflow buttons (1 of 6 chevrons)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20 8 8h8l5 12z" /><path d="M8 8 3 4M16 8l5-4" /></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">PerspectiveIcon</div>
+                <div class="specimen-chips"><span>18px</span><span>24×24</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>DesignViewIcons.tsx</code> · Camera projection picker in <code>DesignViewControls</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h12v12H4z" /><path d="m4 8 4-4h12l-4 4M20 4v12l-4 4" /></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">OrthographicIcon</div>
+                <div class="specimen-chips"><span>18px</span><span>24×24</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>DesignViewIcons.tsx</code> · Camera projection picker in <code>DesignViewControls</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /><rect x="8.5" y="8.5" width="7" height="7" rx="1" /></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">FrameModelIcon</div>
+                <div class="specimen-chips"><span>18px</span><span>24×24</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>DesignViewIcons.tsx</code> · Frame model action in <code>DesignViewControls</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /><circle cx="12" cy="12" r="2.2" /></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">FrameSelectionIcon</div>
+                <div class="specimen-chips"><span>18px</span><span>24×24</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>DesignViewIcons.tsx</code> · Frame selection action in <code>DesignViewControls</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01" /></svg>
+                <span class="specimen-icon-size-caption">18px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">HelpIcon</div>
+                <div class="specimen-chips"><span>18px</span><span>24×24</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>DesignViewIcons.tsx</code> · Keyboard shortcuts trigger in <code>DesignViewControls</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v6m-2 0h4"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg>
+                <span class="specimen-icon-size-caption">22px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">ProjectInfoButton <em class="specimen-flag">dup</em> <em class="specimen-flag">sw 2</em></div>
+                <div class="specimen-chips"><span>22px</span><span>24×24</span><span>sw 2</span></div>
+                <p class="specimen-icon-usage"><code>ProjectInfoButton.tsx</code> · Project Info trigger in Cutlist &amp; Design nav (duplicates Phosphor <code>Info</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
+                <span class="specimen-icon-size-caption">22px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Back arrow <em class="specimen-flag">dup</em> <em class="specimen-flag">sw 2</em></div>
+                <div class="specimen-chips"><span>22px</span><span>24×24</span><span>sw 2</span></div>
+                <p class="specimen-icon-usage"><code>ProjectNavigation.tsx</code> · All projects back link (duplicates <code>←</code> in preview)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7 5 5 5-5" /></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Part expand chevron <em class="specimen-flag">dup</em> <em class="specimen-flag">sw 2</em></div>
+                <div class="specimen-chips"><span>20px</span><span>20×20</span><span>sw 2</span></div>
+                <p class="specimen-icon-usage"><code>PartDisclosure.tsx</code> · Expand/collapse part row details (1 of 6 chevrons)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+                <span class="specimen-icon-size-caption">16px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Select chevron <em class="specimen-flag">dup</em> <em class="specimen-flag">sw 1.6</em></div>
+                <div class="specimen-chips"><span>16px</span><span>16×16</span><span>sw 1.6</span></div>
+                <p class="specimen-icon-usage"><code>ui/select.tsx</code> · Combobox trigger chevron across Cutlist &amp; Design (1 of 6 chevrons)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4 6 6-6 6M4 4l6 6-6 6" /></svg>
+                <span class="specimen-icon-size-caption">20px</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Drawer collapse (»)</div>
+                <div class="specimen-chips"><span>20px</span><span>20×20</span><span>sw 1.8</span></div>
+                <p class="specimen-icon-usage"><code>DesignInfoRail.tsx</code> · Close Design info drawer</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-glyphs">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-glyphs">Text &amp; Unicode Glyphs Used as Icons</h3>
+            <span>12 glyphs across 10 entries</span>
+          </div>
+          <div class="specimen-icon-grid">
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 20px;">⚠</span>
+                <span class="specimen-icon-size-caption">glyph</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Warning sign <em class="specimen-flag">emoji risk</em></div>
+                <div class="specimen-chips"><span>U+26A0</span><span>13px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Cut plan warning prefix in <code>CutPlan.tsx</code> (may render as colour emoji on some OSes)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 20px;">＋</span>
+                <span class="specimen-icon-size-caption">glyph</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Fullwidth plus <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>U+FF0B</span><span>12px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Add part, Add stock, Create material in Cutlist (duplicates Phosphor <code>Plus</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 20px;">⋯</span>
+                <span class="specimen-icon-size-caption">glyph</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Midline ellipsis <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>U+22EF</span><span>15px</span><span>text</span></div>
+                <p class="specimen-icon-usage"><code>QuickActions.tsx</code> menu trigger for parts, materials &amp; stocks (duplicates Phosphor <code>DotsThree</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 20px;">✓</span>
+                <span class="specimen-icon-size-caption">glyph</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Check mark <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>U+2713</span><span>12px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Selected option indicator in <code>ui/select.tsx</code> (duplicates Phosphor <code>Check</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 20px;">⠿</span>
+                <span class="specimen-icon-size-caption">glyph</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Braille 6-dot grip <em class="specimen-flag">2 meanings</em></div>
+                <div class="specimen-chips"><span>U+283F</span><span>14px / 17px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Used both for drag-to-reorder rows (<code>cutlist.tsx</code>) and vertical numeric scrub (<code>number-stepper.tsx</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row"><span class="specimen-glyph-sample" style="font-size: 20px;">▲</span><span class="specimen-glyph-sample" style="font-size: 20px;">▼</span></div>
+                <span class="specimen-icon-size-caption">glyph</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Stepper triangles</div>
+                <div class="specimen-chips"><span>U+25B2 / U+25BC</span><span>10px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Increment &amp; decrement buttons in <code>ui/number-stepper.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 20px;">↻</span>
+                <span class="specimen-icon-size-caption">glyph</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Clockwise open circle</div>
+                <div class="specimen-chips"><span>U+21BB</span><span>10px</span><span>SVG text</span></div>
+                <p class="specimen-icon-usage">Rotated part indicator in <code>SheetCutDiagram.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 20px;">⌂</span>
+                <span class="specimen-icon-size-caption">glyph</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">House mark</div>
+                <div class="specimen-chips"><span>U+2302</span><span>31px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Empty projects state (<code>.empty-mark</code>) in <code>routes/index.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <span class="specimen-glyph-sample" style="font-size: 20px;">◇</span>
+                <span class="specimen-icon-size-caption">glyph</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">White diamond</div>
+                <div class="specimen-chips"><span>U+25C7</span><span>62px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Standalone 3D preview placeholder (<code>.cube-mark</code>, scaled to 36px here) in <code>design-preview.tsx</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-icon-card">
+              <div class="specimen-icon-stage">
+                <div class="specimen-icon-stage-row"><span class="specimen-glyph-sample" style="font-size: 20px;">←</span><span class="specimen-glyph-sample" style="font-size: 20px;">→</span></div>
+                <span class="specimen-icon-size-caption">glyph</span>
+              </div>
+              <div class="specimen-icon-body">
+                <div class="specimen-icon-name">Left / right arrows <em class="specimen-flag">dup</em></div>
+                <div class="specimen-chips"><span>U+2190 / U+2192</span><span>13px / 12px</span><span>text</span></div>
+                <p class="specimen-icon-usage">Back &amp; CTA links in <code>design-preview.tsx</code> (duplicate <code>ProjectNavigation</code> back SVG &amp; Phosphor <code>ArrowRight</code>)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-brand">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-brand">App &amp; Brand Icons</h3>
+            <span>Relative asset previews</span>
+          </div>
+          <div class="specimen-brand-grid">
+            <div class="specimen-brand-card">
+              <div class="specimen-brand-preview">
+                <img src="../src/assets/brand/stock-mix-v02.svg" width="34" height="34" alt="Stock Mix v02 at 34px" />
+                <img src="../src/assets/brand/stock-mix-v02.svg" width="28" height="28" alt="Stock Mix v02 at 28px" />
+                <img src="../src/assets/brand/stock-mix-v02.svg" width="16" height="16" alt="Stock Mix v02 at 16px" />
+              </div>
+              <div class="specimen-brand-info">
+                <div class="specimen-icon-name">Stock Mix v02 (source SVG &amp; favicon)</div>
+                <div class="specimen-chips"><span>34px / 28px / 16px</span><span>SVG</span><span>MIT</span></div>
+                <p class="specimen-icon-usage"><code>src/assets/brand/stock-mix-v02.svg</code> · Topbar <code>.brand</code> (34px desktop, 28px mobile) and <code>&lt;link rel="icon"&gt;</code> favicon in <code>index.html</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-brand-card">
+              <div class="specimen-brand-preview">
+                <img src="../public/brand/icon-192.png" width="48" height="48" alt="App icon 192px" />
+                <img src="../public/brand/icon-512.png" width="64" height="64" alt="App icon 512px" />
+              </div>
+              <div class="specimen-brand-info">
+                <div class="specimen-icon-name">Web manifest icons (any)</div>
+                <div class="specimen-chips"><span>192×192 / 512×512</span><span>PNG</span><span>transparent</span></div>
+                <p class="specimen-icon-usage"><code>public/brand/icon-192.png</code> &amp; <code>icon-512.png</code> · <code>public/site.webmanifest</code> (<code>purpose: any</code>)</p>
+              </div>
+            </div>
+
+            <div class="specimen-brand-card">
+              <div class="specimen-brand-preview">
+                <img src="../public/brand/icon-512-maskable.png" width="64" height="64" alt="Maskable app icon 512px" />
+                <img src="../public/brand/apple-touch-icon.png" width="54" height="54" alt="Apple touch icon 180px" />
+              </div>
+              <div class="specimen-brand-info">
+                <div class="specimen-icon-name">Maskable &amp; Apple touch icons</div>
+                <div class="specimen-chips"><span>512×512 / 180×180</span><span>PNG</span><span>white backplate</span></div>
+                <p class="specimen-icon-usage"><code>icon-512-maskable.png</code> (<code>site.webmanifest</code>) &amp; <code>apple-touch-icon.png</code> (<code>index.html</code> iOS home screen)</p>
+              </div>
+            </div>
+
+            <div class="specimen-brand-card">
+              <div class="specimen-brand-preview">
+                <img src="../public/brand/og-image.png" class="brand-og-preview" alt="Open Graph share image 1200x630" />
+              </div>
+              <div class="specimen-brand-info">
+                <div class="specimen-icon-name">Share image (og:image)</div>
+                <div class="specimen-chips"><span>1200×630</span><span>PNG</span><span>#EFF4F7 canvas</span></div>
+                <p class="specimen-icon-usage"><code>public/brand/og-image.png</code> · <code>og:image</code> &amp; Twitter card in <code>index.html</code></p>
+              </div>
+            </div>
+
+            <div class="specimen-brand-card">
+              <div class="specimen-brand-preview">
+                <img src="../public/brand/logo-1024.png" width="64" height="64" alt="Logo 1024px" />
+                <img src="../src/assets/brand/stock-mix-v01.svg" width="34" height="34" alt="Archived Stock Mix v01" />
+              </div>
+              <div class="specimen-brand-info">
+                <div class="specimen-icon-name">Docs export &amp; archived v01</div>
+                <div class="specimen-chips"><span>1024×1024 PNG</span><span>v01 SVG</span><span>MIT</span></div>
+                <p class="specimen-icon-usage"><code>public/brand/logo-1024.png</code> (README / docs) and preserved warm-color original <code>stock-mix-v01.svg</code> (not used in UI)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-section" aria-labelledby="sec-icons-notes">
+          <details class="specimen-details">
+            <summary id="sec-icons-notes">Show icon specimen notes &amp; unreferenced starter assets</summary>
+            <div class="specimen-note"><strong>Inline SVG copies on this page:</strong> Library icons (<code>@phosphor-icons/react</code>, <code>lucide-react</code>) are rendered directly from the installed packages during generation with their actual weights and sizes. SVG files are read from disk preserving all attributes. Static inline component SVGs are auto-extracted from source (including local wrapper components and CSS-defined stroke/fill rules); branching/dynamic SVGs and Unicode text glyphs are listed in <code>design/specimen-content.json</code>. Brand assets load via relative paths so the page opens straight from disk via <code>file://</code>.<br /><br /><strong>Unreferenced files on disk (3):</strong> <code>public/icons.svg</code>, <code>src/assets/react.svg</code>, <code>src/assets/vite.svg</code>.</div>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const parseColor = (value) => {
+          const s = value.trim().toLowerCase();
+          if (s.startsWith('#')) {
+            let h = s.slice(1);
+            if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+            if (h.length === 4) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
+            return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1 };
+          }
+          const m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[/,]\s*([\d.]+%?))?\s*\)$/.exec(s);
+          if (m) {
+            const rawA = m[4];
+            const a = rawA === undefined ? 1 : (rawA.endsWith('%') ? parseFloat(rawA) / 100 : parseFloat(rawA));
+            return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a };
+          }
+          return null;
+        };
+        const composite = (fg, bg) => {
+          const a = fg.a;
+          return { r: Math.round(fg.r * a + bg.r * (1 - a)), g: Math.round(fg.g * a + bg.g * (1 - a)), b: Math.round(fg.b * a + bg.b * (1 - a)), a: 1 };
+        };
+        const luminance = ({ r, g, b }) => {
+          const c = [r, g, b].map((v) => { const n = v / 255; return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4); });
+          return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        };
+        const contrastRatio = (fgStr, bgStr) => {
+          const bg = parseColor(bgStr);
+          const fgRaw = parseColor(fgStr);
+          if (!bg || !fgRaw) return null;
+          const fg = fgRaw.a < 1 ? composite(fgRaw, bg) : fgRaw;
+          const l1 = luminance(fg);
+          const l2 = luminance(bg);
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        };
+        const readThemeTokens = (isDark) => {
+          const prevDark = document.documentElement.classList.contains('dark');
+          document.documentElement.classList.toggle('dark', isDark);
+          const styles = getComputedStyle(document.documentElement);
+          const map = {};
+          document.querySelectorAll('#colour-tokens-table tbody tr[data-token]').forEach((row) => {
+            const token = row.dataset.token;
+            map[token] = styles.getPropertyValue(token).trim();
+          });
+          document.documentElement.classList.toggle('dark', prevDark);
+          return map;
+        };
+        const resolve = (expr, map) => {
+          const m = /^var\(\s*(--[a-zA-Z0-9_-]+)\s*\)$/.exec((expr || '').trim());
+          return m ? (map[m[1]] || '') : expr;
+        };
+        const light = readThemeTokens(false);
+        const dark = readThemeTokens(true);
+        const renderSwatchCell = (cell, value) => {
+          cell.innerHTML = '';
+          const wrap = document.createElement('span');
+          wrap.className = 'specimen-swatch-cell';
+          const box = document.createElement('span');
+          box.className = 'specimen-swatch';
+          const fill = document.createElement('i');
+          fill.style.background = value;
+          box.appendChild(fill);
+          const code = document.createElement('code');
+          code.textContent = value;
+          wrap.append(box, code);
+          cell.appendChild(wrap);
+        };
+        document.querySelectorAll('#colour-tokens-table tbody tr[data-token]').forEach((row) => {
+          const token = row.dataset.token;
+          renderSwatchCell(row.querySelector('[data-cell="light"]'), light[token] || row.dataset.light);
+          renderSwatchCell(row.querySelector('[data-cell="dark"]'), dark[token] || row.dataset.dark);
+        });
+        const pairs = [{"label":"Body text on canvas","lightFg":"var(--pp-text)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-text)","darkBg":"var(--pp-canvas)","kind":"normal"},{"label":"Body text on surface","lightFg":"var(--pp-text)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-text)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Body text on raised","lightFg":"var(--pp-text)","lightBg":"var(--pp-raised)","darkFg":"var(--pp-text)","darkBg":"var(--pp-raised)","kind":"normal"},{"label":"Navy heading on surface","lightFg":"var(--pp-navy)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-navy)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Muted text on canvas","lightFg":"var(--pp-muted)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-canvas)","kind":"normal"},{"label":"Muted text on surface","lightFg":"var(--pp-muted)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Muted text on raised","lightFg":"var(--pp-muted)","lightBg":"var(--pp-raised)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-raised)","kind":"normal"},{"label":"Muted text on soft blue","lightFg":"var(--pp-muted)","lightBg":"var(--pp-soft-blue)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-soft-blue)","kind":"normal"},{"label":"Blue link on canvas","lightFg":"var(--pp-blue)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-blue)","darkBg":"var(--pp-canvas)","kind":"normal"},{"label":"Blue link on surface","lightFg":"var(--pp-blue)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-blue)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Blue link on raised","lightFg":"var(--pp-blue)","lightBg":"var(--pp-raised)","darkFg":"var(--pp-blue)","darkBg":"var(--pp-raised)","kind":"normal"},{"label":"Primary button text","lightFg":"#ffffff","lightBg":"var(--pp-blue)","darkFg":"#132b3a","darkBg":"var(--pp-blue)","kind":"normal"},{"label":"Primary button hover","lightFg":"#ffffff","lightBg":"#174a6b","darkFg":"#132b3a","darkBg":"#6ca7ca","kind":"normal"},{"label":"Project cutlist link","lightFg":"#ffffff","lightBg":"var(--pp-blue)","darkFg":"var(--pp-canvas)","darkBg":"var(--pp-blue)","kind":"normal"},{"label":"Warning text on warning bg","lightFg":"var(--pp-warning-text)","lightBg":"var(--pp-warning-bg)","darkFg":"var(--pp-warning-text)","darkBg":"var(--pp-warning-bg)","kind":"normal"},{"label":"Danger text on surface","lightFg":"var(--pp-danger)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-danger)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Danger text on danger bg","lightFg":"var(--pp-danger)","lightBg":"var(--pp-danger-bg)","darkFg":"var(--pp-danger)","darkBg":"var(--pp-danger-bg)","kind":"normal"},{"label":"Delete confirm button (.primary)","lightFg":"#ffffff","lightBg":"var(--pp-danger)","darkFg":"#132b3a","darkBg":"var(--pp-danger)","kind":"normal"},{"id":"rotX","label":"Rotation X active button","lightFg":"#ffffff","lightBg":"#ee6666","darkFg":"#ffffff","darkBg":"#ee6666","kind":"normal"},{"id":"rotY","label":"Rotation Y active button","lightFg":"#ffffff","lightBg":"#3f9f60","darkFg":"#ffffff","darkBg":"#3f9f60","kind":"normal"},{"id":"rotZ","label":"Rotation Z active button","lightFg":"#ffffff","lightBg":"#367cad","darkFg":"#ffffff","darkBg":"#367cad","kind":"normal"},{"id":"scopeErr","label":"Planning scope error (.planning-scope-error)","lightFg":"#9c302b","lightBg":"var(--pp-surface)","darkFg":"#9c302b","darkBg":"var(--pp-surface)","kind":"normal"},{"id":"measErr","label":"Measurement box error (.design-measurement-box label small)","lightFg":"#a52f2f","lightBg":"var(--pp-surface)","darkFg":"#a52f2f","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Home intro subtitle","lightFg":"#cfdee7","lightBg":"#173b56","darkFg":"#cfdee7","darkBg":"#173b56","kind":"normal"},{"label":"Home intro accent span","lightFg":"#8ac3df","lightBg":"#173b56","darkFg":"#8ac3df","darkBg":"#173b56","kind":"large"},{"id":"dado","label":"3D Dado label (app #edf3f5 canvas)","lightFg":"#16384a","lightBg":"#edf3f5","darkFg":"#16384a","darkBg":"#edf3f5","kind":"normal"},{"label":"Dark axis badge (.design-axis-label)","lightFg":"#405967","lightBg":"#f8fbfc","darkFg":"#d6e2e8","darkBg":"#213540dd","kind":"normal"},{"label":"Dark canvas alert (.design-canvas-alert)","lightFg":"#543c18","lightBg":"#fff8e9","darkFg":"#f1d9a8","darkBg":"#3b3020","kind":"normal"},{"label":"Focus ring (--pp-focus) on surface","lightFg":"var(--pp-focus)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-focus)","darkBg":"var(--pp-surface)","kind":"ui"},{"label":"Focus ring (--pp-focus) on canvas","lightFg":"var(--pp-focus)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-focus)","darkBg":"var(--pp-canvas)","kind":"ui"},{"id":"focusVisible","label":"Global :focus-visible (#276a91) on surface","lightFg":"#276a91","lightBg":"var(--pp-surface)","darkFg":"#276a91","darkBg":"var(--pp-surface)","kind":"ui"},{"id":"focusVisibleCanvas","label":"Global :focus-visible (#276a91) on canvas","lightFg":"#276a91","lightBg":"var(--pp-canvas)","darkFg":"#276a91","darkBg":"var(--pp-canvas)","kind":"ui"},{"label":"Border on surface (decorative divider)","lightFg":"var(--pp-border)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-border)","darkBg":"var(--pp-surface)","kind":"info"}];
+        const makeContrastCell = (fg, bg, kind) => {
+          const td = document.createElement('td');
+          const r = contrastRatio(fg, bg);
+          const sample = document.createElement('span');
+          sample.className = 'specimen-pair-sample';
+          sample.style.color = fg;
+          sample.style.background = bg;
+          sample.textContent = 'Aa';
+          const ratioText = document.createElement('span');
+          ratioText.style.marginLeft = '8px';
+          ratioText.textContent = r === null ? 'n/a' : r.toFixed(2) + ':1';
+          td.append(sample, ratioText);
+          if (kind !== 'info') {
+            const min = kind === 'normal' ? 4.5 : 3.0;
+            const badge = document.createElement('span');
+            const pass = r !== null && r >= min;
+            badge.className = 'specimen-contrast-badge ' + (pass ? 'is-pass' : 'is-fail');
+            badge.textContent = pass ? 'PASS' : 'FAIL';
+            td.appendChild(badge);
+          } else {
+            const note = document.createElement('span');
+            note.className = 'specimen-contrast-badge is-pass';
+            note.textContent = 'INFO';
+            td.appendChild(note);
+          }
+          return td;
+        };
+        const tbody = document.querySelector('#contrast-table tbody');
+        pairs.forEach((p) => {
+          const tr = document.createElement('tr');
+          const nameTd = document.createElement('td');
+          nameTd.textContent = p.label;
+          const ruleTd = document.createElement('td');
+          ruleTd.textContent = p.kind === 'normal' ? 'Normal (4.5:1)' : (p.kind === 'large' ? 'Large (3.0:1)' : (p.kind === 'ui' ? 'UI (3.0:1)' : 'Decorative (n/a; 3:1 only if sole control boundary)'));
+          tr.append(nameTd, ruleTd, makeContrastCell(resolve(p.lightFg, light), resolve(p.lightBg, light), p.kind), makeContrastCell(resolve(p.darkFg, dark), resolve(p.darkBg, dark), p.kind));
+          tbody.appendChild(tr);
+        });
+      })();
+    </script>
+    <script>
+      (() => {
+        const storageKey = "plankplan-studio-design-specimen-theme";
+        const diagTokens = ["--pp-canvas","--pp-surface","--pp-text"];
+        const diagExtra = [{"label":"Move-axis badge computed font-family","selector":".design-move-axis-label"}];
+        const group = document.getElementById('theme-toggle');
+        const radios = Array.from(group.querySelectorAll('[role="radio"]'));
+        const diagnostics = document.getElementById('font-diagnostics');
+        const getSystemTheme = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        const readStoredTheme = () => { try { const v = localStorage.getItem(storageKey); return v === 'light' || v === 'dark' ? v : null; } catch { return null; } };
+        const writeStoredTheme = (t) => { try { localStorage.setItem(storageKey, t); } catch {} };
+        const updateDiagnostics = (theme) => {
+          const styles = getComputedStyle(document.documentElement);
+          const bodyFont = getComputedStyle(document.body).fontFamily;
+          const loadedFamilies = Array.from(document.fonts).filter((f) => f.status === 'loaded').map((f) => f.family + ' (' + f.weight + ')');
+          const uniqueLoaded = Array.from(new Set(loadedFamilies));
+          const tokenSummary = diagTokens.length
+            ? ' (' + diagTokens.map((t) => '<code>' + t + '</code>: ' + (styles.getPropertyValue(t).trim() || 'missing')).join(', ') + ')'
+            : '';
+          const extraRows = diagExtra.map((entry) => {
+            const el = document.querySelector(entry.selector);
+            const val = el ? getComputedStyle(el).fontFamily : 'n/a';
+            return '<div><strong>' + entry.label + ':</strong> <code>' + val + '</code></div>';
+          }).join('');
+          diagnostics.innerHTML =
+            '<div><strong>Active theme:</strong> ' + theme + tokenSummary + '</div>' +
+            '<div><strong>Body computed font-family:</strong> <code>' + bodyFont + '</code></div>' +
+            extraRows +
+            '<div><strong>Loaded @font-face entries:</strong> ' + (uniqueLoaded.length ? uniqueLoaded.join(', ') : 'none loaded') + '</div>';
+        };
+        const applyTheme = (theme, persist) => {
+          document.documentElement.classList.toggle('dark', theme === 'dark');
+          document.documentElement.style.colorScheme = theme;
+          radios.forEach((b) => {
+            const active = b.dataset.theme === theme;
+            b.setAttribute('aria-checked', String(active));
+            b.tabIndex = active ? 0 : -1;
+          });
+          if (persist) writeStoredTheme(theme);
+          updateDiagnostics(theme);
+        };
+        radios.forEach((b, i) => {
+          b.addEventListener('click', () => applyTheme(b.dataset.theme, true));
+          b.addEventListener('keydown', (e) => {
+            if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) {
+              e.preventDefault();
+              const next = radios[(i + 1) % radios.length];
+              next.focus();
+              applyTheme(next.dataset.theme, true);
+            }
+          });
+        });
+        if (window.matchMedia) {
+          window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if (!readStoredTheme()) applyTheme(getSystemTheme(), false);
+          });
+        }
+        applyTheme(readStoredTheme() || getSystemTheme(), false);
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => updateDiagnostics(document.documentElement.classList.contains('dark') ? 'dark' : 'light'));
+        }
+      })();
+    </script>
+    <script>
+      (() => {
+        const zooms = new Map();
+        document.querySelectorAll('.specimen-icon-card').forEach((card) => {
+          const stage = card.querySelector('.specimen-icon-stage');
+          const name = card.querySelector('.specimen-icon-name');
+          if (!stage || !name) return;
+          const caption = stage.querySelector('.specimen-icon-size-caption');
+          const originals = Array.from(stage.children).filter((el) => el !== caption);
+          const zoom = document.createElement('div');
+          zoom.className = 'specimen-icon-zoom';
+          zoom.setAttribute('aria-hidden', 'true');
+          const actual = document.createElement('div');
+          actual.className = 'specimen-icon-actual';
+          originals.forEach((el) => actual.appendChild(el));
+          const items = originals.flatMap((el) => el.classList.contains('specimen-icon-stage-row') ? Array.from(el.children) : [el]);
+          const seen = new Set();
+          items.forEach((el) => {
+            const key = el.tagName.toLowerCase() === 'svg' ? el.innerHTML : el.textContent.trim() || el.outerHTML;
+            if (seen.has(key)) return;
+            seen.add(key);
+            const copy = el.cloneNode(true);
+            copy.removeAttribute('id');
+            if (copy.tagName.toLowerCase() !== 'svg') {
+              if (copy.tagName === 'IMG') { copy.style.width = copy.style.height = '44px'; }
+              else { copy.style.fontSize = '40px'; }
+            }
+            zoom.appendChild(copy);
+          });
+          stage.insertBefore(zoom, caption);
+          stage.insertBefore(actual, caption);
+          zooms.set(name.childNodes[0].textContent.trim(), zoom);
+        });
+        const groups = [["Open and close",["CaretDown","ChevronDown","Material form chevron","Part expand chevron","Select chevron","Rail scroll chevrons"]],["Info",["Info","ProjectInfoButton"]],["More actions",["DotsThree","Midline ellipsis"]],["Add",["Plus","Fullwidth plus"]],["Selected or saved",["Check","Check mark"]],["Arrows",["ArrowRight","Back arrow","Left / right arrows"]]];
+        const host = document.getElementById('icon-compare');
+        if (host) {
+          groups.forEach(([title, names]) => {
+            const group = document.createElement('div');
+            group.className = 'specimen-compare-group';
+            group.innerHTML = '<h4>' + title + '</h4><div class="specimen-compare-items"></div>';
+            names.forEach((iconName) => {
+              const source = zooms.get(iconName);
+              const item = document.createElement('div');
+              item.className = 'specimen-compare-item';
+              item.appendChild(source ? source.cloneNode(true) : document.createTextNode('not found'));
+              const label = document.createElement('span');
+              label.textContent = iconName;
+              item.appendChild(label);
+              group.lastElementChild.appendChild(item);
+            });
+            host.appendChild(group);
+          });
+        }
+        const svgFor = (name) => {
+          const card = Array.from(document.querySelectorAll('.specimen-icon-card')).find((c) => c.querySelector('.specimen-icon-name')?.childNodes[0].textContent.trim() === name);
+          return Array.from(card ? card.querySelectorAll('.specimen-icon-actual svg') : []);
+        };
+        const target = svgFor("CaretDown")[0];
+        const rows = [["Material toggle","CaretDown"],["Board cuts","ChevronDown"],["Material form","Material form chevron"],["Part details","Part expand chevron"],["Select","Select chevron"],["Tool rail scroll","Rail scroll chevrons"]];
+        document.querySelectorAll('[data-icon-swap]').forEach((h) => {
+          rows.forEach(([label, name]) => {
+            const item = document.createElement('span');
+            item.textContent = label;
+            const icons = document.createElement('i');
+            svgFor(name).forEach((original, index, all) => {
+              let icon = original.cloneNode(true);
+              if (h.dataset.iconSwap === 'proposed' && target) {
+                icon = target.cloneNode(true);
+                icon.setAttribute('width', original.getAttribute('width'));
+                icon.setAttribute('height', original.getAttribute('height'));
+                if (all.length > 1 && index === 0) icon.style.transform = 'rotate(180deg)';
+              }
+              icons.appendChild(icon);
+            });
+            item.appendChild(icons);
+            h.appendChild(item);
+          });
+        });
+      })();
+    </script>
+    <script>
+      (() => {
+        const storageKey = "plankplan-studio-design-specimen-decisions";
+        const cards = Array.from(document.querySelectorAll('.specimen-decision'));
+        let saved = {};
+        try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch { saved = {}; }
+        cards.forEach((card) => {
+          card.querySelectorAll('input').forEach((input) => {
+            if (saved[card.dataset.key] === input.value) input.checked = true;
+            input.addEventListener('change', () => {
+              saved[card.dataset.key] = input.value;
+              try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch {}
+            });
+          });
+        });
+        const text = document.getElementById('decision-text');
+        const status = document.getElementById('copy-status');
+        document.getElementById('copy-decisions').addEventListener('click', async () => {
+          text.value = ["PlankPlan Studio design decisions"]
+            .concat(cards.map((c) => '- ' + c.dataset.title + ': ' + c.querySelector('input:checked').value))
+            .join('\n');
+          text.hidden = false;
+          try {
+            await navigator.clipboard.writeText(text.value);
+            status.textContent = 'Copied.';
+          } catch {
+            text.select();
+            status.textContent = 'Press Ctrl+C to copy the selected text.';
+          }
+        });
+
+        document.querySelectorAll('.specimen-icon-grid').forEach((grid) => {
+          const fold = document.createElement('details');
+          fold.className = 'specimen-fold';
+          const summary = document.createElement('summary');
+          summary.textContent = 'Show ' + grid.children.length + ' ' + (grid.children.length === 1 ? 'card' : 'cards');
+          grid.replaceWith(fold);
+          fold.append(summary, grid);
+        });
+        const openFor = (hash) => {
+          const t = hash ? document.getElementById(hash.slice(1)) : null;
+          t?.closest('.specimen-section')?.querySelectorAll('.specimen-fold').forEach((f) => { f.open = true; });
+        };
+        document.addEventListener('click', (event) => openFor(event.target.closest('a[href^="#"]')?.hash));
+        openFor(location.hash);
+
+        const table = document.getElementById('contrast-table');
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+        rows.forEach((row) => row.classList.toggle('passes', !row.textContent.includes('FAIL')));
+        const passing = rows.filter((row) => row.classList.contains('passes')).length;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'secondary compact specimen-pass-toggle';
+        const render = () => {
+          const folded = table.classList.contains('failures-only');
+          button.textContent = folded ? 'Show ' + passing + ' passing and info rows' : 'Show failures only';
+          button.setAttribute('aria-expanded', String(!folded));
+        };
+        button.addEventListener('click', () => { table.classList.toggle('failures-only'); render(); });
+        table.classList.add('failures-only');
+        table.parentElement.after(button);
+        render();
+
+        const links = Array.from(document.querySelectorAll('.specimen-nav a'));
+        const mark = () => {
+          let current = null;
+          links.forEach((link) => {
+            const el = document.querySelector(link.hash);
+            if (el && el.getBoundingClientRect().top <= 120) current = link;
+          });
+          links.forEach((link) => link.setAttribute('aria-current', String(link === current)));
+        };
+        addEventListener('scroll', mark, { passive: true });
+        mark();
+      })();
+    </script>
+  </body>
+</html>

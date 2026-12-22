@@ -1,0 +1,470 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+export function stripComments(code) {
+  return code
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:\\])\/\/[^\n]*/g, '$1');
+}
+
+export function stripCssComments(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+export function removeMediaPrint(css) {
+  let out = '';
+  let i = 0;
+  const re = /@media\s+print\s*\{/g;
+  while (i < css.length) {
+    re.lastIndex = i;
+    const m = re.exec(css);
+    if (!m) {
+      out += css.slice(i);
+      break;
+    }
+    out += css.slice(i, m.index);
+    let depth = 1;
+    let j = m.index + m[0].length;
+    while (j < css.length && depth > 0) {
+      if (css[j] === '{') depth += 1;
+      else if (css[j] === '}') depth -= 1;
+      j += 1;
+    }
+    i = j;
+  }
+  return out;
+}
+
+/**
+ * Extract theme tokens matching `tokenPrefix` from `:root` and `.dark` blocks.
+ */
+export function extractTokens(cssText, tokenPrefix = '--') {
+  const cleaned = removeMediaPrint(stripCssComments(cssText));
+  const light = new Map();
+  const dark = new Map();
+
+  for (const m of cleaned.matchAll(/(:root|\.dark)\s*\{([^}]+)\}/g)) {
+    const target = m[1] === ':root' ? light : dark;
+    for (const part of m[2].split(';')) {
+      const colon = part.indexOf(':');
+      if (colon === -1) continue;
+      const key = part.slice(0, colon).trim();
+      const value = part.slice(colon + 1).trim();
+      if (key.startsWith(tokenPrefix)) {
+        target.set(key, value);
+      }
+    }
+  }
+
+  const keys = Array.from(new Set([...light.keys(), ...dark.keys()])).sort();
+  return keys.map((name) => ({
+    name,
+    light: light.get(name) ?? '',
+    dark: dark.get(name) ?? '',
+  }));
+}
+
+/**
+ * Collect every CSS custom property defined anywhere in CSS texts.
+ */
+export function extractAllDefinedVars(cssTexts) {
+  const defined = new Set();
+  for (const css of cssTexts) {
+    const cleaned = stripCssComments(css);
+    for (const m of cleaned.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) {
+      defined.add(m[1]);
+    }
+  }
+  return defined;
+}
+
+/**
+ * Find `var(--foo)` references that have no definition in `definedVars`.
+ * Ignores incomplete template literal prefixes like `var(--prefix-${...})`.
+ */
+export function extractUndefinedVars(files, definedVars, ignoredPrefixes = []) {
+  const found = new Map();
+  for (const file of files) {
+    const raw = fs.readFileSync(file.absPath, 'utf8');
+    const lines = raw.split('\n');
+    let inBlockComment = false;
+    for (let idx = 0; idx < lines.length; idx += 1) {
+      let line = lines[idx];
+      if (inBlockComment) {
+        const end = line.indexOf('*/');
+        if (end === -1) continue;
+        line = line.slice(end + 2);
+        inBlockComment = false;
+      }
+      line = line.replace(/\/\*[\s\S]*?\*\//g, '');
+      const open = line.indexOf('/*');
+      if (open !== -1) {
+        inBlockComment = true;
+        line = line.slice(0, open);
+      }
+      line = line.replace(/(^|[^:\\])\/\/.*$/, '$1');
+
+      for (const m of line.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)\s*[,)]/g)) {
+        const name = m[1];
+        if (definedVars.has(name)) continue;
+        if (ignoredPrefixes.some((p) => name.startsWith(p))) continue;
+        const refs = found.get(name) || [];
+        refs.push({ file: file.relPath, line: idx + 1 });
+        found.set(name, refs);
+      }
+    }
+  }
+
+  return Array.from(found.keys())
+    .sort()
+    .map((name) => ({ name, refs: found.get(name) }));
+}
+
+const COLOR_LITERAL_RE = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)|oklch\([^)]*\)/g;
+const HEX_ONLY_RE = /#[0-9a-fA-F]{3,8}\b/g;
+
+/**
+ * Count unique hard-coded colour literals in CSS (outside custom property definitions)
+ * and unique hex colours in TS/TSX source files.
+ */
+export function extractHardcodedColors(cssFiles, codeFiles) {
+  const cssLiterals = new Set();
+  for (const file of cssFiles) {
+    const cleaned = stripCssComments(fs.readFileSync(file.absPath, 'utf8'));
+    const withoutVarDecls = cleaned.replace(/--[a-zA-Z0-9_-]+\s*:[^;{}]+;?/g, '');
+    for (const m of withoutVarDecls.matchAll(COLOR_LITERAL_RE)) {
+      cssLiterals.add(m[0].toLowerCase().replace(/\s+/g, ' '));
+    }
+  }
+
+  const tsHexes = new Set();
+  for (const file of codeFiles) {
+    const cleaned = stripComments(fs.readFileSync(file.absPath, 'utf8'));
+    for (const m of cleaned.matchAll(HEX_ONLY_RE)) {
+      const hex = m[0].toLowerCase();
+      if (hex.length === 4 || hex.length === 5 || hex.length === 7 || hex.length === 9) {
+        tsHexes.add(hex);
+      }
+    }
+  }
+
+  return {
+    cssLiterals: Array.from(cssLiterals).sort(),
+    tsHexes: Array.from(tsHexes).sort(),
+  };
+}
+
+const GENERIC_FONTS = new Set([
+  'inherit',
+  'initial',
+  'unset',
+  'revert',
+  'sans-serif',
+  'serif',
+  'monospace',
+  'cursive',
+  'fantasy',
+  'system-ui',
+  'ui-sans-serif',
+  'ui-serif',
+  'ui-monospace',
+  'ui-rounded',
+]);
+
+export function extractLoadedFontFaces(fontCssTexts) {
+  const loaded = new Set();
+  for (const css of fontCssTexts) {
+    const cleaned = stripCssComments(css);
+    for (const block of cleaned.matchAll(/@font-face\s*\{([^}]+)\}/g)) {
+      const fm = /font-family\s*:\s*([^;]+)/.exec(block[1]);
+      if (fm) {
+        const name = fm[1].trim().replace(/^['"]|['"]$/g, '').trim();
+        if (name) loaded.add(name);
+      }
+    }
+  }
+  return Array.from(loaded).sort();
+}
+
+export function extractDeclaredFonts(files) {
+  const found = new Map();
+  const record = (raw, rel) => {
+    const cleaned = raw.trim().replace(/^['"]|['"]$/g, '').trim();
+    if (!cleaned) return;
+    if (GENERIC_FONTS.has(cleaned.toLowerCase())) return;
+    if (cleaned.startsWith('var(') || cleaned.endsWith(')')) return;
+    const set = found.get(cleaned) || new Set();
+    set.add(rel);
+    found.set(cleaned, set);
+  };
+
+  for (const file of files) {
+    const text = stripComments(fs.readFileSync(file.absPath, 'utf8'));
+    if (file.relPath.endsWith('.css')) {
+      for (const m of text.matchAll(/\bfont-family\s*:\s*([^;}\n]+)/g)) {
+        for (const part of m[1].split(',')) record(part, file.relPath);
+      }
+    } else {
+      for (const m of text.matchAll(/\bfontFamily\s*:\s*(['"`])([^'"`]+)\1/g)) {
+        for (const part of m[2].split(',')) record(part, file.relPath);
+      }
+    }
+    for (const m of text.matchAll(/\bfont\s*:\s*[^;}\n]*?\d+(?:\.\d+)?(?:px|rem|em)(?:\s*\/\s*[\d.]+(?:px|rem|em)?)?\s+([^;}\n]+)/g)) {
+      for (const part of m[1].split(',')) record(part, file.relPath);
+    }
+  }
+
+  return Array.from(found.keys())
+    .sort()
+    .map((family) => ({ family, files: Array.from(found.get(family)).sort() }));
+}
+
+export function findUnloadedFonts(declaredFonts, loadedFonts) {
+  const loadedLower = new Set(loadedFonts.map((f) => f.toLowerCase()));
+  return declaredFonts.filter((d) => !loadedLower.has(d.family.toLowerCase()));
+}
+
+/**
+ * Extract numeric font weights from CSS `font-weight`, CSS `font:` shorthand,
+ * and optionally TSX `fontWeight` props.
+ */
+export function extractWeightsUsed(cssTexts, codeFiles = []) {
+  const weights = new Set();
+  for (const css of cssTexts) {
+    const cleaned = stripCssComments(css);
+    for (const m of cleaned.matchAll(/\bfont-weight\s*:\s*(\d{3})\b/g)) {
+      weights.add(Number(m[1]));
+    }
+    // CSS shorthand `font: 700 11px/1 ...`
+    for (const m of cleaned.matchAll(/\bfont\s*:\s*(?:italic\s+|normal\s+)*(\d{3})\s+\d+(?:\.\d+)?(?:px|rem|em)/g)) {
+      weights.add(Number(m[1]));
+    }
+  }
+  for (const file of codeFiles) {
+    if (!/\.(tsx?|jsx?)$/.test(file.relPath)) continue;
+    const text = stripComments(fs.readFileSync(file.absPath, 'utf8'));
+    for (const m of text.matchAll(/\bfontWeight\s*:\s*(?:['"](\d{3})['"]|\{?\s*(\d{3})\s*\}?)/g)) {
+      weights.add(Number(m[1] || m[2]));
+    }
+  }
+  return Array.from(weights).sort((a, b) => a - b);
+}
+
+export function removeMediaBlocks(css) {
+  let out = '';
+  let i = 0;
+  const re = /@media\b[^{]*\{/g;
+  while (i < css.length) {
+    re.lastIndex = i;
+    const m = re.exec(css);
+    if (!m) {
+      out += css.slice(i);
+      break;
+    }
+    out += css.slice(i, m.index);
+    let depth = 1;
+    let j = m.index + m[0].length;
+    while (j < css.length && depth > 0) {
+      if (css[j] === '{') depth += 1;
+      else if (css[j] === '}') depth -= 1;
+      j += 1;
+    }
+    i = j;
+  }
+  return out;
+}
+
+/**
+ * Parse simple top-level CSS rule blocks from CSS texts (skipping `@media` blocks
+ * so print/mobile overrides don't shadow base desktop declarations).
+ * Returns array of `{ selectorList: string[], decls: Record<string, string> }`.
+ */
+export function parseCssRules(cssTexts) {
+  const rules = [];
+  for (const css of cssTexts) {
+    const cleaned = removeMediaBlocks(stripCssComments(css));
+    for (const m of cleaned.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
+      const rawSel = m[1].trim();
+      if (!rawSel) continue;
+      const selectorList = rawSel.split(',').map((s) => s.trim()).filter(Boolean);
+      const decls = {};
+      for (const part of m[2].split(';')) {
+        const colon = part.indexOf(':');
+        if (colon === -1) continue;
+        const prop = part.slice(0, colon).trim().toLowerCase();
+        const val = part.slice(colon + 1).trim();
+        if (prop && val) decls[prop] = val;
+      }
+      rules.push({ selectorList, decls });
+    }
+  }
+  return rules;
+}
+
+/**
+ * Look up a specific property declaration for an exact selector (e.g. `.my-err`, `color`)
+ * in parsed CSS rules. Returns the last matching value (cascade order) or null.
+ */
+export function extractCssPropertyValue(rules, selector, property) {
+  const targetSel = selector.trim().replace(/\s+/g, ' ');
+  const targetProp = property.trim().toLowerCase();
+  let found = null;
+  for (const rule of rules) {
+    if (rule.selectorList.some((s) => s.replace(/\s+/g, ' ') === targetSel)) {
+      if (Object.prototype.hasOwnProperty.call(rule.decls, targetProp)) {
+        found = rule.decls[targetProp];
+      }
+    }
+  }
+  return found;
+}
+
+/**
+ * Extract the declared pixel font-size for a selector from `font-size` or `font:` shorthand.
+ * Returns { declaredPx, raw } or null if no explicit px size is declared.
+ */
+export function extractDeclaredFontSizePx(rules, selector) {
+  const fsDecl = extractCssPropertyValue(rules, selector, 'font-size');
+  if (fsDecl) {
+    const m = /^(\d+(?:\.\d+)?)px$/i.exec(fsDecl.trim());
+    if (m) return { declaredPx: Number(m[1]), raw: fsDecl.trim() };
+  }
+  const fontDecl = extractCssPropertyValue(rules, selector, 'font');
+  if (fontDecl) {
+    const m = /\b(\d+(?:\.\d+)?)px(?:\s*\/\s*[\d.]+(?:px|rem|em)?)?\b/i.exec(fontDecl);
+    if (m) return { declaredPx: Number(m[1]), raw: fontDecl.trim() };
+  }
+  return null;
+}
+
+/**
+ * Extract SVG presentation attributes declared in CSS rules targeting `.className svg`.
+ * Returns Map<className, Record<svgAttr, value>>.
+ */
+export function extractSvgCssRules(cssTexts) {
+  const rules = parseCssRules(cssTexts);
+  const propMap = {
+    width: 'width',
+    height: 'height',
+    fill: 'fill',
+    stroke: 'stroke',
+    'stroke-width': 'stroke-width',
+    'stroke-linecap': 'stroke-linecap',
+    'stroke-linejoin': 'stroke-linejoin',
+  };
+  const byClass = new Map();
+
+  for (const rule of rules) {
+    for (const sel of rule.selectorList) {
+      const m = /^\.([a-zA-Z0-9_-]+)(?:\s*>\s*|\s+)svg$/.exec(sel);
+      if (!m) continue;
+      const cls = m[1];
+      const existing = byClass.get(cls) || {};
+      for (const [cssProp, svgAttr] of Object.entries(propMap)) {
+        if (rule.decls[cssProp] !== undefined) {
+          existing[svgAttr] = rule.decls[cssProp].replace(/px$/i, '');
+        }
+      }
+      byClass.set(cls, existing);
+    }
+  }
+  return byClass;
+}
+
+/**
+ * Resolve bundler-only `--theme(--var-name, fallback)` expressions in Tailwind v4 preflight.css
+ * so browsers render `<code>`, `<kbd>`, `<pre>`, etc. cleanly from disk via `file://`.
+ */
+export function resolveThemeFallbacks(css) {
+  let out = css;
+  let safety = 0;
+  while (out.includes('--theme(') && safety < 20) {
+    safety += 1;
+    const idx = out.indexOf('--theme(');
+    let depth = 0;
+    let commaIdx = -1;
+    let endIdx = -1;
+    for (let i = idx + '--theme('.length - 1; i < out.length; i += 1) {
+      const ch = out[i];
+      if (ch === '(') depth += 1;
+      else if (ch === ')') {
+        depth -= 1;
+        if (depth === 0) {
+          endIdx = i;
+          break;
+        }
+      } else if (ch === ',' && depth === 1 && commaIdx === -1) {
+        commaIdx = i;
+      }
+    }
+    if (endIdx === -1) break;
+    const fallback = commaIdx !== -1 ? out.slice(commaIdx + 1, endIdx).trim() : 'initial';
+    out = out.slice(0, idx) + fallback + out.slice(endIdx + 1);
+  }
+  return out;
+}
+
+/**
+ * Read preflight CSS and resolve bundler-only `--theme()` calls so it works over `file://`.
+ */
+export function extractPreflightTypography(preflightAbsPath) {
+  if (!preflightAbsPath || !fs.existsSync(preflightAbsPath)) return '';
+  const raw = fs.readFileSync(preflightAbsPath, 'utf8').trim();
+  return resolveThemeFallbacks(raw);
+}
+
+/**
+ * Check configured candidate unused asset paths: returns those that exist on disk
+ * and are not referenced in any source file or HTML entrypoint.
+ */
+export function findUnreferencedAssets(repoRoot, candidateRelPaths, searchFiles) {
+  const corpus = searchFiles
+    .map((f) => fs.readFileSync(f.absPath, 'utf8'))
+    .join('\n');
+  const unreferenced = [];
+  for (const rel of candidateRelPaths || []) {
+    const abs = path.join(repoRoot, rel);
+    if (!fs.existsSync(abs)) continue;
+    const base = path.basename(rel);
+    if (!corpus.includes(base)) {
+      unreferenced.push(rel);
+    }
+  }
+  return unreferenced.sort();
+}
+
+export function resolveTokenMap(tokens) {
+  const light = {};
+  const dark = {};
+  for (const t of tokens) {
+    light[t.name] = t.light;
+    dark[t.name] = t.dark;
+  }
+  return { light, dark };
+}
+
+export function listSourceFiles(repoRoot, dirs, excludePatterns = [], extensions = ['.ts', '.tsx', '.js', '.jsx', '.css']) {
+  const excludes = excludePatterns.map((p) => new RegExp(p));
+  const out = [];
+
+  const walk = (absDir) => {
+    if (!fs.existsSync(absDir)) return;
+    const entries = fs.readdirSync(absDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      const absPath = path.join(absDir, entry.name);
+      const relPath = path.relative(repoRoot, absPath).replace(/\\/g, '/');
+      if (excludes.some((re) => re.test(relPath))) continue;
+      if (entry.isDirectory()) {
+        walk(absPath);
+      } else if (extensions.some((ext) => entry.name.endsWith(ext))) {
+        out.push({ absPath, relPath });
+      }
+    }
+  };
+
+  for (const dir of dirs) {
+    walk(path.join(repoRoot, dir));
+  }
+  out.sort((a, b) => a.relPath.localeCompare(b.relPath));
+  return out;
+}
