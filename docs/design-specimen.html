@@ -1080,6 +1080,29 @@
       .specimen-nav a { padding: 6px 7px; white-space: nowrap; }
       .specimen-subtitle { display: none; }
       @media (max-width: 1100px) { .specimen-nav { flex-wrap: wrap; } }
+
+      /* Tighter page */
+      .specimen-topbar .specimen-nav { flex-wrap: wrap; gap: 4px; }
+      .specimen-nav a[aria-current="true"] { background: var(--pp-soft-blue); color: var(--pp-navy); }
+      .specimen-findings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+      .specimen-findings ul { grid-template-columns: minmax(0, 1fr); align-content: start; }
+      .specimen-findings li { align-content: start; overflow-wrap: anywhere; }
+      .specimen-findings h2 span { font-weight: 400; }
+      .specimen-checked { font-size: 12px; }
+      .specimen-colour-table-wrap { overflow-x: auto; }
+      .specimen-fold > summary, .specimen-pass-toggle {
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--pp-blue);
+      }
+      .specimen-fold[open] > summary { margin-bottom: 10px; }
+      .specimen-pass-toggle { justify-self: start; }
+      .specimen-colour-table.failures-only tr.passes { display: none; }
+      @media (max-width: 760px) {
+        .specimen-findings { grid-template-columns: minmax(0, 1fr); }
+        .specimen-topbar .specimen-nav { margin-left: 0; }
+      }
     </style>
   </head>
   <body>
@@ -1095,11 +1118,7 @@
 
         <nav class="specimen-nav" aria-label="Sections">
           <a href="#decisions">Decisions</a>
-          <a href="#sec-display">Headings</a>
-          <a href="#sec-body">Body &amp; controls</a>
-          <a href="#sec-numeric">Numbers</a>
-          <a href="#sec-diagrams">Diagrams &amp; 3D</a>
-          <a href="#sec-weights">Weights</a>
+          <a href="#typography">Typography</a>
           <a href="#colours">Colours</a>
           <a href="#icons">Icons</a>
         </nav>
@@ -1137,21 +1156,35 @@
           <div><dt>UI icons</dt><dd>53 SVGs + 12 glyphs</dd></div>
         </dl>
         <div class="specimen-findings">
-          <h2>Worth a look</h2>
-          <ul>
-            <li><a href="#sec-display">Some headings ship at weight 400</a><span>Hero, panel, planning scope and popover titles</span></li>
-            <li><a href="#sec-diagrams">Move-axis badge falls back</a><span>Asks for Inter, which is not loaded</span></li>
-            <li><a href="#sec-diagrams">Undefined font variable</a><span>3D annotations use --pp-font</span></li>
-            <li><a href="#sec-colours-contrast">Dark-mode hard-coded failures</a><span>:focus-visible (#276a91, 2.56–2.98:1), .planning-scope-error (#9c302b, 2.06:1), .design-measurement-box label small (#a52f2f, 2.19–2.56:1)</span></li>
-            <li><a href="#sec-colours-contrast">Rotation X &amp; Y active buttons fail AA</a><span>#fff on #ee6666 (3.12:1) and #3f9f60 (3.31:1)</span></li>
-            <li><a href="#sec-colours-hardcoded">6 undefined CSS variables</a><span>--color-surface, --color-surface-raised, --color-text, --color-text-muted, --pp-font, --pp-surface-raised</span></li>
-            <li><a href="#sec-colours-hardcoded">Hard-coded &amp; near-duplicate colours</a><span>105 CSS literals, 53 TS/TSX hexes, 110 near-duplicate pairs (dist ≤ 10)</span></li>
-            <li><a href="#sec-icons-lucide">Mixed icon libraries</a><span>lucide-react is loaded for 1 icon alongside Phosphor and custom SVGs</span></li>
-            <li><a href="#sec-icons-inline">Duplicate icons for one action</a><span>6 disclosure chevrons, 2 info icons, 2 menus, 2 adds, 2 checks</span></li>
-            <li><a href="#sec-icons-inline">Mismatched stroke weights</a><span>Custom SVGs span 1.6 to 2.0; Phosphor mixes regular and bold</span></li>
-            <li><a href="#sec-icons-glyphs">12 text glyphs used as icons</a><span>Includes ⚠ emoji risk and ⠿ reused for reorder and numeric scrub</span></li>
-          </ul>
+          <div class="specimen-findings-group">
+            <h2>Broken <span>4</span></h2>
+            <ul>
+              <li><a href="#sec-colours-contrast">Dark-mode hard-coded failures</a><span>:focus-visible (#276a91, 2.56–2.98:1), .planning-scope-error (#9c302b, 2.06:1), .design-measurement-box label small (#a52f2f, 2.19–2.56:1)</span></li>
+              <li><a href="#sec-colours-contrast">Rotation X &amp; Y active buttons fail AA</a><span>#fff on #ee6666 (3.12:1) and #3f9f60 (3.31:1)</span></li>
+              <li><a href="#sec-diagrams">Move-axis badge falls back</a><span>Asks for Inter, which is not loaded</span></li>
+              <li><a href="#sec-colours-hardcoded">6 undefined CSS variables</a><span>--color-surface, --color-surface-raised, --color-text, --color-text-muted, --pp-font, --pp-surface-raised</span></li>
+            </ul>
+          </div>
+          <div class="specimen-findings-group">
+            <h2>Inconsistent <span>5</span></h2>
+            <ul>
+              <li><a href="#sec-display">Some headings ship at weight 400</a><span>Hero, panel, planning scope and popover titles</span></li>
+              <li><a href="#sec-icons-inline">Duplicate icons for one action</a><span>6 disclosure chevrons, 2 info icons, 2 menus, 2 adds, 2 checks</span></li>
+              <li><a href="#sec-icons-inline">Mismatched stroke weights</a><span>Custom SVGs span 1.6 to 2.0; Phosphor mixes regular and bold</span></li>
+              <li><a href="#sec-icons-lucide">Mixed icon libraries</a><span>lucide-react is loaded for 1 icon alongside Phosphor and custom SVGs</span></li>
+              <li><a href="#sec-icons-glyphs">12 text glyphs used as icons</a><span>Includes ⚠ emoji risk and ⠿ reused for reorder and numeric scrub</span></li>
+            </ul>
+          </div>
+          <div class="specimen-findings-group">
+            <h2>Tidy-up <span>3</span></h2>
+            <ul>
+              <li><a href="#sec-colours-hardcoded">Hard-coded colours</a><span>105 CSS literals and 53 TS/TSX hexes bypass the tokens</span></li>
+              <li><a href="#sec-icons-design-tools">Icon notes out of date</a><span>design-tool-icons.md omits the text and dimensions icons</span></li>
+              <li><a href="#sec-icons-notes">Unused starter files</a><span>3 Vite starter assets are still on disk</span></li>
+            </ul>
+          </div>
         </div>
+        <p class="specimen-checked">Checked 2026-12-22. Run <code>npm run design:check</code> to see whether the code has moved on.</p>
       </section>
 
       <section id="decisions" class="specimen-chapter" aria-labelledby="decisions-heading">
@@ -1664,8 +1697,8 @@
           <h2 id="colours-heading">Colours</h2>
           <p>
             Every <code>--pp-*</code> token from <code>src/index.css</code> rendered from the app's own CSS variables
-            in light and dark mode, live-computed WCAG 2.1 contrast ratios, the 3D Dado label check, and hard-coded or
-            near-duplicate colours in <code>src/</code>. Run <code>npm run design:check</code> to catch drift.
+            in light and dark mode, live-computed WCAG 2.1 contrast ratios, the 3D Dado label check, and hard-coded
+            colours in <code>src/</code>. Run <code>npm run design:check</code> to catch drift.
           </p>
         </div>
 
@@ -1764,7 +1797,7 @@
 
         <div class="specimen-section" aria-labelledby="sec-colours-hardcoded">
           <div class="specimen-section-head">
-            <h3 id="sec-colours-hardcoded">Near-Duplicates &amp; Hard-Coded Colours in <code>src/</code></h3>
+            <h3 id="sec-colours-hardcoded">Undefined &amp; Hard-Coded Colours in <code>src/</code></h3>
             <span>Values bypassing <code>--pp-*</code> tokens</span>
           </div>
           <div class="specimen-colour-grid">
@@ -1785,36 +1818,10 @@
               <ul>
                 <li><strong>105</strong> unique hard-coded literals in CSS outside token declarations (<code>src/index.css</code>, <code>planning-scope.css</code>, <code>cutlist-manager.css</code>)</li>
                 <li><strong>53</strong> unique hex colours in TS/TSX (wood tones in <code>HomeTableIllustration.tsx</code>, 3D gizmos/scene in <code>TransformGizmos.tsx</code>, <code>SceneObject.tsx</code>, <code>DesignScene.tsx</code>, cut diagrams)</li>
-                <li><strong>110</strong> near-duplicate hex pairs (Euclidean RGB distance ≤ 10)</li>
               </ul>
             </div>
           </div>
 
-          <div class="specimen-colour-table-wrap">
-            <table class="specimen-colour-table">
-              <thead>
-                <tr>
-                  <th>Distance</th>
-                  <th>Pair</th>
-                  <th>Where they appear</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>1.0</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#102a3b"></span><code>#102a3b</code> vs <span class="specimen-dup-chip" style="background:#102b3b"></span><code>#102b3b</code></span></td><td><code>src/index.css</code> (shadow alphas)</td></tr>
-                <tr><td>1.0</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#172b36"></span><code>#172b36</code> vs <span class="specimen-dup-chip" style="background:#172b37"></span><code>#172b37</code></span></td><td><code>src/index.css</code> (move-axis shadow vs print text)</td></tr>
-                <tr><td>1.4</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#192830"></span><code>#192830</code> vs <span class="specimen-dup-chip" style="background:#1a2831"></span><code>#1a2831</code></span></td><td><code>src/index.css</code> (<code>--pp-input-bg</code> vs <code>--pp-surface</code> dark)</td></tr>
-                <tr><td>1.7</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#b8895b"></span><code>#b8895b</code> vs <span class="specimen-dup-chip" style="background:#b98a5c"></span><code>#b98a5c</code></span></td><td><code>commands.ts</code> vs <code>ProjectCardPreview.tsx</code> (default wood)</td></tr>
-                <tr><td>2.0</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#687b84"></span><code>#687b84</code> vs <span class="specimen-dup-chip" style="background:#687b86"></span><code>#687b86</code></span></td><td><code>model-snapshot.ts</code> vs <code>src/index.css</code> (print rule)</td></tr>
-                <tr><td>2.2</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#eff4f7"></span><code>#eff4f7</code> vs <span class="specimen-dup-chip" style="background:#eff6f8"></span><code>#eff6f8</code></span></td><td><code>src/index.css</code> (<code>--pp-canvas</code> vs dark measurement input)</td></tr>
-                <tr><td>2.2</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#f6fafc"></span><code>#f6fafc</code> vs <span class="specimen-dup-chip" style="background:#f8fbfc"></span><code>#f8fbfc</code></span></td><td><code>src/index.css</code> (empty state vs axis badge)</td></tr>
-                <tr><td>2.4</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#213540"></span><code>#213540</code> vs <span class="specimen-dup-chip" style="background:#22343e"></span><code>#22343e</code></span></td><td><code>src/index.css</code> (dark axis badge vs <code>--pp-raised</code>)</td></tr>
-                <tr><td>2.4</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#9cb7c7"></span><code>#9cb7c7</code> vs <span class="specimen-dup-chip" style="background:#9eb8c8"></span><code>#9eb8c8</code></span></td><td>Cut diagrams vs <code>src/index.css</code> secondary border</td></tr>
-                <tr><td>3.0</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#edf3f5"></span><code>#edf3f5</code> vs <span class="specimen-dup-chip" style="background:#eff4f7"></span><code>#eff4f7</code></span></td><td><code>DesignScene.tsx</code> / <code>src/index.css</code> vs <code>--pp-canvas</code></td></tr>
-                <tr><td>3.6</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#d3e0e8"></span><code>#d3e0e8</code> vs <span class="specimen-dup-chip" style="background:#d6e2e8"></span><code>#d6e2e8</code></span></td><td><code>src/index.css</code> (<code>--pp-border</code> vs dark axis label)</td></tr>
-                <tr><td>3.6</td><td><span class="specimen-dup-pair"><span class="specimen-dup-chip" style="background:#e5f0f6"></span><code>#e5f0f6</code> vs <span class="specimen-dup-chip" style="background:#e8f0f4"></span><code>#e8f0f4</code></span></td><td><code>--pp-soft-blue</code> vs <code>.design-viewport</code></td></tr>
-              </tbody>
-            </table>
-          </div>
         </div>
 
         <div class="specimen-section" aria-labelledby="sec-colours-drift">
@@ -3171,6 +3178,55 @@
             status.textContent = 'Press Ctrl+C to copy the selected text.';
           }
         });
+      })();
+    </script>
+    <script>
+      (() => {
+        // Icon lists start folded; the side-by-side comparison stays open.
+        document.querySelectorAll('.specimen-icon-grid').forEach((grid) => {
+          const fold = document.createElement('details');
+          fold.className = 'specimen-fold';
+          const summary = document.createElement('summary');
+          summary.textContent = `Show ${grid.children.length} ${grid.children.length === 1 ? 'card' : 'cards'}`;
+          grid.replaceWith(fold);
+          fold.append(summary, grid);
+        });
+        const openFor = (hash) => {
+          const target = hash ? document.getElementById(hash.slice(1)) : null;
+          target?.closest('.specimen-section')?.querySelectorAll('.specimen-fold').forEach((f) => { f.open = true; });
+        };
+        document.addEventListener('click', (event) => openFor(event.target.closest('a[href^="#"]')?.hash));
+        openFor(location.hash);
+
+        // Contrast table starts with failures only.
+        const table = document.getElementById('contrast-table');
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+        rows.forEach((row) => row.classList.toggle('passes', !row.textContent.includes('FAIL')));
+        const passing = rows.filter((row) => row.classList.contains('passes')).length;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'secondary compact specimen-pass-toggle';
+        const render = () => {
+          const folded = table.classList.contains('failures-only');
+          button.textContent = folded ? `Show ${passing} passing and info rows` : 'Show failures only';
+          button.setAttribute('aria-expanded', String(!folded));
+        };
+        button.addEventListener('click', () => { table.classList.toggle('failures-only'); render(); });
+        table.classList.add('failures-only');
+        table.parentElement.after(button);
+        render();
+
+        // Highlight the section being read.
+        const links = Array.from(document.querySelectorAll('.specimen-nav a'));
+        const mark = () => {
+          let current = null;
+          links.forEach((link) => {
+            if (document.querySelector(link.hash).getBoundingClientRect().top <= 120) current = link;
+          });
+          links.forEach((link) => link.setAttribute('aria-current', String(link === current)));
+        };
+        addEventListener('scroll', mark, { passive: true });
+        mark();
       })();
     </script>
   </body>

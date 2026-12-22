@@ -107,7 +107,7 @@ Current colour and contrast issues flagged in the specimen:
 - **Rotation X/Y active buttons:** `#fff` on `#ee6666` (`3.12:1`) and `#3f9f60` (`3.31:1`) fail AA `4.5:1` in both themes (`Z` passes at `4.52:1`).
 - **Border on surface (informational):** `--pp-border` on `--pp-surface` is `1.32:1` light / `1.58:1` dark. Decorative dividers are exempt; WCAG 3:1 applies only when a border is the sole visual boundary of an interactive control.
 - **Undefined CSS variables (6):** `--color-surface` (`cutlist-manager.css:7, 32`), `--color-surface-raised` (`cutlist-manager.css:51`), `--color-text` (`cutlist-manager.css:31`), `--color-text-muted` (`cutlist-manager.css:44, 50`), `--pp-font` (`src/index.css:620`), and `--pp-surface-raised` (`src/index.css:837`). (`--color-border` *is* defined at `src/index.css:26`.)
-- **Hard-coded & near-duplicate colours:** 105 unique hard-coded CSS colour literals (outside token declarations), 53 unique hex colours in TS/TSX, and 110 near-duplicate hex pairs (Euclidean RGB distance ≤ 10).
+- **Hard-coded colours:** 105 unique hard-coded CSS colour literals (outside token declarations), and 53 unique hex colours in TS/TSX.
 - **3D "Dado" annotation label:** Readable in the real app in both themes (`11.03:1`) because `DesignScene.tsx:145` sets `<color attach="background" args={['#edf3f5']} />` unconditionally. The specimen sample now renders on `#edf3f5` to match.
 
 ## Typography, spacing, and shape
