@@ -207,16 +207,25 @@
             "role": "Panel / dialog title",
             "flagIfLowWeight": true,
             "classes": [".panel h2", ".project-info-title"],
-            "measureId": "panel-h2",
-            "sampleHtml": "<div class=\"panel\"><h2>Materials &amp; stock · Cut plan · Your local workspace</h2></div>"
+            "measureIds": [
+              { "id": "panel-h2", "label": "panel h2" },
+              { "id": "project-info-title", "label": "dialog title" }
+            ],
+            "sampleHtml": "<div class=\"specimen-stack\"><div class=\"panel\"><h2>Materials &amp; stock · Cut plan · Your local workspace</h2></div><h2 class=\"project-info-title\">Project Info</h2></div>"
           },
           {
-            "role": "Brand & navigation title",
-            "classes": [".brand", ".project-navigation-title"],
+            "role": "Brand wordmark",
+            "classes": [".brand", ".brand b"],
             "measureIds": [
-              { "id": "brand", "label": ".brand" },
-              { "id": "project-nav-title", "label": "nav" }
+              { "id": "brand", "label": "PlankPlan" },
+              { "id": "brand-b", "label": "Studio" }
             ],
+            "sampleHtml": "<div class=\"brand\"><span>PlankPlan <b>Studio</b></span></div>"
+          },
+          {
+            "role": "Navigation title",
+            "classes": [".project-navigation-title"],
+            "measureId": "project-nav-title",
             "sampleHtml": "<div class=\"project-navigation-title\">Shop Workbench — 2×4 Frame &amp; Birch Top</div>"
           },
           {
@@ -266,11 +275,13 @@
           },
           {
             "role": "Primary & secondary actions, tabs, badges",
-            "classes": [".primary", ".secondary", ".compact", ".project-navigation-beta"],
+            "classes": [".primary", ".secondary", ".compact", ".home-preview-label", ".project-navigation-tabs a", ".project-navigation-beta"],
             "measureIds": [
               { "id": "primary-btn", "label": "primary" },
               { "id": "secondary-btn", "label": "secondary" },
               { "id": "compact-btn", "label": "compact" },
+              { "id": "preview-badge", "label": "preview" },
+              { "id": "nav-tab", "label": "tabs" },
               { "id": "beta-badge", "label": "beta" }
             ],
             "sampleHtml": "<div class=\"specimen-controls-row\"><button type=\"button\" class=\"primary\">New project</button><button type=\"button\" class=\"secondary\">Import</button><button type=\"button\" class=\"secondary compact\">Export JSON</button><span class=\"local-badge home-preview-label\">Preview</span><div class=\"project-navigation-tabs\" aria-label=\"Workspace tabs sample\"><a href=\"#sec-body\" class=\"active\" onclick=\"return false;\">Cutlist</a><a href=\"#sec-body\" onclick=\"return false;\">Design <span class=\"project-navigation-beta\">Beta</span></a></div></div>"
@@ -278,13 +289,22 @@
           {
             "role": "Eyebrow & form labels",
             "classes": [".eyebrow", ".number-field label", ".field-help", ".field-error"],
-            "measureId": "eyebrow",
+            "measureIds": [
+              { "id": "eyebrow", "label": "eyebrow" },
+              { "id": "field-label", "label": "label" },
+              { "id": "field-help", "label": "help" },
+              { "id": "field-error", "label": "error" }
+            ],
             "sampleHtml": "<div class=\"specimen-stack\"><p class=\"eyebrow\">Local-only woodshop planner</p><div class=\"number-field\"><label>Blade kerf (in) · Owned quantity · Purchase limit</label></div><p class=\"field-help\">Price unknown — only owned quantity can be used without a positive price.</p><p class=\"field-error\">Enter a whole number from 1 to 10000.</p></div>"
           },
           {
             "role": "Dense fields & Design status bar",
-            "classes": [".stock-fields label", ".design-status"],
-            "measureId": "design-status",
+            "classes": [".stock-fields label", ".design-status", ".design-status-selection"],
+            "measureIds": [
+              { "id": "stock-field-label", "label": "field label" },
+              { "id": "design-status", "label": "status" },
+              { "id": "design-status-selection", "label": "selection" }
+            ],
             "sampleHtml": "<div class=\"specimen-stack\"><div class=\"stock-fields\"><label>Stock length · Stock width · Price per piece (USD)</label></div><div class=\"design-status\"><span class=\"design-status-selection\">2×4 Frame Leg · 3 selected</span><span class=\"design-status-message\">Drag along axis or type a dimension to commit</span></div></div>"
           }
         ]
@@ -296,9 +316,12 @@
         "rows": [
           {
             "role": "Cost total & aligned numbers",
-            "classes": [".cost-total strong", ".number-stepper input"],
-            "measureId": "cost-total-strong",
-            "sampleHtml": "<div class=\"specimen-numeric-grid\"><div class=\"cost-total\"><span>Estimated buy cost (USD)</span><strong>$148.50</strong></div><table class=\"specimen-tabular-table\" aria-label=\"Sample cutlist measurements\"><thead><tr><th>Part</th><th class=\"num\">Length</th><th class=\"num\">Qty</th><th class=\"num\">Subtotal</th></tr></thead><tbody><tr><td>Front apron</td><td class=\"num\">60.000 in</td><td class=\"num\">2</td><td class=\"num\">$18.40</td></tr><tr><td>End stretcher</td><td class=\"num\">24.125 in</td><td class=\"num\">4</td><td class=\"num\">$14.90</td></tr><tr><td>Birch ply top</td><td class=\"num\">96.000 in</td><td class=\"num\">1</td><td class=\"num\">$115.20</td></tr></tbody></table></div>"
+            "classes": [".cost-total strong", ".units-row .number-stepper > input"],
+            "measureIds": [
+              { "id": "cost-total-strong", "label": "total" },
+              { "id": "number-stepper-input", "label": "input" }
+            ],
+            "sampleHtml": "<div class=\"specimen-numeric-grid\"><div class=\"specimen-stack\"><div class=\"cost-total\"><span>Estimated buy cost (USD)</span><strong>$148.50</strong></div><div class=\"number-stepper\"><input type=\"text\" aria-label=\"Sample quantity\" value=\"24.125\" readonly></div></div><table class=\"specimen-tabular-table\" aria-label=\"Sample cutlist measurements\"><thead><tr><th>Part</th><th class=\"num\">Length</th><th class=\"num\">Qty</th><th class=\"num\">Subtotal</th></tr></thead><tbody><tr><td>Front apron</td><td class=\"num\">60.000 in</td><td class=\"num\">2</td><td class=\"num\">$18.40</td></tr><tr><td>End stretcher</td><td class=\"num\">24.125 in</td><td class=\"num\">4</td><td class=\"num\">$14.90</td></tr><tr><td>Birch ply top</td><td class=\"num\">96.000 in</td><td class=\"num\">1</td><td class=\"num\">$115.20</td></tr></tbody></table></div>"
           }
         ]
       },

@@ -98,6 +98,8 @@
           { "id": "home-preview-notice", "selector": ".home-preview-notice" },
           { "id": "body", "selector": "body" },
           { "id": "brand", "selector": ".brand" },
+          { "id": "brand-b", "selector": ".brand b" },
+          { "id": "preview-badge", "selector": ".home-preview-label" },
           { "id": "primary-btn", "selector": "button.primary" },
           { "id": "secondary-btn", "selector": "button.secondary" },
           { "id": "hero-h1", "selector": ".hero h1", "probe": "<div class=\"hero\"><h1>Make a plan. Make the cut.</h1></div>" },
@@ -151,7 +153,14 @@
           { "id": "planning-scope-h2", "selector": ".planning-scope h2" },
           { "id": "cost-total-strong", "selector": ".cost-total strong", "probe": "<div class=\"cost-total\"><strong>$148.50</strong></div>" },
           { "id": "project-name", "selector": ".project-name", "probe": "<div class=\"project-name\">Shop Workbench</div>" },
-          { "id": "cutlist-help", "selector": ".cutlist-manager-help", "probe": "<p class=\"cutlist-manager-help\">Help</p>" }
+          { "id": "cutlist-help", "selector": ".cutlist-manager-help", "probe": "<p class=\"cutlist-manager-help\">Help</p>" },
+          { "id": "nav-tab", "selector": ".project-navigation-tabs a" },
+          { "id": "number-stepper-input", "selector": ".units-row .number-stepper > input" },
+          { "id": "field-label", "selector": ".units-row .number-field > label" },
+          { "id": "field-help", "selector": ".field-help", "probe": "<p class=\"field-help\">Help</p>" },
+          { "id": "field-error", "selector": ".field-error", "probe": "<p class=\"field-error\">Error</p>" },
+          { "id": "stock-field-label", "selector": ".stock-fields label", "probe": "<div class=\"stock-fields\"><label>Stock length</label></div>" },
+          { "id": "project-info-title", "selector": ".project-info-title", "probe": "<h2 class=\"project-info-title\">Project Info</h2>" }
         ]
       },
       {
@@ -162,7 +171,8 @@
           { "waitFor": ".design-status" }
         ],
         "targets": [
-          { "id": "design-status", "selector": ".design-status" }
+          { "id": "design-status", "selector": ".design-status" },
+          { "id": "design-status-selection", "selector": ".design-status-selection" }
         ]
       }
     ],

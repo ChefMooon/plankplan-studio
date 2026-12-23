@@ -866,18 +866,29 @@
               <div class="specimen-meta">
                 <div class="specimen-role">Panel / dialog title <em class="specimen-flag">400</em></div>
                 <div class="specimen-classes"><code>.panel h2</code> <code>.project-info-title</code></div>
-                <div class="specimen-spec"><div class="specimen-chips"><span>20px</span><span>400</span><span>1.5</span></div></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>panel h2: 20px</span><span>400</span><span>1.5</span></div><div class="specimen-chips"><span>dialog title: 20px</span><span>400</span><span>1.5</span><span>css probe</span></div></div>
               </div>
               <div class="specimen-sample">
-                <div class="panel"><h2>Materials &amp; stock · Cut plan · Your local workspace</h2></div>
+                <div class="specimen-stack"><div class="panel"><h2>Materials &amp; stock · Cut plan · Your local workspace</h2></div><h2 class="project-info-title">Project Info</h2></div>
               </div>
             </div>
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">Brand &amp; navigation title</div>
-                <div class="specimen-classes"><code>.brand</code> <code>.project-navigation-title</code></div>
-                <div class="specimen-spec"><div class="specimen-chips"><span>.brand: 18px</span><span>400</span><span>1.5</span><span>-0.4px</span></div><div class="specimen-chips"><span>nav: 18px</span><span>750</span><span>1.5</span></div></div>
+                <div class="specimen-role">Brand wordmark</div>
+                <div class="specimen-classes"><code>.brand</code> <code>.brand b</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>PlankPlan: 18px</span><span>400</span><span>1.5</span><span>-0.4px</span></div><div class="specimen-chips"><span>Studio: 18px</span><span>750</span><span>1.5</span><span>-0.4px</span></div></div>
+              </div>
+              <div class="specimen-sample">
+                <div class="brand"><span>PlankPlan <b>Studio</b></span></div>
+              </div>
+            </div>
+
+            <div class="specimen-row">
+              <div class="specimen-meta">
+                <div class="specimen-role">Navigation title</div>
+                <div class="specimen-classes"><code>.project-navigation-title</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>18px</span><span>750</span><span>1.5</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="project-navigation-title">Shop Workbench — 2×4 Frame &amp; Birch Top</div>
@@ -961,8 +972,8 @@
             <div class="specimen-row">
               <div class="specimen-meta">
                 <div class="specimen-role">Primary &amp; secondary actions, tabs, badges</div>
-                <div class="specimen-classes"><code>.primary</code> <code>.secondary</code> <code>.compact</code> <code>.project-navigation-beta</code></div>
-                <div class="specimen-spec"><div class="specimen-chips"><span>primary: 16px</span><span>650</span><span>1.5</span></div><div class="specimen-chips"><span>secondary: 16px</span><span>650</span><span>1.5</span></div><div class="specimen-chips"><span>compact: 12px</span><span>650</span><span>1.5</span><span>css probe</span></div><div class="specimen-chips"><span>beta: 9px</span><span>700</span><span>1</span><span>uppercase</span><span>css probe</span></div></div>
+                <div class="specimen-classes"><code>.primary</code> <code>.secondary</code> <code>.compact</code> <code>.home-preview-label</code> <code>.project-navigation-tabs a</code> <code>.project-navigation-beta</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>primary: 16px</span><span>650</span><span>1.5</span></div><div class="specimen-chips"><span>secondary: 16px</span><span>650</span><span>1.5</span></div><div class="specimen-chips"><span>compact: 12px</span><span>650</span><span>1.5</span><span>css probe</span></div><div class="specimen-chips"><span>preview: 12px</span><span>700</span><span>1.5</span></div><div class="specimen-chips"><span>tabs: 12px</span><span>700</span><span>1.5</span></div><div class="specimen-chips"><span>beta: 9px</span><span>700</span><span>1</span><span>uppercase</span><span>css probe</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="specimen-controls-row"><button type="button" class="primary">New project</button><button type="button" class="secondary">Import</button><button type="button" class="secondary compact">Export JSON</button><span class="local-badge home-preview-label">Preview</span><div class="project-navigation-tabs" aria-label="Workspace tabs sample"><a href="#sec-body" class="active" onclick="return false;">Cutlist</a><a href="#sec-body" onclick="return false;">Design <span class="project-navigation-beta">Beta</span></a></div></div>
@@ -973,7 +984,7 @@
               <div class="specimen-meta">
                 <div class="specimen-role">Eyebrow &amp; form labels</div>
                 <div class="specimen-classes"><code>.eyebrow</code> <code>.number-field label</code> <code>.field-help</code> <code>.field-error</code></div>
-                <div class="specimen-spec"><div class="specimen-chips"><span>11px</span><span>750</span><span>1.5</span><span>1.2px</span></div></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>eyebrow: 11px</span><span>750</span><span>1.5</span><span>1.2px</span></div><div class="specimen-chips"><span>label: 11px</span><span>400</span><span>1.5</span></div><div class="specimen-chips"><span>help: 11px</span><span>400</span><span>1.5</span><span>css probe</span></div><div class="specimen-chips"><span>error: 11px</span><span>400</span><span>1.5</span><span>css probe</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="specimen-stack"><p class="eyebrow">Local-only woodshop planner</p><div class="number-field"><label>Blade kerf (in) · Owned quantity · Purchase limit</label></div><p class="field-help">Price unknown — only owned quantity can be used without a positive price.</p><p class="field-error">Enter a whole number from 1 to 10000.</p></div>
@@ -983,8 +994,8 @@
             <div class="specimen-row">
               <div class="specimen-meta">
                 <div class="specimen-role">Dense fields &amp; Design status bar</div>
-                <div class="specimen-classes"><code>.stock-fields label</code> <code>.design-status</code></div>
-                <div class="specimen-spec"><div class="specimen-chips"><span>10px</span><span>400</span><span>1.5</span></div></div>
+                <div class="specimen-classes"><code>.stock-fields label</code> <code>.design-status</code> <code>.design-status-selection</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>field label: 10px</span><span>400</span><span>1.5</span><span>css probe</span></div><div class="specimen-chips"><span>status: 10px</span><span>400</span><span>1.5</span></div><div class="specimen-chips"><span>selection: 10px</span><span>600</span><span>1.5</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="specimen-stack"><div class="stock-fields"><label>Stock length · Stock width · Price per piece (USD)</label></div><div class="design-status"><span class="design-status-selection">2×4 Frame Leg · 3 selected</span><span class="design-status-message">Drag along axis or type a dimension to commit</span></div></div>
@@ -1002,11 +1013,11 @@
             <div class="specimen-row">
               <div class="specimen-meta">
                 <div class="specimen-role">Cost total &amp; aligned numbers</div>
-                <div class="specimen-classes"><code>.cost-total strong</code> <code>.number-stepper input</code></div>
-                <div class="specimen-spec"><div class="specimen-chips"><span>28px</span><span>700</span><span>1.5</span><span>tabular-nums</span><span>css probe</span></div></div>
+                <div class="specimen-classes"><code>.cost-total strong</code> <code>.units-row .number-stepper &gt; input</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>total: 28px</span><span>700</span><span>1.5</span><span>tabular-nums</span><span>css probe</span></div><div class="specimen-chips"><span>input: 16px</span><span>400</span><span>1.5</span><span>tabular-nums</span></div></div>
               </div>
               <div class="specimen-sample">
-                <div class="specimen-numeric-grid"><div class="cost-total"><span>Estimated buy cost (USD)</span><strong>$148.50</strong></div><table class="specimen-tabular-table" aria-label="Sample cutlist measurements"><thead><tr><th>Part</th><th class="num">Length</th><th class="num">Qty</th><th class="num">Subtotal</th></tr></thead><tbody><tr><td>Front apron</td><td class="num">60.000 in</td><td class="num">2</td><td class="num">$18.40</td></tr><tr><td>End stretcher</td><td class="num">24.125 in</td><td class="num">4</td><td class="num">$14.90</td></tr><tr><td>Birch ply top</td><td class="num">96.000 in</td><td class="num">1</td><td class="num">$115.20</td></tr></tbody></table></div>
+                <div class="specimen-numeric-grid"><div class="specimen-stack"><div class="cost-total"><span>Estimated buy cost (USD)</span><strong>$148.50</strong></div><div class="number-stepper"><input type="text" aria-label="Sample quantity" value="24.125" readonly></div></div><table class="specimen-tabular-table" aria-label="Sample cutlist measurements"><thead><tr><th>Part</th><th class="num">Length</th><th class="num">Qty</th><th class="num">Subtotal</th></tr></thead><tbody><tr><td>Front apron</td><td class="num">60.000 in</td><td class="num">2</td><td class="num">$18.40</td></tr><tr><td>End stretcher</td><td class="num">24.125 in</td><td class="num">4</td><td class="num">$14.90</td></tr><tr><td>Birch ply top</td><td class="num">96.000 in</td><td class="num">1</td><td class="num">$115.20</td></tr></tbody></table></div>
               </div>
             </div>
           </div>
