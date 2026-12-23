@@ -20,7 +20,8 @@
         }
         const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         const theme = stored === 'light' || stored === 'dark' ? stored : (prefersDark ? 'dark' : 'light');
-        document.documentElement.classList.toggle('dark', theme === 'dark');
+        const isDark = theme === 'dark';
+        document.documentElement.classList.toggle("dark", isDark);
         document.documentElement.style.colorScheme = theme;
       })();
     </script>
@@ -437,7 +438,8 @@
       .specimen-shell { max-width: 1160px; margin: 0 auto; padding: 0 28px 64px; }
       .specimen-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 74px; border-bottom: 1px solid var(--spec-border); position: sticky; top: 0; z-index: 20; background: var(--spec-canvas); }
       .specimen-topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-      .specimen-topbar .brand { white-space: nowrap; }
+      .specimen-topbar .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: var(--spec-heading); text-decoration: none; white-space: nowrap; }
+      .specimen-topbar .brand img { width: 34px; height: 34px; flex: none; object-fit: contain; }
       .specimen-subtitle { display: none; font-size: 12px; color: var(--spec-muted); border: 1px solid var(--spec-border); border-radius: 20px; padding: 5px 11px; background: var(--spec-surface); white-space: nowrap; }
 
       .specimen-theme-toggle { display: inline-grid; grid-template-columns: 76px 76px; flex: 0 0 auto; gap: 2px; padding: 3px; border: 1px solid var(--spec-border); border-radius: 9px; background: var(--spec-raised); }
@@ -451,7 +453,7 @@
       @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
       .specimen-nav { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
-      .specimen-nav a { padding: 6px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--spec-muted); white-space: nowrap; }
+      .specimen-nav a { padding: 6px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--spec-muted); text-decoration: none; white-space: nowrap; }
       .specimen-nav a:hover { background: var(--spec-hover); color: var(--spec-text); }
       .specimen-nav a[aria-current="true"] { background: var(--spec-soft-accent); color: var(--spec-heading); }
 
@@ -469,7 +471,7 @@
       .specimen-findings h2 span { font-weight: 400; }
       .specimen-findings ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 18px; margin: 0; padding: 0; list-style: none; align-content: start; }
       .specimen-findings li { display: grid; gap: 2px; font-size: 12px; align-content: start; overflow-wrap: anywhere; }
-      .specimen-findings a { font-weight: 700; text-decoration: underline; }
+      .specimen-findings a { color: inherit; font-weight: 700; text-decoration: underline; }
       .specimen-checked { font-size: 12px; }
 
       .specimen-chapter { padding-top: 28px; display: grid; gap: 24px; }
@@ -592,9 +594,13 @@
       .specimen-swap-grid i { display: inline-flex; gap: 4px; }
       .specimen-copy { display: flex; align-items: center; gap: 12px; }
       .specimen-copy output { font-size: 12px; color: var(--spec-muted); }
+      .specimen-copy .primary, .specimen-pass-toggle { padding: 8px 14px; border: 1px solid var(--spec-border); border-radius: 8px; background: var(--spec-surface); color: var(--spec-heading); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+      .specimen-copy .primary:hover, .specimen-pass-toggle:hover { background: var(--spec-hover); }
+      .specimen-copy .primary:focus-visible, .specimen-pass-toggle:focus-visible { outline: 2px solid var(--spec-focus); outline-offset: 2px; }
       #decision-text { font: 12px/1.5 ui-monospace, Consolas, monospace; padding: 10px; }
 
       .specimen-colour-table-wrap { overflow-x: auto; border: 1px solid var(--spec-border); border-radius: 12px; background: var(--spec-surface); }
+      .specimen-colour-table-wrap[hidden] { display: none; }
       .specimen-colour-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
       .specimen-colour-table th, .specimen-colour-table td { padding: 9px 12px; border-bottom: 1px solid var(--spec-border); text-align: left; vertical-align: middle; }
       .specimen-colour-table tr:last-child td { border-bottom: 0; }
@@ -609,6 +615,9 @@
       .specimen-colour-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
       .specimen-colour-card { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--spec-border); border-radius: 12px; background: var(--spec-surface); font-size: 12px; line-height: 1.5; color: var(--spec-muted); }
       .specimen-colour-card h4 { margin: 0; font-size: 13px; font-weight: 700; color: var(--spec-heading); }
+      .specimen-colour-card h5 { margin: 6px 0 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--spec-muted); }
+      .specimen-contrast-summary { margin: 0; font-size: 12px; font-weight: 600; color: var(--spec-heading); }
+      .specimen-contrast-summary[hidden] { display: none; }
       .specimen-colour-card strong { color: var(--spec-text); }
       .specimen-colour-card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 
@@ -1140,6 +1149,7 @@
             <h3 id="sec-colours-contrast">Contrast Ratios (WCAG 2.1 AA, Computed Live)</h3>
             <span>Normal text ≥ 4.5:1 · Large text &amp; UI parts ≥ 3.0:1 · Computed in JS, not hard-coded</span>
           </div>
+          <p id="contrast-summary" class="specimen-contrast-summary"></p>
           <div class="specimen-colour-table-wrap">
             <table class="specimen-colour-table" id="contrast-table">
               <thead>
@@ -1180,14 +1190,18 @@
           <div class="specimen-colour-grid">
             <div class="specimen-colour-card">
               <h4>Undefined CSS variables (6)</h4>
-              <p>6 <code>var(--*)</code> references have no matching definition in configured CSS:</p>
+              <p>6 <code>var(--*)</code> references have no matching definition in configured CSS or runtime code:</p>
+              <h5>No fallback (5)</h5>
               <ul>
                 <li><code>--color-surface</code> (<code>src/components/cutlist/cutlist-manager.css:7, src/components/cutlist/cutlist-manager.css:32</code>)</li>
                 <li><code>--color-surface-raised</code> (<code>src/components/cutlist/cutlist-manager.css:51</code>)</li>
                 <li><code>--color-text</code> (<code>src/components/cutlist/cutlist-manager.css:31</code>)</li>
                 <li><code>--color-text-muted</code> (<code>src/components/cutlist/cutlist-manager.css:44, src/components/cutlist/cutlist-manager.css:50</code>)</li>
-                <li><code>--pp-font</code> (<code>src/index.css:620</code>)</li>
                 <li><code>--pp-surface-raised</code> (<code>src/index.css:837</code>)</li>
+              </ul>
+              <h5>With fallback (1)</h5>
+              <ul>
+                <li><code>--pp-font</code> (<code>src/index.css:620</code>)</li>
               </ul>
             </div>
             <div class="specimen-colour-card">
@@ -1214,13 +1228,7 @@
           <p>Every icon rendered in the app today: package icons, SVG files, inline component SVGs, text glyphs, and brand assets.</p>
         </div>
 
-        <div class="specimen-section" aria-labelledby="sec-icons-compare">
-          <div class="specimen-section-head">
-            <h3 id="sec-icons-compare">Same job, different icons</h3>
-            <span>Enlarged side-by-side comparison of duplicate shapes</span>
-          </div>
-          <div id="icon-compare" class="specimen-compare"></div>
-        </div>
+
 
         <div class="specimen-section" aria-labelledby="sec-icons-phosphor">
           <div class="specimen-section-head">
@@ -2134,15 +2142,15 @@
           return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
         };
         const readThemeTokens = (isDark) => {
-          const prevDark = document.documentElement.classList.contains('dark');
-          document.documentElement.classList.toggle('dark', isDark);
+          const prevDark = document.documentElement.classList.contains("dark");
+          document.documentElement.classList.toggle("dark", isDark);
           const styles = getComputedStyle(document.documentElement);
           const map = {};
           document.querySelectorAll('#colour-tokens-table tbody tr[data-token]').forEach((row) => {
             const token = row.dataset.token;
             map[token] = styles.getPropertyValue(token).trim();
           });
-          document.documentElement.classList.toggle('dark', prevDark);
+          { const isDark = prevDark; document.documentElement.classList.toggle("dark", isDark); }
           return map;
         };
         const resolve = (expr, map) => {
@@ -2241,7 +2249,8 @@
             '<div><strong>Loaded @font-face entries:</strong> ' + (uniqueLoaded.length ? uniqueLoaded.join(', ') : 'none loaded') + '</div>';
         };
         const applyTheme = (theme, persist) => {
-          document.documentElement.classList.toggle('dark', theme === 'dark');
+          const isDark = theme === 'dark';
+          document.documentElement.classList.toggle("dark", isDark);
           document.documentElement.style.colorScheme = theme;
           radios.forEach((b) => {
             const active = b.dataset.theme === theme;
@@ -2269,7 +2278,7 @@
         }
         applyTheme(readStoredTheme() || getSystemTheme(), false);
         if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(() => updateDiagnostics(document.documentElement.classList.contains('dark') ? 'dark' : 'light'));
+          document.fonts.ready.then(() => updateDiagnostics(document.documentElement.classList.contains("dark") ? 'dark' : 'light'));
         }
       })();
     </script>
@@ -2370,19 +2379,22 @@
         });
         const text = document.getElementById('decision-text');
         const status = document.getElementById('copy-status');
-        document.getElementById('copy-decisions').addEventListener('click', async () => {
-          text.value = ["PlankPlan Studio design decisions"]
-            .concat(cards.map((c) => '- ' + c.dataset.title + ': ' + c.querySelector('input:checked').value))
-            .join('\n');
-          text.hidden = false;
-          try {
-            await navigator.clipboard.writeText(text.value);
-            status.textContent = 'Copied.';
-          } catch {
-            text.select();
-            status.textContent = 'Press Ctrl+C to copy the selected text.';
-          }
-        });
+        const copyBtn = document.getElementById('copy-decisions');
+        if (copyBtn && text && status) {
+          copyBtn.addEventListener('click', async () => {
+            text.value = ["PlankPlan Studio design decisions"]
+              .concat(cards.map((c) => '- ' + c.dataset.title + ': ' + c.querySelector('input:checked').value))
+              .join('\n');
+            text.hidden = false;
+            try {
+              await navigator.clipboard.writeText(text.value);
+              status.textContent = 'Copied.';
+            } catch {
+              text.select();
+              status.textContent = 'Press Ctrl+C to copy the selected text.';
+            }
+          });
+        }
 
         document.querySelectorAll('.specimen-icon-grid').forEach((grid) => {
           const fold = document.createElement('details');
@@ -2403,11 +2415,23 @@
         const rows = Array.from(table.querySelectorAll('tbody tr'));
         rows.forEach((row) => row.classList.toggle('passes', !row.textContent.includes('FAIL')));
         const passing = rows.filter((row) => row.classList.contains('passes')).length;
+        const failing = rows.length - passing;
+        const summaryEl = document.getElementById('contrast-summary');
+        if (summaryEl) {
+          if (rows.length > 0 && failing === 0) {
+            summaryEl.textContent = 'All ' + rows.length + ' contrast pair' + (rows.length === 1 ? '' : 's') + ' pass WCAG AA in light and dark themes.';
+            summaryEl.hidden = false;
+          } else {
+            summaryEl.textContent = '';
+            summaryEl.hidden = true;
+          }
+        }
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'secondary compact specimen-pass-toggle';
         const render = () => {
           const folded = table.classList.contains('failures-only');
+          if (table.parentElement) table.parentElement.hidden = folded && failing === 0;
           button.textContent = folded ? 'Show ' + passing + ' passing and info rows' : 'Show failures only';
           button.setAttribute('aria-expanded', String(!folded));
         };

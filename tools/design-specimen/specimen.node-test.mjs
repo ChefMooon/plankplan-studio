@@ -8,9 +8,11 @@ import { fileURLToPath } from 'node:url';
 import {
   extractTokens,
   extractAllDefinedVars,
+  extractRuntimeDefinedVars,
   extractUndefinedVars,
   extractHardcodedColors,
   extractLoadedFontFaces,
+  extractLinkedFonts,
   extractDeclaredFonts,
   extractWeightsUsed,
   extractSvgCssRules,
@@ -27,6 +29,7 @@ import {
 } from './icons-extract.mjs';
 import { diffLines } from './diff.mjs';
 import { buildSpecimen, verifySpecimen, parseCliArgs } from './index.mjs';
+import { renderSpecimenHtml } from './render.mjs';
 
 const toolsDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -39,7 +42,8 @@ function makeSecondProjectFixture() {
 
   fs.writeFileSync(
     path.join(dir, 'src/theme.css'),
-    `:root {
+    `@font-face { font-family: 'Acme Sans'; src: url(acme.woff2); }
+:root {
   --acme-canvas: #f8f9fb;
   --acme-surface: #ffffff;
   --acme-text: #14181f;
@@ -220,7 +224,7 @@ test('tools/design-specimen contains zero PlankPlan-specific names or selectors'
     /startsWith\(['"]rot/,
   ];
 
-  const files = fs.readdirSync(toolsDir).filter((f) => f.endsWith('.mjs') && !f.endsWith('.test.mjs'));
+  const files = fs.readdirSync(toolsDir).filter((f) => f.endsWith('.mjs') && !f.endsWith('.node-test.mjs'));
   assert.ok(files.length > 0, 'Expected generator source files');
 
   for (const file of files) {
@@ -582,6 +586,188 @@ test('dynamic typography flags/notes clear when CSS fixes issues and glyph cards
     assert.doesNotMatch(good.html, /Hero Role <em class="specimen-flag">400<\/em>/);
     assert.doesNotMatch(good.html, /Bad Font Role <em class="specimen-flag">check<\/em>/);
     assert.doesNotMatch(good.html, /unloaded MissingSans/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('runtime-defined CSS vars are ignored and undefined vars separate fallback vs no fallback', async () => {
+  const dir = makeSecondProjectFixture();
+  try {
+    const cssPath = path.join(dir, 'src/theme.css');
+    fs.appendFileSync(
+      cssPath,
+      '\n.rt { left: var(--rt-prop); top: var(--rt-obj); width: var(--rt-inline); background: var(--missing-no-fb); color: var(--missing-fb, red); }\n',
+      'utf8',
+    );
+    const tsxPath = path.join(dir, 'src/components/RuntimeVars.tsx');
+    fs.writeFileSync(
+      tsxPath,
+      `export function Demo(el: HTMLElement) {
+        const s: Record<string, string> = {};
+        s['--rt-bracket'] = '40px';
+        el.style.setProperty('--rt-prop', '10px');
+        return <div style={{ ...s, '--rt-obj': '20px' }}><span style="--rt-inline: 30px;" /></div>;
+      }`,
+      'utf8',
+    );
+    const cssFiles = [{ absPath: cssPath, relPath: 'src/theme.css' }];
+    const codeFiles = [{ absPath: tsxPath, relPath: 'src/components/RuntimeVars.tsx' }];
+    const defined = extractAllDefinedVars([fs.readFileSync(cssPath, 'utf8')]);
+    const runtime = extractRuntimeDefinedVars(codeFiles);
+    assert.ok(runtime.has('--rt-prop'));
+    assert.ok(runtime.has('--rt-obj'));
+    assert.ok(runtime.has('--rt-inline'));
+    assert.ok(runtime.has('--rt-bracket'));
+
+    const undef = extractUndefinedVars([...cssFiles, ...codeFiles], defined, [], runtime);
+    assert.deepEqual(
+      undef.map((u) => ({ name: u.name, hasFallback: u.hasFallback })),
+      [
+        { name: '--acme-missing', hasFallback: false },
+        { name: '--missing-fb', hasFallback: true },
+        { name: '--missing-no-fb', hasFallback: false },
+      ],
+    );
+
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.match(built.html, /No fallback \(2\)/);
+    assert.match(built.html, /With fallback \(1\)/);
+    assert.doesNotMatch(built.html, /--rt-prop/);
+    assert.doesNotMatch(built.html, /--rt-obj/);
+    assert.doesNotMatch(built.html, /--rt-inline/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('empty icon sections are hidden and all-passing contrast shows explicit summary text', async () => {
+  const dir = makeSecondProjectFixture();
+  try {
+    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
+    content.icons.glyphs = [];
+    content.icons.brandCards = [];
+    content.icons.compareGroups = [];
+    content.icons.inlineHandListed = [];
+    fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
+
+    const configPath = path.join(dir, 'design/specimen.config.json');
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    config.icons.svgDirectories = [];
+    config.icons.inlineAutoExtractFiles = [];
+    config.colours.contrastPairs = [
+      { id: 'bodyText', label: 'Body on canvas', lightFg: 'var(--acme-text)', lightBg: 'var(--acme-canvas)', darkFg: 'var(--acme-text)', darkBg: 'var(--acme-canvas)', kind: 'normal' },
+    ];
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.doesNotMatch(built.html, /Same job, different icons/);
+    assert.doesNotMatch(built.html, /Text &amp; Unicode Glyphs Used as Icons/);
+    assert.doesNotMatch(built.html, /Inline Component SVGs/);
+    assert.doesNotMatch(built.html, /App &amp; Brand Icons/);
+    assert.match(built.html, /All 1 contrast pair pass WCAG AA in light and dark themes\./);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('unloaded webfonts are auto-reported as Broken without firing for system stacks or linked fonts', async () => {
+  const dir = makeSecondProjectFixture();
+  try {
+    const cssPath = path.join(dir, 'src/theme.css');
+    fs.appendFileSync(
+      cssPath,
+      "\n.sys { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }\n.miss { font-family: 'Ghost Sans', sans-serif; }\n.linked { font-family: 'Linked Mono', monospace; }\n",
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(dir, 'index.html'),
+      '<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Linked+Mono:wght@400;600&amp;display=swap" /></head><body></body></html>',
+      'utf8',
+    );
+    const linked = extractLinkedFonts(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'));
+    assert.deepEqual(linked, ['Linked Mono']);
+
+    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
+    content.findings = [];
+    fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
+
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.match(built.html, /<h2>Broken <span>1<\/span><\/h2>/);
+    assert.match(built.html, /1 declared webfont not loaded/);
+    assert.match(built.html, /Ghost Sans/);
+    assert.doesNotMatch(built.html, /Ghost Sans.*Linked Mono/);
+    assert.doesNotMatch(built.html, /Segoe UI — no @font-face/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('icon package and svg directory headings fall back to label when title is omitted', () => {
+  const html = renderSpecimenHtml({
+    config: { brand: { title: 'Acme' }, colours: { contrastPairs: [] } },
+    content: {
+      findings: [],
+      decisions: { items: [] },
+      typography: { sections: [] },
+      colours: {},
+      icons: { glyphs: [], brandCards: [] },
+    },
+    data: {
+      tokens: [],
+      undefinedVars: [],
+      hardcoded: { cssLiterals: [], tsHexes: [] },
+      weightsUsed: [400],
+      loadedFonts: [],
+      declaredFonts: [],
+      unloadedFonts: [],
+      unreferencedAssets: [],
+      contrastResults: [],
+      resolvedPairs: [],
+      packageIcons: [
+        {
+          id: 'pkg',
+          packageName: 'acme-icons',
+          sectionId: 'sec-pkg-icons',
+          label: 'Acme Package Label',
+          icons: [{ name: 'Star', files: ['a.tsx'], weights: [], sizes: [16], size: 16, sizeUnverified: false, svg: '<svg></svg>', svgs: ['<svg></svg>'] }],
+        },
+      ],
+      svgFileGroups: [
+        {
+          id: 'dir',
+          dir: 'src/icons',
+          sectionId: 'sec-dir-icons',
+          label: 'Acme Directory Label',
+          icons: [{ key: 'cube', file: 'cube.svg', size: 16, viewBox: '0 0 16 16', svg: '<svg></svg>' }],
+        },
+      ],
+      inlineIcons: [],
+      measurements: {},
+      fontSizeMismatches: [],
+      unloadedFontsByTarget: {},
+    },
+  });
+  assert.match(html, /<h3 id="sec-pkg-icons">Acme Package Label<\/h3>/);
+  assert.match(html, /<h3 id="sec-dir-icons">Acme Directory Label<\/h3>/);
+  assert.doesNotMatch(html, /<h3 id="sec-(?:pkg|dir)-icons">\s*<\/h3>/);
+});
+
+test('contrast table wrapper hides while folded when zero contrast pairs fail', async () => {
+  const dir = makeSecondProjectFixture();
+  try {
+    const configPath = path.join(dir, 'design/specimen.config.json');
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    config.colours.contrastPairs = [
+      { id: 'bodyText', label: 'Body on canvas', lightFg: 'var(--acme-text)', lightBg: 'var(--acme-canvas)', darkFg: 'var(--acme-text)', darkBg: 'var(--acme-canvas)', kind: 'normal' },
+    ];
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.match(built.html, /\.specimen-colour-table-wrap\[hidden\]\s*\{\s*display:\s*none;\s*\}/);
+    assert.match(built.html, /table\.parentElement\.hidden\s*=\s*folded\s*&&\s*failing\s*===\s*0/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

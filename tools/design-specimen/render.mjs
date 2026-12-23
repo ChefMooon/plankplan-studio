@@ -306,7 +306,7 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
     lists: {
       undefinedVarNames: undefinedVars.map((v) => v.name).join(', '),
       unloadedFontNames: unloadedFonts.map((f) => f.family).join(', '),
-      unreferencedAssetNames: unreferencedAssets.map((a) => `<code>${esc(a)}</code>`).join(', '),
+      unreferencedAssetNames: unreferencedAssets.join(', '),
       lowWeightHeadingIds: lowWeightHeadings.join(', '),
       lowWeightHeadingNames: lowWeightHeadingNames.join(', '),
       darkHardcodedFailureDetails,
@@ -327,7 +327,28 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
     .map((item) => `          <a href="${esc(item.href)}">${esc(item.label)}</a>`)
     .join('\n');
 
-  const findingsHtml = (content.findings || [])
+  const hasConfiguredUnloadedFontFinding = (content.findings || []).some((group) =>
+    (group.items || []).some((item) =>
+      String(item.when || '').includes('unloadedFontRefs')
+      || String(item.detail || '').includes('unloadedFontNames')
+    ),
+  );
+  const effectiveFindings = (content.findings || []).map((group) => ({
+    ...group,
+    items: [...(group.items || [])],
+  }));
+  if (unloadedFonts.length > 0 && !hasConfiguredUnloadedFontFinding) {
+    const autoItem = {
+      href: '#typography',
+      title: `${unloadedFonts.length} declared webfont${unloadedFonts.length === 1 ? '' : 's'} not loaded`,
+      detail: `${unloadedFonts.map((f) => f.family).join(', ')} — no @font-face, font package, or stylesheet link loads ${unloadedFonts.length === 1 ? 'it' : 'them'}.`,
+    };
+    const brokenGroup = effectiveFindings.find((g) => String(g.group || '').toLowerCase() === 'broken');
+    if (brokenGroup) brokenGroup.items.unshift(autoItem);
+    else effectiveFindings.unshift({ group: 'Broken', items: [autoItem] });
+  }
+
+  const findingsHtml = effectiveFindings
     .map((group) => {
       const activeItems = (group.items || []).filter((item) => evaluateCondition(item.when, vars));
       if (activeItems.length === 0) return '';
@@ -375,15 +396,28 @@ ${items}
     `                <tr data-token="${esc(t.name)}" data-light="${esc(t.light)}" data-dark="${esc(t.dark)}"><td><code>${esc(t.name)}</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>${tokenUsage[t.name] || ''}</td></tr>`
   ).join('\n');
 
-  const undefinedVarsListHtml = undefinedVars.length
-    ? undefinedVars.map((v) => {
-      const refs = v.refs.slice(0, 4).map((r) => `${r.file}:${r.line}`).join(', ');
-      return `                <li><code>${esc(v.name)}</code> (<code>${esc(refs)}</code>)</li>`;
-    }).join('\n')
-    : '                <li>None found.</li>';
+  const undefNoFallback = undefinedVars.filter((v) => !v.hasFallback);
+  const undefWithFallback = undefinedVars.filter((v) => v.hasFallback);
+  const formatUndefItem = (v) => {
+    const refs = v.refs.slice(0, 4).map((r) => `${r.file}:${r.line}`).join(', ');
+    return `                <li><code>${esc(v.name)}</code> (<code>${esc(refs)}</code>)</li>`;
+  };
+  let undefinedVarsContentHtml;
+  if (undefinedVars.length === 0) {
+    undefinedVarsContentHtml = `              <ul>\n                <li>None found.</li>\n              </ul>`;
+  } else {
+    const parts = [];
+    if (undefNoFallback.length > 0) {
+      parts.push(`              <h5>No fallback (${undefNoFallback.length})</h5>\n              <ul>\n${undefNoFallback.map(formatUndefItem).join('\n')}\n              </ul>`);
+    }
+    if (undefWithFallback.length > 0) {
+      parts.push(`              <h5>With fallback (${undefWithFallback.length})</h5>\n              <ul>\n${undefWithFallback.map(formatUndefItem).join('\n')}\n              </ul>`);
+    }
+    undefinedVarsContentHtml = parts.join('\n');
+  }
 
   const iconMetaByLib = content.icons?.libraryIconMeta || {};
-  const packageIconSectionsHtml = packageIcons.map((group) => {
+  const packageIconSectionsHtml = packageIcons.filter((group) => group.icons.length > 0).map((group) => {
     const libMeta = iconMetaByLib[group.id] || {};
     const cards = group.icons.map((icon) => {
       const extra = libMeta[icon.name] || {};
@@ -411,7 +445,7 @@ ${items}
     const licLabel = group.license ? ` · ${group.license} licence` : '';
     return `        <div class="specimen-section" aria-labelledby="${esc(group.sectionId)}">
           <div class="specimen-section-head">
-            <h3 id="${esc(group.sectionId)}">${esc(group.title)}</h3>
+            <h3 id="${esc(group.sectionId)}">${esc(group.title || group.label || group.packageName || group.id || '')}</h3>
             <span><code>${esc(group.packageName)}</code>${esc(verLabel)}${esc(licLabel)} · ${group.icons.length} imported icon${group.icons.length === 1 ? '' : 's'}</span>
           </div>
 
@@ -421,7 +455,7 @@ ${cards}
         </div>`;
   }).join('\n\n');
 
-  const svgFileSectionsHtml = svgFileGroups.map((group) => {
+  const svgFileSectionsHtml = svgFileGroups.filter((group) => group.icons.length > 0).map((group) => {
     const metaMap = content.icons?.svgDirectoryMeta?.[group.id] || {};
     const cards = group.icons.map((icon) => {
       const meta = metaMap[icon.key] || {};
@@ -441,7 +475,7 @@ ${cards}
     const sizeLabel = group.displaySize ? ` · rendered at ${group.displaySize}px` : '';
     return `        <div class="specimen-section" aria-labelledby="${esc(group.sectionId)}">
           <div class="specimen-section-head">
-            <h3 id="${esc(group.sectionId)}">${esc(group.title)}</h3>
+            <h3 id="${esc(group.sectionId)}">${esc(group.title || group.label || group.dir || group.id || '')}</h3>
             <span><code>${esc(group.dir)}/</code>${esc(licLabel)}${esc(sizeLabel)} · ${group.icons.length} SVG file${group.icons.length === 1 ? '' : 's'}</span>
           </div>
 
@@ -519,6 +553,18 @@ ${imgs}
   const themeStorageKey = `${config.storagePrefix || 'design-specimen'}-theme`;
   const decisionsStorageKey = `${config.storagePrefix || 'design-specimen'}-decisions`;
   const copyHeader = content.copyHeader || `${config.brand?.title || 'Design'} decisions`;
+  const themeCfg = config.theme || { mode: 'class', className: 'dark' };
+  const isAttrTheme = themeCfg.mode === 'attribute' && Boolean(themeCfg.attribute);
+  const themeAttrName = themeCfg.attribute || 'data-theme';
+  const themeLightVal = themeCfg.lightValue ?? 'light';
+  const themeDarkVal = themeCfg.darkValue ?? 'dark';
+  const themeClassName = themeCfg.className || 'dark';
+  const themeSetJs = isAttrTheme
+    ? `document.documentElement.setAttribute(${JSON.stringify(themeAttrName)}, isDark ? ${JSON.stringify(themeDarkVal)} : ${JSON.stringify(themeLightVal)});`
+    : `document.documentElement.classList.toggle(${JSON.stringify(themeClassName)}, isDark);`;
+  const themeIsDarkJs = isAttrTheme
+    ? `document.documentElement.getAttribute(${JSON.stringify(themeAttrName)}) === ${JSON.stringify(themeDarkVal)}`
+    : `document.documentElement.classList.contains(${JSON.stringify(themeClassName)})`;
   const extraSection = content.colours?.extraSection;
 
   const extraSectionHtml = extraSection ? `        <div class="specimen-section" aria-labelledby="${esc(extraSection.sectionId)}">
@@ -571,7 +617,8 @@ ${cssLinksHtml}
         }
         const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         const theme = stored === 'light' || stored === 'dark' ? stored : (prefersDark ? 'dark' : 'light');
-        document.documentElement.classList.toggle('dark', theme === 'dark');
+        const isDark = theme === 'dark';
+        ${themeSetJs}
         document.documentElement.style.colorScheme = theme;
       })();
     </script>
@@ -587,7 +634,8 @@ ${themeVarBlock}
       .specimen-shell { max-width: 1160px; margin: 0 auto; padding: 0 28px 64px; }
       .specimen-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 74px; border-bottom: 1px solid var(--spec-border); position: sticky; top: 0; z-index: 20; background: var(--spec-canvas); }
       .specimen-topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-      .specimen-topbar .brand { white-space: nowrap; }
+      .specimen-topbar .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: var(--spec-heading); text-decoration: none; white-space: nowrap; }
+      .specimen-topbar .brand img { width: 34px; height: 34px; flex: none; object-fit: contain; }
       .specimen-subtitle { display: none; font-size: 12px; color: var(--spec-muted); border: 1px solid var(--spec-border); border-radius: 20px; padding: 5px 11px; background: var(--spec-surface); white-space: nowrap; }
 
       .specimen-theme-toggle { display: inline-grid; grid-template-columns: 76px 76px; flex: 0 0 auto; gap: 2px; padding: 3px; border: 1px solid var(--spec-border); border-radius: 9px; background: var(--spec-raised); }
@@ -601,7 +649,7 @@ ${themeVarBlock}
       @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
       .specimen-nav { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
-      .specimen-nav a { padding: 6px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--spec-muted); white-space: nowrap; }
+      .specimen-nav a { padding: 6px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--spec-muted); text-decoration: none; white-space: nowrap; }
       .specimen-nav a:hover { background: var(--spec-hover); color: var(--spec-text); }
       .specimen-nav a[aria-current="true"] { background: var(--spec-soft-accent); color: var(--spec-heading); }
 
@@ -619,7 +667,7 @@ ${themeVarBlock}
       .specimen-findings h2 span { font-weight: 400; }
       .specimen-findings ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 18px; margin: 0; padding: 0; list-style: none; align-content: start; }
       .specimen-findings li { display: grid; gap: 2px; font-size: 12px; align-content: start; overflow-wrap: anywhere; }
-      .specimen-findings a { font-weight: 700; text-decoration: underline; }
+      .specimen-findings a { color: inherit; font-weight: 700; text-decoration: underline; }
       .specimen-checked { font-size: 12px; }
 
       .specimen-chapter { padding-top: 28px; display: grid; gap: 24px; }
@@ -724,9 +772,13 @@ ${decisionProposedCss}
       .specimen-swap-grid i { display: inline-flex; gap: 4px; }
       .specimen-copy { display: flex; align-items: center; gap: 12px; }
       .specimen-copy output { font-size: 12px; color: var(--spec-muted); }
+      .specimen-copy .primary, .specimen-pass-toggle { padding: 8px 14px; border: 1px solid var(--spec-border); border-radius: 8px; background: var(--spec-surface); color: var(--spec-heading); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+      .specimen-copy .primary:hover, .specimen-pass-toggle:hover { background: var(--spec-hover); }
+      .specimen-copy .primary:focus-visible, .specimen-pass-toggle:focus-visible { outline: 2px solid var(--spec-focus); outline-offset: 2px; }
       #decision-text { font: 12px/1.5 ui-monospace, Consolas, monospace; padding: 10px; }
 
       .specimen-colour-table-wrap { overflow-x: auto; border: 1px solid var(--spec-border); border-radius: 12px; background: var(--spec-surface); }
+      .specimen-colour-table-wrap[hidden] { display: none; }
       .specimen-colour-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
       .specimen-colour-table th, .specimen-colour-table td { padding: 9px 12px; border-bottom: 1px solid var(--spec-border); text-align: left; vertical-align: middle; }
       .specimen-colour-table tr:last-child td { border-bottom: 0; }
@@ -741,6 +793,9 @@ ${decisionProposedCss}
       .specimen-colour-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
       .specimen-colour-card { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--spec-border); border-radius: 12px; background: var(--spec-surface); font-size: 12px; line-height: 1.5; color: var(--spec-muted); }
       .specimen-colour-card h4 { margin: 0; font-size: 13px; font-weight: 700; color: var(--spec-heading); }
+      .specimen-colour-card h5 { margin: 6px 0 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--spec-muted); }
+      .specimen-contrast-summary { margin: 0; font-size: 12px; font-weight: 600; color: var(--spec-heading); }
+      .specimen-contrast-summary[hidden] { display: none; }
       .specimen-colour-card strong { color: var(--spec-text); }
       .specimen-colour-card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 
@@ -889,6 +944,7 @@ ${tokenRowsHtml}
             <h3 id="sec-colours-contrast">Contrast Ratios (WCAG 2.1 AA, Computed Live)</h3>
             <span>Normal text ≥ 4.5:1 · Large text &amp; UI parts ≥ 3.0:1 · Computed in JS, not hard-coded</span>
           </div>
+          <p id="contrast-summary" class="specimen-contrast-summary">${contrastResults.length > 0 && totalLightFailures === 0 && totalDarkFailures === 0 ? `All ${contrastResults.length} contrast pair${contrastResults.length === 1 ? '' : 's'} pass WCAG AA in light and dark themes.` : ''}</p>
           <div class="specimen-colour-table-wrap">
             <table class="specimen-colour-table" id="${esc(config.colours?.contrastTableId || 'contrast-table')}">
               <thead>
@@ -914,10 +970,8 @@ ${extraSectionHtml}
           <div class="specimen-colour-grid">
             <div class="specimen-colour-card">
               <h4>Undefined CSS variables (${undefinedVars.length})</h4>
-              <p>${undefinedVars.length} <code>var(--*)</code> reference${undefinedVars.length === 1 ? '' : 's'} have no matching definition in configured CSS:</p>
-              <ul>
-${undefinedVarsListHtml}
-              </ul>
+              <p>${undefinedVars.length} <code>var(--*)</code> reference${undefinedVars.length === 1 ? '' : 's'} have no matching definition in configured CSS or runtime code:</p>
+${undefinedVarsContentHtml}
             </div>
             <div class="specimen-colour-card">
               <h4>Hard-coded colour counts (non-test <code>${esc(config.sources?.rootDir || 'src')}/</code>)</h4>
@@ -943,39 +997,39 @@ ${undefinedVarsListHtml}
           <p>${esc(content.icons?.lead || '')}</p>
         </div>
 
-        <div class="specimen-section" aria-labelledby="${esc(content.icons?.compareSection?.sectionId || 'sec-icons-compare')}">
+${(content.icons?.compareGroups || []).length > 0 ? `        <div class="specimen-section" aria-labelledby="${esc(content.icons?.compareSection?.sectionId || 'sec-icons-compare')}">
           <div class="specimen-section-head">
             <h3 id="${esc(content.icons?.compareSection?.sectionId || 'sec-icons-compare')}">${esc(content.icons?.compareSection?.title || 'Same job, different icons')}</h3>
             <span>${esc(content.icons?.compareSection?.meta || '')}</span>
           </div>
           <div id="icon-compare" class="specimen-compare"></div>
-        </div>
+        </div>` : ''}
 
 ${packageIconSectionsHtml}
 
 ${svgFileSectionsHtml}
 
-        <div class="specimen-section" aria-labelledby="${esc(config.icons?.inlineSectionId || 'sec-icons-inline')}">
+${inlineIcons.length > 0 ? `        <div class="specimen-section" aria-labelledby="${esc(config.icons?.inlineSectionId || 'sec-icons-inline')}">
           <div class="specimen-section-head">
             <h3 id="${esc(config.icons?.inlineSectionId || 'sec-icons-inline')}">Inline Component SVGs</h3>
-            <span>Project-authored · ${inlineIcons.length} icons</span>
+            <span>Project-authored · ${inlineIcons.length} icon${inlineIcons.length === 1 ? '' : 's'}</span>
           </div>
           <div class="specimen-icon-grid">
 ${inlineCardsHtml}
           </div>
-        </div>
+        </div>` : ''}
 
-        <div class="specimen-section" aria-labelledby="${esc(config.icons?.glyphSectionId || 'sec-icons-glyphs')}">
+${glyphs.length > 0 ? `        <div class="specimen-section" aria-labelledby="${esc(config.icons?.glyphSectionId || 'sec-icons-glyphs')}">
           <div class="specimen-section-head">
             <h3 id="${esc(config.icons?.glyphSectionId || 'sec-icons-glyphs')}">Text &amp; Unicode Glyphs Used as Icons</h3>
-            <span>${glyphCount} glyphs across ${glyphs.length} entries</span>
+            <span>${glyphCount} glyph${glyphCount === 1 ? '' : 's'} across ${glyphs.length} entr${glyphs.length === 1 ? 'y' : 'ies'}</span>
           </div>
           <div class="specimen-icon-grid">
 ${glyphCardsHtml}
           </div>
-        </div>
+        </div>` : ''}
 
-        <div class="specimen-section" aria-labelledby="${esc(config.icons?.brandSectionId || 'sec-icons-brand')}">
+${(content.icons?.brandCards || []).length > 0 ? `        <div class="specimen-section" aria-labelledby="${esc(config.icons?.brandSectionId || 'sec-icons-brand')}">
           <div class="specimen-section-head">
             <h3 id="${esc(config.icons?.brandSectionId || 'sec-icons-brand')}">App &amp; Brand Icons</h3>
             <span>Relative asset previews</span>
@@ -983,7 +1037,7 @@ ${glyphCardsHtml}
           <div class="specimen-brand-grid">
 ${brandCardsHtml}
           </div>
-        </div>
+        </div>` : ''}
 
         <div class="specimen-section" aria-labelledby="sec-icons-notes">
           <details class="specimen-details">
@@ -1030,15 +1084,15 @@ ${brandCardsHtml}
           return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
         };
         const readThemeTokens = (isDark) => {
-          const prevDark = document.documentElement.classList.contains('dark');
-          document.documentElement.classList.toggle('dark', isDark);
+          const prevDark = ${themeIsDarkJs};
+          ${themeSetJs}
           const styles = getComputedStyle(document.documentElement);
           const map = {};
           document.querySelectorAll('#${esc(config.colours?.tokenTableId || 'colour-tokens-table')} tbody tr[data-token]').forEach((row) => {
             const token = row.dataset.token;
             map[token] = styles.getPropertyValue(token).trim();
           });
-          document.documentElement.classList.toggle('dark', prevDark);
+          { const isDark = prevDark; ${themeSetJs} }
           return map;
         };
         const resolve = (expr, map) => {
@@ -1137,7 +1191,8 @@ ${brandCardsHtml}
             '<div><strong>Loaded @font-face entries:</strong> ' + (uniqueLoaded.length ? uniqueLoaded.join(', ') : 'none loaded') + '</div>';
         };
         const applyTheme = (theme, persist) => {
-          document.documentElement.classList.toggle('dark', theme === 'dark');
+          const isDark = theme === 'dark';
+          ${themeSetJs}
           document.documentElement.style.colorScheme = theme;
           radios.forEach((b) => {
             const active = b.dataset.theme === theme;
@@ -1165,7 +1220,7 @@ ${brandCardsHtml}
         }
         applyTheme(readStoredTheme() || getSystemTheme(), false);
         if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(() => updateDiagnostics(document.documentElement.classList.contains('dark') ? 'dark' : 'light'));
+          document.fonts.ready.then(() => updateDiagnostics(${themeIsDarkJs} ? 'dark' : 'light'));
         }
       })();
     </script>
@@ -1266,19 +1321,22 @@ ${brandCardsHtml}
         });
         const text = document.getElementById('decision-text');
         const status = document.getElementById('copy-status');
-        document.getElementById('copy-decisions').addEventListener('click', async () => {
-          text.value = [${JSON.stringify(copyHeader)}]
-            .concat(cards.map((c) => '- ' + c.dataset.title + ': ' + c.querySelector('input:checked').value))
-            .join('\\n');
-          text.hidden = false;
-          try {
-            await navigator.clipboard.writeText(text.value);
-            status.textContent = 'Copied.';
-          } catch {
-            text.select();
-            status.textContent = 'Press Ctrl+C to copy the selected text.';
-          }
-        });
+        const copyBtn = document.getElementById('copy-decisions');
+        if (copyBtn && text && status) {
+          copyBtn.addEventListener('click', async () => {
+            text.value = [${JSON.stringify(copyHeader)}]
+              .concat(cards.map((c) => '- ' + c.dataset.title + ': ' + c.querySelector('input:checked').value))
+              .join('\\n');
+            text.hidden = false;
+            try {
+              await navigator.clipboard.writeText(text.value);
+              status.textContent = 'Copied.';
+            } catch {
+              text.select();
+              status.textContent = 'Press Ctrl+C to copy the selected text.';
+            }
+          });
+        }
 
         document.querySelectorAll('.specimen-icon-grid').forEach((grid) => {
           const fold = document.createElement('details');
@@ -1299,11 +1357,23 @@ ${brandCardsHtml}
         const rows = Array.from(table.querySelectorAll('tbody tr'));
         rows.forEach((row) => row.classList.toggle('passes', !row.textContent.includes('FAIL')));
         const passing = rows.filter((row) => row.classList.contains('passes')).length;
+        const failing = rows.length - passing;
+        const summaryEl = document.getElementById('contrast-summary');
+        if (summaryEl) {
+          if (rows.length > 0 && failing === 0) {
+            summaryEl.textContent = 'All ' + rows.length + ' contrast pair' + (rows.length === 1 ? '' : 's') + ' pass WCAG AA in light and dark themes.';
+            summaryEl.hidden = false;
+          } else {
+            summaryEl.textContent = '';
+            summaryEl.hidden = true;
+          }
+        }
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'secondary compact specimen-pass-toggle';
         const render = () => {
           const folded = table.classList.contains('failures-only');
+          if (table.parentElement) table.parentElement.hidden = folded && failing === 0;
           button.textContent = folded ? 'Show ' + passing + ' passing and info rows' : 'Show failures only';
           button.setAttribute('aria-expanded', String(!folded));
         };

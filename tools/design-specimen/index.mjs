@@ -4,9 +4,11 @@ import { fileURLToPath } from 'node:url';
 import {
   extractTokens,
   extractAllDefinedVars,
+  extractRuntimeDefinedVars,
   extractUndefinedVars,
   extractHardcodedColors,
   extractLoadedFontFaces,
+  extractLinkedFonts,
   extractDeclaredFonts,
   findUnloadedFonts,
   extractWeightsUsed,
@@ -107,9 +109,15 @@ function verifyHandListedInlineSvgs(repoRoot, handListed, svgCssRules = new Map(
       for (const pm of svgStr.matchAll(/<(rect|circle|ellipse|line|polyline|polygon)\b([^>]*?)\/?>/g)) {
         const tag = pm[1];
         const attrs = pm[2];
-        const attrPairs = [...attrs.matchAll(/\b([a-zA-Z0-9-]+)="([^"]+)"/g)].map(([, k, v]) => `${k}="${normalizeSvgAttrValue(v)}"`);
+        const attrPairs = [...attrs.matchAll(/\b([a-zA-Z0-9-]+)="([^"]+)"/g)].map(([, k, v]) => ({
+          k,
+          v: normalizeSvgAttrValue(v),
+        }));
         if (attrPairs.length === 0) continue;
-        const missing = attrPairs.filter((pair) => !normalizedText.includes(pair));
+        const missing = attrPairs.filter(({ k, v }) => {
+          const camel = k.replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+          return !normalizedText.includes(`${k}="${v}"`) && !normalizedText.includes(`${camel}="${v}"`);
+        }).map(({ k, v }) => `${k}="${v}"`);
         if (missing.length > 0) {
           issues.push(`Hand-listed inline SVG "${item.name}" <${tag}> attributes (${missing.join(', ')}) no longer match ${item.sourceFile}`);
         }
@@ -152,11 +160,23 @@ export async function buildSpecimen(repoRoot, options = {}) {
 
   const tokenFileAbs = path.join(repoRoot, config.css?.tokenFile || 'src/index.css');
   const tokenCss = fs.existsSync(tokenFileAbs) ? fs.readFileSync(tokenFileAbs, 'utf8') : '';
-  const tokens = extractTokens(tokenCss, config.css?.tokenPrefix || '--');
+  const tokens = extractTokens(tokenCss, config.css?.tokenPrefix || '--', {
+    lightSelector: config.css?.lightSelector,
+    darkSelector: config.css?.darkSelector,
+  });
   const tokenMaps = resolveTokenMap(tokens);
 
+  const indexHtmlPath = path.join(repoRoot, 'index.html');
+  const indexHtmlText = fs.existsSync(indexHtmlPath) ? fs.readFileSync(indexHtmlPath, 'utf8') : '';
+
   const fontCssFiles = readOptionalFiles(repoRoot, config.css?.fontCssFiles);
-  const loadedFonts = extractLoadedFontFaces(fontCssFiles.map((f) => fs.readFileSync(f.absPath, 'utf8')));
+  const loadedFonts = Array.from(new Set([
+    ...extractLoadedFontFaces([
+      ...fontCssFiles.map((f) => fs.readFileSync(f.absPath, 'utf8')),
+      ...cssTexts,
+    ]),
+    ...extractLinkedFonts(indexHtmlText),
+  ])).sort();
 
   const srcFiles = listSourceFiles(
     repoRoot,
@@ -166,19 +186,18 @@ export async function buildSpecimen(repoRoot, options = {}) {
   const codeFiles = srcFiles.filter((f) => /\.(tsx?|jsx?)$/.test(f.relPath));
 
   const definedVars = extractAllDefinedVars(cssTexts);
+  const runtimeDefinedVars = extractRuntimeDefinedVars(codeFiles);
   const undefinedVars = extractUndefinedVars(
     [...cssFiles, ...codeFiles],
     definedVars,
     config.css?.ignoredUndefinedVarPrefixes || [],
+    runtimeDefinedVars,
   );
   const hardcoded = extractHardcodedColors(cssFiles, codeFiles);
   const weightsUsed = extractWeightsUsed(cssTexts, codeFiles);
   const declaredFonts = extractDeclaredFonts([...cssFiles, ...codeFiles]);
-  const unloadedFonts = loadedFonts.length > 0
-    ? findUnloadedFonts(declaredFonts, loadedFonts)
-    : [];
+  const unloadedFonts = findUnloadedFonts(declaredFonts, loadedFonts);
 
-  const indexHtmlPath = path.join(repoRoot, 'index.html');
   const searchFiles = fs.existsSync(indexHtmlPath)
     ? [...srcFiles, { absPath: indexHtmlPath, relPath: 'index.html' }]
     : srcFiles;

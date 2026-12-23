@@ -266,6 +266,13 @@ export async function measureIconSizes(repoRoot, config) {
       await page.evaluate(() => document.fonts.ready);
 
       for (const target of targets) {
+        if (!target.probe) {
+          try {
+            await page.locator(target.waitFor || target.selector).first().waitFor({ timeout: target.optional ? 3_000 : 10_000 });
+          } catch {
+            // Optional or absent selector; evaluate below will return null.
+          }
+        }
         const sizePx = await page.evaluate(({ sel, probe }) => {
           let container = null;
           try {

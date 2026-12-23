@@ -36,25 +36,38 @@ export function removeMediaPrint(css) {
 }
 
 /**
- * Extract theme tokens matching `tokenPrefix` from `:root` and `.dark` blocks.
+ * Extract theme tokens matching `tokenPrefix` from configured light and dark selector blocks.
+ * Defaults to `:root` (light) and `.dark` (dark).
  */
-export function extractTokens(cssText, tokenPrefix = '--') {
+export function extractTokens(cssText, tokenPrefix = '--', options = {}) {
   const cleaned = removeMediaPrint(stripCssComments(cssText));
   const light = new Map();
   const dark = new Map();
 
-  for (const m of cleaned.matchAll(/(:root|\.dark)\s*\{([^}]+)\}/g)) {
-    const target = m[1] === ':root' ? light : dark;
-    for (const part of m[2].split(';')) {
-      const colon = part.indexOf(':');
-      if (colon === -1) continue;
-      const key = part.slice(0, colon).trim();
-      const value = part.slice(colon + 1).trim();
-      if (key.startsWith(tokenPrefix)) {
-        target.set(key, value);
+  const toList = (v, fallback) => (Array.isArray(v) ? v : (v ? [v] : fallback));
+  const lightSels = toList(options.lightSelector, [':root']);
+  const darkSels = toList(options.darkSelector, ['.dark']);
+  const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const applySelectorMap = (selectors, target) => {
+    for (const sel of selectors) {
+      const re = new RegExp(`(?:^|[}\\s,])${escapeRe(sel)}\\s*\\{([^}]+)\\}`, 'g');
+      for (const m of cleaned.matchAll(re)) {
+        for (const part of m[1].split(';')) {
+          const colon = part.indexOf(':');
+          if (colon === -1) continue;
+          const key = part.slice(0, colon).trim();
+          const value = part.slice(colon + 1).trim();
+          if (key.startsWith(tokenPrefix)) {
+            target.set(key, value);
+          }
+        }
       }
     }
-  }
+  };
+
+  applySelectorMap(lightSels, light);
+  applySelectorMap(darkSels, dark);
 
   const keys = Array.from(new Set([...light.keys(), ...dark.keys()])).sort();
   return keys.map((name) => ({
@@ -79,10 +92,41 @@ export function extractAllDefinedVars(cssTexts) {
 }
 
 /**
- * Find `var(--foo)` references that have no definition in `definedVars`.
+ * Collect CSS custom properties set dynamically at run time in JS/TS/JSX source:
+ * - `.setProperty('--name', ...)`
+ * - style object literal keys (`'--name': ...` or `"--name": ...`)
+ * - inline style attributes (`style="...--name: ..."`)
+ */
+export function extractRuntimeDefinedVars(codeFiles = []) {
+  const defined = new Set();
+  for (const file of codeFiles) {
+    if (!/\.(tsx?|jsx?|mjs|cjs)$/.test(file.relPath)) continue;
+    const cleaned = stripComments(fs.readFileSync(file.absPath, 'utf8'));
+    for (const m of cleaned.matchAll(/\.setProperty\s*\(\s*['"`](--[a-zA-Z0-9_-]+)['"`]/g)) {
+      defined.add(m[1]);
+    }
+    for (const m of cleaned.matchAll(/['"](--[a-zA-Z0-9_-]+)['"]\s*:/g)) {
+      defined.add(m[1]);
+    }
+    for (const m of cleaned.matchAll(/\[\s*['"`](--[a-zA-Z0-9_-]+)['"`]\s*\]\s*=/g)) {
+      defined.add(m[1]);
+    }
+    for (const m of cleaned.matchAll(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+      const styleText = m[1] ?? m[2] ?? '';
+      for (const sm of styleText.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) {
+        defined.add(sm[1]);
+      }
+    }
+  }
+  return defined;
+}
+
+/**
+ * Find `var(--foo)` references that have no definition in `definedVars` or `runtimeDefinedVars`.
+ * Records whether each reference includes a fallback (`var(--foo, fallback)`).
  * Ignores incomplete template literal prefixes like `var(--prefix-${...})`.
  */
-export function extractUndefinedVars(files, definedVars, ignoredPrefixes = []) {
+export function extractUndefinedVars(files, definedVars, ignoredPrefixes = [], runtimeDefinedVars = new Set()) {
   const found = new Map();
   for (const file of files) {
     const raw = fs.readFileSync(file.absPath, 'utf8');
@@ -104,12 +148,14 @@ export function extractUndefinedVars(files, definedVars, ignoredPrefixes = []) {
       }
       line = line.replace(/(^|[^:\\])\/\/.*$/, '$1');
 
-      for (const m of line.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)\s*[,)]/g)) {
+      for (const m of line.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)\s*([,)])/g)) {
         const name = m[1];
+        const hasFallback = m[2] === ',';
         if (definedVars.has(name)) continue;
+        if (runtimeDefinedVars.has(name)) continue;
         if (ignoredPrefixes.some((p) => name.startsWith(p))) continue;
         const refs = found.get(name) || [];
-        refs.push({ file: file.relPath, line: idx + 1 });
+        refs.push({ file: file.relPath, line: idx + 1, hasFallback });
         found.set(name, refs);
       }
     }
@@ -117,7 +163,14 @@ export function extractUndefinedVars(files, definedVars, ignoredPrefixes = []) {
 
   return Array.from(found.keys())
     .sort()
-    .map((name) => ({ name, refs: found.get(name) }));
+    .map((name) => {
+      const refs = found.get(name);
+      return {
+        name,
+        refs,
+        hasFallback: refs.every((r) => r.hasFallback),
+      };
+    });
 }
 
 const COLOR_LITERAL_RE = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)|oklch\([^)]*\)/g;
@@ -169,7 +222,60 @@ const GENERIC_FONTS = new Set([
   'ui-serif',
   'ui-monospace',
   'ui-rounded',
+  'apple-system',
+  '-apple-system',
+  'blinkmacsystemfont',
+  'segoe ui',
+  'sf pro',
+  'sf pro text',
+  'sf pro display',
+  'sf mono',
+  'arial',
+  'helvetica',
+  'helvetica neue',
+  'verdana',
+  'tahoma',
+  'trebuchet ms',
+  'georgia',
+  'times',
+  'times new roman',
+  'courier',
+  'courier new',
+  'consolas',
+  'menlo',
+  'monaco',
+  'liberation mono',
+  'liberation sans',
+  'dejavu sans',
+  'apple color emoji',
+  'segoe ui emoji',
+  'segoe ui symbol',
+  'noto color emoji',
 ]);
+
+/**
+ * Extract font family names loaded via stylesheet `<link>` tags in HTML
+ * (e.g. Google Fonts CSS URLs with `family=Foo+Bar:...`).
+ */
+export function extractLinkedFonts(htmlText = '') {
+  const loaded = new Set();
+  for (const m of htmlText.matchAll(/<link\b[^>]*href=["']([^"']*fonts\.googleapis\.com\/css[^"']*)["'][^>]*>/gi)) {
+    const href = m[1].replace(/&amp;/g, '&');
+    try {
+      const url = new URL(href);
+      for (const rawFamily of url.searchParams.getAll('family')) {
+        const name = rawFamily.split(':')[0].replace(/\+/g, ' ').trim();
+        if (name) loaded.add(name);
+      }
+    } catch {
+      for (const fm of href.matchAll(/[?&]family=([^:&"']+)/g)) {
+        const name = decodeURIComponent(fm[1].replace(/\+/g, ' ')).trim();
+        if (name) loaded.add(name);
+      }
+    }
+  }
+  return Array.from(loaded).sort();
+}
 
 export function extractLoadedFontFaces(fontCssTexts) {
   const loaded = new Set();
@@ -464,7 +570,7 @@ export function resolveTokenMap(tokens) {
   const dark = {};
   for (const t of tokens) {
     light[t.name] = t.light;
-    dark[t.name] = t.dark;
+    dark[t.name] = t.dark || t.light;
   }
   return { light, dark };
 }
