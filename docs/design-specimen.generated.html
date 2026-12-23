@@ -714,7 +714,7 @@
             </ul>
           </div>
         </div>
-        <p class="specimen-checked">Checked 2026-12-22. Run <code>npm run design:verify</code> to see whether this generated page matches the code (<code>npm run design:check</code> checks the hand-maintained page).</p>
+        <p class="specimen-checked">Checked 2026-12-22. Run <code>design-audit verify</code> to see whether this generated page matches the code (<code>npm run design:check</code> checks the hand-maintained page).</p>
       </section>
 
       <section id="decisions" class="specimen-chapter" aria-labelledby="decisions-heading">
@@ -1102,7 +1102,7 @@
       <section id="colours" class="specimen-chapter" aria-labelledby="colours-heading">
         <div class="specimen-chapter-head">
           <h2 id="colours-heading">Colours</h2>
-          <p>Every <code>--pp-*</code> token from <code>src/index.css</code> rendered from the app's own CSS variables in light and dark mode, live-computed WCAG 2.1 contrast ratios, the 3D Dado label check, and hard-coded colours in <code>src/</code>. Run <code>npm run design:verify</code> to catch drift.</p>
+          <p>Every <code>--pp-*</code> token from <code>src/index.css</code> rendered from the app's own CSS variables in light and dark mode, live-computed WCAG 2.1 contrast ratios, the 3D Dado label check, and hard-coded colours in <code>src/</code>. Run <code>design-audit verify</code> to catch drift.</p>
         </div>
 
         <div class="specimen-section" aria-labelledby="sec-colours-tokens">
@@ -1252,7 +1252,7 @@
         <div class="specimen-section" aria-labelledby="sec-colours-drift">
           <details class="specimen-details">
             <summary id="sec-colours-drift">Show drift check command &amp; known limits</summary>
-            <div class="specimen-note"><strong>Drift check:</strong> Run <code>npm run design:check</code> (<code>scripts/check-design-specimen.mjs</code>) to verify the hand-maintained reference page, and <code>npm run design:verify</code> to rebuild this generated page in memory and compare it byte-for-byte.<br /><br /><strong>What it cannot detect:</strong> Prose descriptions, usage notes, visual rendering defects in a real browser (such as CSS cascade overrides, z-index layering, or WebGL canvas colours), contrast of dynamic/hover/disabled states not listed in the pair table, or whether Unicode glyphs render as colour emoji on a given OS.</div>
+            <div class="specimen-note"><strong>Drift check:</strong> Run <code>npm run design:check</code> (<code>scripts/check-design-specimen.mjs</code>) to verify the hand-maintained reference page, and <code>design-audit verify</code> to rebuild this generated page in memory and compare it byte-for-byte.<br /><br /><strong>What it cannot detect:</strong> Prose descriptions, usage notes, visual rendering defects in a real browser (such as CSS cascade overrides, z-index layering, or WebGL canvas colours), contrast of dynamic/hover/disabled states not listed in the pair table, or whether Unicode glyphs render as colour emoji on a given OS.</div>
           </details>
         </div>
       </section>

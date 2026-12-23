@@ -2,7 +2,7 @@
   "title": "PlankPlan Studio Design Specimen",
   "lead": "The app's real fonts, classes and light/dark tokens, loaded from the source files.",
   "checkedDate": "2026-12-22",
-  "checkedNote": "Run <code>npm run design:verify</code> to see whether this generated page matches the code (<code>npm run design:check</code> checks the hand-maintained page).",
+  "checkedNote": "Run <code>design-audit verify</code> to see whether this generated page matches the code (<code>npm run design:check</code> checks the hand-maintained page).",
   "copyHeader": "PlankPlan Studio design decisions",
   "nav": [
     { "href": "#decisions", "label": "Decisions" },
@@ -351,7 +351,7 @@
   },
   "colours": {
     "heading": "Colours",
-    "lead": "Every <code>--pp-*</code> token from <code>src/index.css</code> rendered from the app's own CSS variables in light and dark mode, live-computed WCAG 2.1 contrast ratios, the 3D Dado label check, and hard-coded colours in <code>src/</code>. Run <code>npm run design:verify</code> to catch drift.",
+    "lead": "Every <code>--pp-*</code> token from <code>src/index.css</code> rendered from the app's own CSS variables in light and dark mode, live-computed WCAG 2.1 contrast ratios, the 3D Dado label check, and hard-coded colours in <code>src/</code>. Run <code>design-audit verify</code> to catch drift.",
     "tokenUsage": {
       "--pp-canvas": "Page background (<code>body</code>), Cutlist link text in dark mode",
       "--pp-surface": "Cards, panels, dialogs, popovers, tool rail, menus, secondary buttons",
@@ -388,7 +388,7 @@
         }
       ]
     },
-    "driftNote": "<strong>Drift check:</strong> Run <code>npm run design:check</code> (<code>scripts/check-design-specimen.mjs</code>) to verify the hand-maintained reference page, and <code>npm run design:verify</code> to rebuild this generated page in memory and compare it byte-for-byte.<br /><br /><strong>What it cannot detect:</strong> Prose descriptions, usage notes, visual rendering defects in a real browser (such as CSS cascade overrides, z-index layering, or WebGL canvas colours), contrast of dynamic/hover/disabled states not listed in the pair table, or whether Unicode glyphs render as colour emoji on a given OS."
+    "driftNote": "<strong>Drift check:</strong> Run <code>npm run design:check</code> (<code>scripts/check-design-specimen.mjs</code>) to verify the hand-maintained reference page, and <code>design-audit verify</code> to rebuild this generated page in memory and compare it byte-for-byte.<br /><br /><strong>What it cannot detect:</strong> Prose descriptions, usage notes, visual rendering defects in a real browser (such as CSS cascade overrides, z-index layering, or WebGL canvas colours), contrast of dynamic/hover/disabled states not listed in the pair table, or whether Unicode glyphs render as colour emoji on a given OS."
   },
   "icons": {
     "heading": "Icons",
