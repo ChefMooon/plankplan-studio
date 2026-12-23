@@ -40,6 +40,19 @@ function newestMtimeMs(absPath, ignoreRe) {
   return newest;
 }
 
+/** Whether generating the page would read the built app, so that a stale build matters. */
+export function needsBuiltApp(repoRoot, config, options = {}) {
+  if (config.css?.useBuiltCss === true) return true;
+  const builtDir = path.resolve(repoRoot, config.builtAppDir || 'dist');
+  if (!config.css?.specimenLinks?.length && fs.existsSync(builtDir)) return true;
+  if (options.skipMeasure) return false;
+  const measure = config.measure || {};
+  const typography = !options.measurements
+    && Boolean(measure.scenarios?.length || measure.targets?.length);
+  const icons = !options.measuredIconSizes && Boolean(measure.iconSizes?.length);
+  return typography || icons;
+}
+
 /**
  * Check whether the built app directory (`config.builtAppDir`) is older than
  * `index.html`, configured CSS files, or source files in `config.sources.codeDirs`.
@@ -180,6 +193,20 @@ async function readComputed(page, selector, probeHtml) {
   }, { sel: selector, probe: probeHtml || null });
 }
 
+export function launchOptions(config) {
+  const channel = config.measure?.channel === undefined ? 'msedge' : config.measure.channel;
+  return channel ? { channel, headless: true } : { headless: true };
+}
+
+/** A scenario plus the earlier ones it continues from, in the order they must run. */
+export function scenarioChain(scenarios, id) {
+  const index = scenarios.findIndex((s) => s.id === id);
+  if (index < 0) throw new Error(`Unknown scenario "${id}" in measure.iconSizes.`);
+  let start = index;
+  while (start > 0 && scenarios[start].continueFrom) start -= 1;
+  return scenarios.slice(start, index + 1);
+}
+
 async function runSteps(page, origin, steps = []) {
   for (const step of steps) {
     if (step.goto) {
@@ -224,8 +251,7 @@ export async function measureTypography(repoRoot, config) {
 
   try {
     const chromium = await loadChromium(repoRoot);
-    const channel = config.measure?.channel === undefined ? 'msedge' : config.measure.channel;
-    browser = await chromium.launch(channel ? { channel, headless: true } : { headless: true });
+    browser = await chromium.launch(launchOptions(config));
     const context = await browser.newContext({
       viewport: measureCfg.viewport || { width: 1440, height: 900 },
       deviceScaleFactor: 1,
@@ -307,6 +333,8 @@ export async function measureTypography(repoRoot, config) {
       darkPage.setDefaultTimeout(15_000);
       const themeCfg = config.theme || { mode: 'class', className: 'dark' };
       const applyDark = async (p) => {
+        // Colour transitions would otherwise still be running when styles are read.
+        await p.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
         await p.evaluate((cfg) => {
           if (cfg.mode === 'attribute' && cfg.attribute) {
             document.documentElement.setAttribute(cfg.attribute, cfg.darkValue ?? 'dark');
@@ -372,15 +400,18 @@ export async function measureIconSizes(repoRoot, config) {
     throw new Error(`Built app directory not found: ${builtDir}. Run the project build first.`);
   }
 
+  const scenarios = config.measure?.scenarios || [];
+  for (const target of iconTargets) {
+    if (target.scenario) scenarioChain(scenarios, target.scenario);
+  }
+
   const { server, origin } = await startStaticServer(builtDir);
   let browser;
   const rawSizes = new Map();
-  const scenariosById = new Map((config.measure?.scenarios || []).map((s) => [s.id, s]));
 
   try {
     const chromium = await loadChromium(repoRoot);
-    const channel = config.measure?.channel === undefined ? 'msedge' : config.measure.channel;
-    browser = await chromium.launch(channel ? { channel, headless: true } : { headless: true });
+    browser = await chromium.launch(launchOptions(config));
 
     // Group icon targets by viewport + route/scenario so we minimize page navigations.
     const byGroup = new Map();
@@ -391,14 +422,14 @@ export async function measureIconSizes(repoRoot, config) {
       const entry = byGroup.get(key) || {
         vp,
         route: target.route || '/',
-        scenario: target.scenario ? scenariosById.get(target.scenario) : null,
+        chain: target.scenario ? scenarioChain(scenarios, target.scenario) : [],
         targets: [],
       };
       entry.targets.push(target);
       byGroup.set(key, entry);
     }
 
-    for (const { vp, route, scenario, targets } of byGroup.values()) {
+    for (const { vp, route, chain, targets } of byGroup.values()) {
       const context = await browser.newContext({
         viewport: vp,
         deviceScaleFactor: 1,
@@ -416,15 +447,16 @@ export async function measureIconSizes(repoRoot, config) {
       const page = await context.newPage();
       page.setDefaultNavigationTimeout(60_000);
       page.setDefaultTimeout(15_000);
-      const navRoute = scenario?.route || route || '/';
-      await page.goto(`${origin}${navRoute}`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${origin}${chain[0]?.route || route}`, { waitUntil: 'domcontentloaded' });
       await page.evaluate(() => document.fonts.ready);
-      if (scenario?.waitFor) {
-        await page.locator(scenario.waitFor).first().waitFor({ timeout: 15_000 });
-      }
-      if (scenario?.steps) {
-        await runSteps(page, origin, scenario.steps);
-        await page.evaluate(() => document.fonts.ready);
+      for (const scenario of chain) {
+        if (scenario.waitFor) {
+          await page.locator(scenario.waitFor).first().waitFor({ timeout: 15_000 });
+        }
+        if (scenario.steps) {
+          await runSteps(page, origin, scenario.steps);
+          await page.evaluate(() => document.fonts.ready);
+        }
       }
 
       for (const target of targets) {

@@ -159,7 +159,8 @@ export function contrastRatio(fgStr, bgStr, backdropStr = '#ffffff') {
  * Resolve chained `var(--token[, fallback])` expressions up to 8 hops with cycle detection.
  */
 export function resolveColorValue(expr, tokenMap, maxDepth = 8) {
-  let cur = String(expr ?? '').trim();
+  const clean = (v) => String(v).replace(/\s*!important\s*$/i, '').trim();
+  let cur = clean(expr ?? '');
   const seen = new Set();
   for (let i = 0; i < maxDepth; i += 1) {
     const m = /^var\(\s*(--[a-zA-Z0-9_-]+)(?:\s*,\s*(.+))?\)$/.exec(cur);
@@ -169,9 +170,9 @@ export function resolveColorValue(expr, tokenMap, maxDepth = 8) {
     seen.add(varName);
     const next = tokenMap?.[varName];
     if (next !== undefined && next !== '') {
-      cur = String(next).trim();
+      cur = clean(next);
     } else if (m[2] !== undefined) {
-      cur = m[2].trim();
+      cur = clean(m[2]);
     } else {
       return cur;
     }
@@ -193,6 +194,9 @@ export function evaluateContrastPairs(pairs, tokenMaps) {
     const lightComputable = lightRatio !== null;
     const darkComputable = darkRatio !== null;
 
+    // A pair that cannot be computed neither passes nor fails; it is reported as unknown.
+    const judged = min !== null;
+
     return {
       ...pair,
       resolved: { lightFg, lightBg, darkFg, darkBg },
@@ -200,8 +204,11 @@ export function evaluateContrastPairs(pairs, tokenMaps) {
       darkRatio,
       lightComputable,
       darkComputable,
-      lightPass: min === null || !lightComputable ? true : lightRatio >= min,
-      darkPass: min === null || !darkComputable ? true : darkRatio >= min,
+      lightPass: !judged || (lightComputable && lightRatio >= min),
+      darkPass: !judged || (darkComputable && darkRatio >= min),
+      lightFail: judged && lightComputable && lightRatio < min,
+      darkFail: judged && darkComputable && darkRatio < min,
+      unknown: judged && (!lightComputable || !darkComputable),
     };
   });
 }

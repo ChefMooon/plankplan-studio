@@ -225,6 +225,29 @@ function normalizeJsxAttrs(rawAttrs) {
     clipRule: 'clip-rule',
     fillOpacity: 'fill-opacity',
     strokeOpacity: 'stroke-opacity',
+    strokeDashoffset: 'stroke-dashoffset',
+    stopColor: 'stop-color',
+    stopOpacity: 'stop-opacity',
+    floodColor: 'flood-color',
+    floodOpacity: 'flood-opacity',
+    lightingColor: 'lighting-color',
+    clipPath: 'clip-path',
+    textAnchor: 'text-anchor',
+    dominantBaseline: 'dominant-baseline',
+    alignmentBaseline: 'alignment-baseline',
+    fontFamily: 'font-family',
+    fontSize: 'font-size',
+    fontWeight: 'font-weight',
+    letterSpacing: 'letter-spacing',
+    vectorEffect: 'vector-effect',
+    shapeRendering: 'shape-rendering',
+    paintOrder: 'paint-order',
+    markerStart: 'marker-start',
+    markerMid: 'marker-mid',
+    markerEnd: 'marker-end',
+    pointerEvents: 'pointer-events',
+    colorInterpolationFilters: 'color-interpolation-filters',
+    xlinkHref: 'xlink:href',
   };
 
   let out = rawAttrs;
@@ -235,7 +258,7 @@ function normalizeJsxAttrs(rawAttrs) {
     .replace(/(?:^|\s)className\s*=\s*(?:"[^"]*"|'[^']*'|\{[^}]*\})/g, ' ')
     .replace(/(?:^|\s)aria-hidden\s*=\s*(?:"[^"]*"|'[^']*'|\{[^}]*\})/g, ' ')
     .replace(/(?:^|\s)focusable\s*=\s*(?:"[^"]*"|'[^']*'|\{[^}]*\})/g, ' ')
-    .replace(/=\{\s*([\d.]+)\s*\}/g, '="$1"')
+    .replace(/=\{\s*(-?[\d.]+)\s*\}/g, '="$1"')
     .replace(/=\{\s*['"]([^'"]+)['"]\s*\}/g, '="$1"')
     .replace(/(?:^|\s)(?:width|height)\s*=\s*\{[^}]*\}/g, ' ')
     .replace(/\s+/g, ' ')
@@ -293,6 +316,55 @@ function normalizeJsxSvg(rawSvg, cssAttrs = {}, defaultSize = 20) {
     .trim();
   const merged = mergeSvgAttrs(baseAttrs, cssAttrs, defaultSize);
   return `<svg ${merged}>${inner}</svg>`;
+}
+
+/** Index of the `>` that closes the JSX tag whose attributes start at `from`, or -1. */
+function findTagEnd(text, from, limit) {
+  let depth = 0;
+  let quote = null;
+  for (let i = from; i < limit; i += 1) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === '\\') i += 1;
+      else if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+    } else if (ch === '{') {
+      depth += 1;
+    } else if (ch === '}') {
+      depth -= 1;
+    } else if (ch === '>' && depth === 0) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/** Class names of the JSX elements that enclose `pos`, outermost first. */
+export function findAncestorClassNames(text, pos) {
+  const stack = [];
+  const classRe = /(?:^|\s)className\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*(?:`([^`]*)`|"([^"]*)"|'([^']*)'))/;
+  const tagRe = /<(\/?)([A-Za-z][A-Za-z0-9_.:-]*|(?=>))/g;
+  let m;
+  while ((m = tagRe.exec(text)) && m.index < pos) {
+    const [, closing, name] = m;
+    if (closing) {
+      const open = stack.map((el) => el.name).lastIndexOf(name);
+      if (open >= 0) stack.length = open;
+      continue;
+    }
+    // `useState<string>` and `a<b` are not elements.
+    if (/[A-Za-z0-9_$\])]/.test(text[m.index - 1] || '')) continue;
+    const end = findTagEnd(text, tagRe.lastIndex, pos);
+    if (end < 0) continue;
+    const attrs = text.slice(tagRe.lastIndex, end);
+    tagRe.lastIndex = end + 1;
+    if (attrs.trimEnd().endsWith('/')) continue;
+    const found = classRe.exec(attrs);
+    const value = found ? found.slice(1).find((v) => v !== undefined) : '';
+    stack.push({ name, classes: value.split(/\s+/).filter(Boolean) });
+  }
+  return stack.flatMap((el) => el.classes);
 }
 
 /**
@@ -370,7 +442,7 @@ export function extractStaticInlineSvgs(repoRoot, relFiles, metaByName = {}, svg
       const inner = m[2];
       const pos = m.index ?? 0;
 
-      const normalizedInnerCheck = inner.replace(/=\{\s*(?:[\d.]+|['"][^'"]*['"])\s*\}/g, '=""');
+      const normalizedInnerCheck = inner.replace(/=\{\s*(?:-?[\d.]+|['"][^'"]*['"])\s*\}/g, '=""');
       if (/\{/.test(normalizedInnerCheck)) {
         skippedDynamic.push(rel);
         return;
@@ -384,14 +456,8 @@ export function extractStaticInlineSvgs(repoRoot, relFiles, metaByName = {}, svg
         name = `${rawName} (${nextIdx})`;
       }
 
-      // Find nearest parent element className preceding `<svg` (wide enough for sibling controls).
-      const beforeSlice = text.slice(Math.max(0, pos - 800), pos);
-      const classMatches = [...beforeSlice.matchAll(/className\s*=\s*(?:"([^"]+)"|'([^']+)'|\{`([^`]+)`\})/g)];
-      const parentClasses = classMatches.length
-        ? (classMatches[classMatches.length - 1][1] || classMatches[classMatches.length - 1][2] || classMatches[classMatches.length - 1][3] || '')
-          .split(/\s+/)
-          .filter(Boolean)
-        : [];
+      // Only elements that actually enclose the svg can style it through `.name svg`.
+      const parentClasses = findAncestorClassNames(text, pos);
 
       const meta = metaByName[name] ?? metaByName[baseName] ?? {};
       let cssAttrs = {};

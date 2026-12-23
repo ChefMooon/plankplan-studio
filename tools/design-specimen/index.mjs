@@ -10,6 +10,8 @@ import {
   extractHardcodedColors,
   extractLoadedFontFaces,
   extractLinkedFonts,
+  extractStylesheetHrefs,
+  loadCssWithImports,
   hasOpaqueFontLinks,
   extractImportedFontPackages,
   extractDeclaredFonts,
@@ -26,13 +28,14 @@ import {
   listSourceFiles,
 } from './css-extract.mjs';
 import { evaluateContrastPairs } from './contrast.mjs';
+import { readBuiltCss } from './built-css.mjs';
 import {
   extractPackageIconImports,
   renderPackageIcons,
   extractSvgFiles,
   extractStaticInlineSvgs,
 } from './icons-extract.mjs';
-import { measureTypography, measureIconSizes, checkBuiltAppFreshness } from './measure.mjs';
+import { measureTypography, measureIconSizes, checkBuiltAppFreshness, needsBuiltApp } from './measure.mjs';
 import { renderSpecimenHtml } from './render.mjs';
 import { diffLines } from './diff.mjs';
 
@@ -196,19 +199,22 @@ export async function buildSpecimen(repoRoot, options = {}) {
   const outputPath = path.resolve(repoRoot, options.outputPath || config.output);
 
   // 1. CSS & tokens
-  const { files: cssFiles } = readOptionalFiles(repoRoot, config.sources?.cssFiles);
-  const cssTexts = cssFiles.map((f) => fs.readFileSync(f.absPath, 'utf8'));
+  const listedCss = readOptionalFiles(repoRoot, config.sources?.cssFiles);
+  const { texts: cssTexts, files: cssFiles, missing: missingImports } = loadCssWithImports(repoRoot, listedCss.files);
   const cssRules = parseCssRules(cssTexts);
   const svgCssRules = extractSvgCssRules(cssTexts);
 
   const tokenFileAbs = path.join(repoRoot, config.css?.tokenFile || 'src/index.css');
   const tokenCss = fs.existsSync(tokenFileAbs) ? fs.readFileSync(tokenFileAbs, 'utf8') : '';
-  const tokens = extractTokens(tokenCss, config.css?.tokenPrefix || '--', {
+  const tokenOptions = {
     lightSelector: config.css?.lightSelector,
     darkSelector: config.css?.darkSelector,
     baseDir: path.dirname(tokenFileAbs),
-  });
-  const tokenMaps = resolveTokenMap(tokens);
+    rootDir: repoRoot,
+  };
+  const tokens = extractTokens(tokenCss, config.css?.tokenPrefix || '--', tokenOptions);
+  // Tokens may refer to custom properties outside the prefix, so resolve against all of them.
+  const tokenMaps = resolveTokenMap(extractTokens(tokenCss, '--', tokenOptions));
 
   const indexHtmlPath = path.join(repoRoot, 'index.html');
   const indexHtmlText = fs.existsSync(indexHtmlPath) ? fs.readFileSync(indexHtmlPath, 'utf8') : '';
@@ -221,15 +227,16 @@ export async function buildSpecimen(repoRoot, options = {}) {
   const codeFiles = srcFiles.filter((f) => /\.(tsx?|jsx?)$/.test(f.relPath));
 
   const { files: fontCssFiles, missing: missingFontCssFiles } = readOptionalFiles(repoRoot, config.css?.fontCssFiles);
-  const missingFiles = [...missingFontCssFiles];
+  const missingFiles = [...listedCss.missing, ...missingImports, ...missingFontCssFiles];
+  if (config.css?.tokenFile && !fs.existsSync(tokenFileAbs)) missingFiles.push(config.css.tokenFile);
   const opaqueFontLink = hasOpaqueFontLinks(indexHtmlText);
   const loadedFonts = Array.from(new Set([
     ...extractLoadedFontFaces([
-      ...fontCssFiles.map((f) => fs.readFileSync(f.absPath, 'utf8')),
+      ...loadCssWithImports(repoRoot, fontCssFiles).texts,
       ...cssTexts,
     ]),
     ...extractLinkedFonts(indexHtmlText),
-    ...extractImportedFontPackages(codeFiles, cssTexts),
+    ...extractImportedFontPackages(codeFiles, cssFiles.map((f) => fs.readFileSync(f.absPath, 'utf8'))),
   ])).sort();
 
   const definedVars = extractAllDefinedVars(cssTexts);
@@ -352,38 +359,21 @@ export async function buildSpecimen(repoRoot, options = {}) {
   );
   const inlineIcons = [...handListedInline, ...autoInline.extracted];
 
-  const resolvedSpecimenLinks = (() => {
-    const useBuilt = config.css?.useBuiltCss === true || !(config.css?.specimenLinks?.length);
-    if (useBuilt) {
-      const builtIndex = path.resolve(repoRoot, config.builtAppDir || 'dist', 'index.html');
-      if (fs.existsSync(builtIndex)) {
-        const builtHtml = fs.readFileSync(builtIndex, 'utf8');
-        const links = [];
-        for (const m of builtHtml.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi)) {
-          const href = m[1];
-          if (/^https?:\/\//i.test(href)) {
-            links.push(href);
-            continue;
-          }
-          const absCss = path.resolve(repoRoot, config.builtAppDir || 'dist', href.replace(/^\/+/, ''));
-          if (fs.existsSync(absCss)) {
-            links.push(path.relative(path.dirname(outputPath), absCss).replace(/\\/g, '/'));
-          }
-        }
-        if (links.length > 0) return links;
-      }
-    }
-    return config.css?.specimenLinks || [];
-  })();
+  const useBuilt = config.css?.useBuiltCss === true || !(config.css?.specimenLinks?.length);
+  const built = useBuilt ? readBuiltCss(repoRoot, config, outputPath, extractStylesheetHrefs) : null;
+  const specimenCss = built && (built.styles.length || built.links.length)
+    ? { specimenLinks: built.links, specimenStyles: built.styles }
+    : { specimenLinks: config.css?.specimenLinks || [], specimenStyles: [] };
 
   const html = renderSpecimenHtml({
     config: {
       ...config,
-      css: { ...config.css, specimenLinks: resolvedSpecimenLinks },
+      css: { ...config.css, ...specimenCss },
     },
     content,
     data: {
       tokens,
+      tokenMaps,
       undefinedVars,
       hardcoded,
       weightsUsed,
@@ -393,7 +383,6 @@ export async function buildSpecimen(repoRoot, options = {}) {
       unconfirmedFonts,
       unreferencedAssets,
       contrastResults,
-      resolvedPairs,
       packageIcons,
       svgFileGroups,
       inlineIcons,
@@ -428,8 +417,9 @@ export async function buildSpecimen(repoRoot, options = {}) {
       fontSizeMismatches,
       measuredTargets: Object.values(measurements).filter((m) => m.found).length,
       measuredTotal: Object.keys(measurements).length,
-      contrastFailuresLight: contrastResults.filter((r) => !r.lightPass).length,
-      contrastFailuresDark: contrastResults.filter((r) => !r.darkPass).length,
+      contrastFailuresLight: contrastResults.filter((r) => r.lightFail).length,
+      contrastFailuresDark: contrastResults.filter((r) => r.darkFail).length,
+      contrastUnknown: contrastResults.filter((r) => r.unknown).map((r) => r.label),
     },
   };
 }
@@ -438,7 +428,7 @@ export async function verifySpecimen(repoRoot, options = {}) {
   const configPath = path.resolve(repoRoot, options.configPath || 'design/specimen.config.json');
   const config = readJson(configPath);
   const staleIssues = [];
-  if (!options.skipMeasure && !options.measurements) {
+  if (needsBuiltApp(repoRoot, config, options)) {
     const freshness = checkBuiltAppFreshness(repoRoot, config);
     if (!freshness.fresh) staleIssues.push(freshness.reason);
   }
@@ -446,7 +436,7 @@ export async function verifySpecimen(repoRoot, options = {}) {
   const result = await buildSpecimen(repoRoot, options);
   const extraIssues = [
     ...staleIssues,
-    ...result.stats.missingFiles.map((f) => `Configured font/preflight file not found: ${f}`),
+    ...result.stats.missingFiles.map((f) => `Configured file not found: ${f}`),
     ...result.stats.handListedIssues,
     ...result.stats.unlistedInlineFiles.map((f) => `Unlisted inline SVG component found in source: ${f}`),
   ];
@@ -514,6 +504,9 @@ async function main() {
     if (stats.unknownContentKeys?.length > 0) {
       console.warn(`  Unknown content keys (${stats.unknownContentKeys.length}): ${stats.unknownContentKeys.join(', ')}`);
     }
+    if (stats.contrastUnknown?.length > 0) {
+      console.warn(`  Contrast pairs that could not be computed (${stats.contrastUnknown.length}): ${stats.contrastUnknown.join(', ')}`);
+    }
     if (stats.inlineSkippedDynamic?.length > 0) {
       console.warn(`  Skipped dynamic inline SVGs (${stats.inlineSkippedDynamic.length}): ${stats.inlineSkippedDynamic.join(', ')}`);
     }
@@ -561,8 +554,19 @@ async function main() {
   logDiagnostics(res.stats);
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isMain) {
+// Node reports the real path for this module but keeps the link path in argv, so compare
+// real paths: the tool is often reached through a symlink or junction.
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync.native(path.resolve(process.argv[1]))
+      === fs.realpathSync.native(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMainModule()) {
   main().catch((err) => {
     console.error(err);
     process.exit(1);

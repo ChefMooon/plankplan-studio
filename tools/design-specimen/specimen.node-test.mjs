@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
   extractTokens,
@@ -24,17 +26,26 @@ import {
   extractCssPropertyValue,
   splitCssDeclarations,
   expandCssImports,
+  applyLayerOrder,
 } from './css-extract.mjs';
 import { contrastRatio, evaluateContrastPairs, parseColor, resolveColorValue } from './contrast.mjs';
 import {
   extractPackageIconImports,
   extractSvgFiles,
   extractStaticInlineSvgs,
+  findAncestorClassNames,
+  renderPackageIcons,
 } from './icons-extract.mjs';
 import { diffLines } from './diff.mjs';
 import { buildSpecimen, verifySpecimen, parseCliArgs } from './index.mjs';
-import { renderSpecimenHtml } from './render.mjs';
-import { checkBuiltAppFreshness } from './measure.mjs';
+import { renderSpecimenHtml, swapIcon } from './render.mjs';
+import {
+  checkBuiltAppFreshness,
+  launchOptions,
+  measureIconSizes,
+  measureTypography,
+  scenarioChain,
+} from './measure.mjs';
 
 const toolsDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -797,8 +808,8 @@ test('missing fontCssFiles and preflightPath are reported and fail verifySpecime
 
     const ver = await verifySpecimen(dir, { skipMeasure: true });
     assert.equal(ver.ok, false);
-    assert.match(ver.diff, /Configured font\/preflight file not found: node_modules\/missing-font-pkg\/index\.css/);
-    assert.match(ver.diff, /Configured font\/preflight file not found: node_modules\/missing-tailwind\/preflight\.css/);
+    assert.match(ver.diff, /Configured file not found: node_modules\/missing-font-pkg\/index\.css/);
+    assert.match(ver.diff, /Configured file not found: node_modules\/missing-tailwind\/preflight\.css/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -906,7 +917,7 @@ test('renderSpecimenHtml avoids empty id/aria-labelledby and buildSpecimen repor
   }
 });
 
-test('point 1: samples use built app CSS when useBuiltCss is true', async () => {
+test('point 1: samples use the built app CSS when useBuiltCss is true', async () => {
   const dir = makeSecondProjectFixture();
   try {
     fs.mkdirSync(path.join(dir, 'dist/assets'), { recursive: true });
@@ -922,7 +933,8 @@ test('point 1: samples use built app CSS when useBuiltCss is true', async () => 
     fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
 
     const built = await buildSpecimen(dir, { skipMeasure: true });
-    assert.match(built.html, /href="\.\.\/dist\/assets\/index-abc123\.css"/);
+    assert.match(built.html, /<style data-built-css>\n\.built \{ color: #000; \}/);
+    assert.doesNotMatch(built.html, /dist\/assets/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -992,7 +1004,7 @@ test('point 3: font detection handles @fontsource imports, Bunny/Fontshare links
   }
 });
 
-test('point 4: contrast resolves chained vars, named colors, hsl, oklch, semi-transparent bg, and marks uncomputable non-FAIL', () => {
+test('point 4: contrast resolves chained vars, named colors, hsl, oklch, semi-transparent bg, and marks uncomputable pairs unknown', () => {
   const tokenMap = { '--a': 'var(--b)', '--b': 'var(--c)', '--c': '#111111' };
   assert.equal(resolveColorValue('var(--a)', tokenMap), '#111111');
   assert.deepEqual(parseColor('white'), { r: 255, g: 255, b: 255, a: 1 });
@@ -1006,22 +1018,22 @@ test('point 4: contrast resolves chained vars, named colors, hsl, oklch, semi-tr
     { id: 'bad', label: 'Uncomputable', lightFg: 'color-mix(in srgb, red 50%, blue)', lightBg: '#fff', darkFg: '#fff', darkBg: '#000', kind: 'normal' },
   ], { light: {}, dark: {} });
   assert.equal(evald[0].lightComputable, false);
-  assert.equal(evald[0].lightPass, true);
+  assert.equal(evald[0].lightPass, false);
+  assert.equal(evald[0].lightFail, false);
+  assert.equal(evald[0].unknown, true);
 });
 
-test('point 5: measure config supports configurable browser channel defaulting to msedge', () => {
-  const measureSrc = fs.readFileSync(path.join(toolsDir, 'measure.mjs'), 'utf8');
-  assert.match(measureSrc, /config\.measure\?\.channel\s*===\s*undefined\s*\?\s*'msedge'\s*:\s*config\.measure\.channel/);
-  assert.match(measureSrc, /config\.measure\?\.measureDark/);
+test('point 5: the measurement browser channel is configurable and defaults to msedge', () => {
+  assert.deepEqual(launchOptions({}), { channel: 'msedge', headless: true });
+  assert.deepEqual(launchOptions({ measure: { channel: 'chrome-beta' } }), { channel: 'chrome-beta', headless: true });
+  assert.deepEqual(launchOptions({ measure: { channel: null } }), { headless: true });
 });
 
-test('point 6: primaryFontLabel takes precedence, no hardcoded 180deg icon rotation, and compound/invalid when expressions behave strictly', async () => {
-  const renderSrc = fs.readFileSync(path.join(toolsDir, 'render.mjs'), 'utf8');
-  assert.doesNotMatch(renderSrc, /rotate\(180deg\)/);
-  assert.match(renderSrc, /config\.css\?\.primaryFontLabel\s*\|\|\s*loadedFonts\[0\]/);
-
+test('point 6: primaryFontLabel takes precedence, and compound/invalid when expressions behave strictly', async () => {
   const dir = makeSecondProjectFixture();
   try {
+    const first = await buildSpecimen(dir, { skipMeasure: true });
+    assert.match(first.html, /<dt>Family<\/dt><dd>Acme Sans<\/dd>/);
     const contentPath = path.join(dir, 'design/specimen-content.json');
     const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
     content.findings = [{
@@ -1035,6 +1047,369 @@ test('point 6: primaryFontLabel takes precedence, no hardcoded 180deg icon rotat
     content.findings[0].items[0].when = 'counts.undefinedVars === ???';
     fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
     await assert.rejects(() => buildSpecimen(dir, { skipMeasure: true }), /Unsupported "when" expression syntax/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function makeFiles(files) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'specimen-case-'));
+  for (const [rel, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), typeof text === 'string' ? text : JSON.stringify(text), 'utf8');
+  }
+  return dir;
+}
+
+function makeProject({ config = {}, content = {}, files = {} } = {}) {
+  return makeFiles({
+    'package.json': { name: 'case', version: '1.0.0' },
+    'src/index.css': ':root { --ink: #111111; }',
+    'design/specimen.config.json': {
+      output: 'docs/s.html',
+      sources: { cssFiles: ['src/index.css'], codeDirs: ['src'] },
+      css: { tokenFile: 'src/index.css', specimenLinks: ['../src/index.css'] },
+      ...config,
+    },
+    'design/specimen-content.json': { title: 'Case', ...content },
+    ...files,
+  });
+}
+
+/** Browser tests borrow whatever Playwright is installed around the tool, if any. */
+async function findBrowser() {
+  try {
+    const entry = createRequire(import.meta.url).resolve('playwright');
+    const mod = await import(pathToFileURL(entry).href);
+    const chromium = mod.chromium || mod.default.chromium;
+    await (await chromium.launch(launchOptions({}))).close();
+    return { entry, chromium };
+  } catch {
+    return null;
+  }
+}
+
+const usePlaywright = (entry) => ({
+  'node_modules/playwright/package.json': { name: 'playwright', version: '0.0.0', main: 'index.js' },
+  'node_modules/playwright/index.js': `module.exports = require(${JSON.stringify(entry)});`,
+});
+
+const contrastProject = () => makeProject({
+  config: {
+    colours: {
+      contrastPairs: [
+        { label: 'Grey on white', lightFg: 'var(--grey)', lightBg: 'white', darkFg: 'var(--grey)', darkBg: 'white', kind: 'normal' },
+        { label: 'Unknown mix', lightFg: 'color-mix(in srgb, red 50%, blue)', lightBg: '#fff', darkFg: '#000', darkBg: '#fff', kind: 'normal' },
+      ],
+    },
+  },
+  files: { 'src/index.css': ':root { --grey: hsl(0 0% 70%); }' },
+});
+
+test('the page shows the build-time contrast results and never counts an unknown pair as passing', async () => {
+  const dir = contrastProject();
+  try {
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.equal(built.stats.contrastFailuresLight, 1);
+    assert.deepEqual(built.stats.contrastUnknown, ['Unknown mix']);
+    const rows = built.html.split('\n').filter((line) => /<tr( class="passes")?><td>(Grey on white|Unknown mix)/.test(line));
+    assert.equal(rows.length, 2);
+    assert.ok(rows.every((row) => !row.includes('class="passes"')), 'neither row may be folded away as passing');
+    assert.match(rows[0], /2\.\d\d:1<\/span><span class="specimen-contrast-badge is-fail">FAIL/);
+    assert.match(rows[1], /n\/a<\/span><span class="specimen-contrast-badge is-unknown">N\/A/);
+    assert.match(built.html, /1 contrast pair could not be computed and is not counted as passing\./);
+    assert.doesNotMatch(built.html, /contrast pairs? pass WCAG AA/);
+    assert.doesNotMatch(built.html, /parseColor/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('stylesheet links are read whatever order their attributes are in', () => {
+  const google = '<link href="https://fonts.googleapis.com/css2?family=Roboto&amp;family=Open+Sans:wght@400" rel="stylesheet">';
+  assert.deepEqual(extractLinkedFonts(google), ['Open Sans', 'Roboto']);
+  assert.equal(hasOpaqueFontLinks('<link href="https://use.typekit.net/abc.css" rel="stylesheet">'), true);
+  assert.deepEqual(extractLinkedFonts('<link href="https://fonts.googleapis.com" rel="preconnect">'), []);
+  assert.deepEqual(extractLinkedFonts(`<!-- ${google} -->`), []);
+});
+
+test('the CLI still runs when it is reached through a symlink or junction', () => {
+  const dir = makeProject({ files: { 'docs/s.html': 'stale' } });
+  const linkRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'specimen-link-'));
+  const link = path.join(linkRoot, 'tool');
+  fs.symlinkSync(toolsDir, link, 'junction');
+  try {
+    const run = spawnSync(process.execPath, [path.join(link, 'index.mjs'), 'verify', '--root', dir, '--skip-measure'], { encoding: 'utf8' });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /design:verify FAILED/);
+  } finally {
+    fs.unlinkSync(link);
+    fs.rmdirSync(linkRoot);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('swapIcon rotates each svg of an icon by its own amount', () => {
+  const svg = (size) => ({
+    attrs: { width: size, height: size },
+    style: {},
+    getAttribute(name) { return this.attrs[name]; },
+    setAttribute(name, value) { this.attrs[name] = value; },
+    cloneNode() { return svg(this.attrs.width); },
+  });
+  const target = svg('24');
+  const up = swapIcon(svg('16'), target, [180, 0], 0);
+  assert.equal(up.style.transform, 'rotate(180deg)');
+  assert.equal(up.attrs.width, '16');
+  assert.equal(swapIcon(svg('16'), target, [180, 0], 1).style.transform, undefined);
+  assert.equal(swapIcon(svg('16'), target, 90, 1).style.transform, 'rotate(90deg)');
+  assert.equal(swapIcon(svg('16'), null, [180, 0], 0).attrs.width, '16');
+});
+
+test('in the browser the chevron preview rotates and a failing pair stays visible', async (t) => {
+  const browserInfo = await findBrowser();
+  if (!browserInfo) return t.skip('no Playwright browser available');
+  const chevron = (d) => `<svg width="16" height="16" viewBox="0 0 16 16"><path d="${d}"/></svg>`;
+  const dir = contrastProject();
+  const contentPath = path.join(dir, 'design/specimen-content.json');
+  fs.writeFileSync(contentPath, JSON.stringify({
+    title: 'Case',
+    icons: {
+      inlineHandListed: [
+        { name: 'Pair', size: 16, svgs: [chevron('M1 9l4-4'), chevron('M1 5l4 4')] },
+        { name: 'Caret', size: 16, svg: chevron('M2 2l2 2') },
+      ],
+    },
+    decisions: {
+      items: [{ key: 'c', title: 'Chevrons', heading: 'Chevrons', sampleHtml: '<div data-icon-swap="proposed"></div>' }],
+      proposalIconSwap: { targetIcon: 'Caret', rows: [['Scroll', 'Pair', [180, 0]]] },
+    },
+  }));
+  const browser = await browserInfo.chromium.launch(launchOptions({}));
+  try {
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    const file = path.join(dir, 'docs/s.html');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, built.html);
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(pathToFileURL(file).href);
+    const transforms = await page.$$eval('.specimen-proposed [data-icon-swap] svg', (all) => all.map((el) => el.style.transform));
+    assert.deepEqual(transforms, ['rotate(180deg)', '']);
+    assert.equal(await page.locator('#contrast-table tr', { hasText: 'Grey on white' }).isVisible(), true);
+    assert.equal(await page.locator('#contrast-table tr', { hasText: 'Unknown mix' }).isVisible(), true);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('cascade layers lose to unlayered rules and keep their declared order', () => {
+  const value = (css) => extractCssPropertyValue(parseCssRules([css]), '.x', 'color');
+  assert.equal(value('@layer base { .x { color: #f00 } } .x { color: #000 }'), '#000');
+  assert.equal(value('@layer a, b; @layer b { .x { color: #00f } } @layer a { .x { color: #0f0 } }'), '#00f');
+  assert.equal(value('@layer a { .x { color: #f00 } @layer deep { .x { color: #0f0 } } }'), '#f00');
+  assert.equal(extractCssPropertyValue(parseCssRules(['@layer base { .x { color: red } }', '.x { color: blue }']), '.x', 'color'), 'blue');
+  assert.equal(extractTokens('@layer base { :root { --a: red } } :root { --a: blue }', '--')[0].light, 'blue');
+  assert.match(applyLayerOrder('.y { content: "}" } @layer a { .z { content: "{" } }'), /\.z[\s\S]*\.y/);
+});
+
+test('dark-scheme queries stay dark whatever their media type, layer or root selector', () => {
+  const token = (dark) => extractTokens(`:root { --a: white; }\n${dark}`, '--')[0];
+  const expected = { name: '--a', light: 'white', dark: 'black' };
+  assert.deepEqual(token('@media screen and (prefers-color-scheme: dark) {\n  :root { --a: black; }\n}'), expected);
+  assert.deepEqual(token('@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --a: black; } }'), expected);
+  assert.deepEqual(token('@layer base { @media (prefers-color-scheme: dark) { :root { --a: black; } } }'), expected);
+  assert.deepEqual(token('@media (prefers-color-scheme: dark) { :root { --a: grey; } } .dark { --a: black; }'), expected);
+});
+
+test('local @imports are read for variables, fonts, tokens and rules', async () => {
+  const dir = makeProject({
+    config: { colours: { contrastPairs: [{ label: 'Body', lightFg: { selector: '.body', prop: 'color' }, lightBg: '#fff', darkFg: '#fff', darkBg: '#000', kind: 'normal' }] } },
+    files: {
+      'src/index.css': '@import \'./theme.css\';\n@import "fonts.css" layer(base);\n@import "tailwindcss";\nbody { color: var(--brand); font-family: \'Imported Face\', sans-serif; }\n',
+      'src/theme.css': ':root { --brand: #123456; }\n.body { color: var(--brand); }\n.gap { color: var(--nope); }\n',
+      'src/fonts.css': '@font-face { font-family: \'Imported Face\'; src: url(a.woff2); }\n',
+    },
+  });
+  try {
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.equal(built.stats.tokens, 1);
+    assert.equal(built.stats.undefinedVars, 1);
+    assert.match(built.html, /--nope<\/code> \(<code>src\/theme\.css:3/);
+    assert.deepEqual(built.stats.unloadedFonts, []);
+    assert.equal(built.stats.contrastFailuresLight, 0);
+    assert.deepEqual(built.stats.contrastUnknown, []);
+    assert.deepEqual(built.stats.missingFiles, []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('missing configured and imported CSS files are reported', async () => {
+  const dir = makeProject({
+    config: { sources: { cssFiles: ['src/index.css', 'src/gone.css'], codeDirs: ['src'] }, css: { tokenFile: 'src/tokens.css', specimenLinks: ['../src/index.css'] } },
+    files: { 'src/index.css': '@import "./also-gone.css";' },
+  });
+  try {
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.deepEqual(built.stats.missingFiles, ['src/gone.css', './also-gone.css (imported from src/index.css)', 'src/tokens.css']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('verify needs no build when nothing reads the built app', async () => {
+  const dir = makeProject();
+  try {
+    const built = await buildSpecimen(dir);
+    fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'docs/s.html'), built.html);
+    const result = await verifySpecimen(dir);
+    assert.equal(result.ok, true, result.diff);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('built CSS is inlined so the page needs nothing from the build folder', async () => {
+  const dir = makeProject({
+    config: { css: { tokenFile: 'src/index.css', useBuiltCss: true } },
+    files: {
+      'public/grain.svg': '<svg/>',
+      'dist/grain.svg': '<svg/>',
+      'dist/index.html': '<link href="/app/assets/index-AAAAAAAA.css" rel="stylesheet">',
+      'dist/assets/index-AAAAAAAA.css': '.a { src: url(/app/assets/face-BBBBBBBB.woff2); background: url("/app/grain.svg"); }',
+      'dist/assets/route-CCCCCCCC.css': '.lazy { color: red }',
+      'dist/assets/face-BBBBBBBB.woff2': 'font',
+    },
+  });
+  try {
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.match(built.html, /url\("data:font\/woff2;base64,Zm9udA=="\)/);
+    assert.match(built.html, /url\("\.\.\/public\/grain\.svg"\)/);
+    assert.ok(built.html.indexOf('.a {') < built.html.indexOf('.lazy {'));
+    assert.doesNotMatch(built.html, /dist\/|\/app\/assets/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('token swatches show the dark value of a media-query theme', async () => {
+  const dir = makeProject({
+    files: { 'src/index.css': ':root { --a: #ffffff; --b: var(--a); }\n@media (prefers-color-scheme: dark) { :root { --a: #000000; } }\n' },
+  });
+  try {
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.match(built.html, /<td data-cell="light">[^\n]*?<code>#ffffff<\/code>[^\n]*?<td data-cell="dark">[^\n]*?<code>#000000<\/code>/);
+    assert.match(built.html, /data-token="--b"[^\n]*?<td data-cell="dark">[^\n]*?<code>#000000<\/code>/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('only enclosing elements lend their class names to an inline svg', () => {
+  const text = `
+function Toolbar() { return <div className="tiny"><i className="x" /></div>; }
+function Logo() {
+  const [n] = useState<string>('');
+  return (
+    <div className="outer">
+      <span className="sibling">a</span>
+      <button onClick={() => n > 1} className={\`inner \${n}\`}>
+        <img className="self" />
+        <svg viewBox="0 0 4 4" />
+      </button>
+    </div>
+  );
+}`;
+  const classes = findAncestorClassNames(text, text.indexOf('<svg'));
+  assert.equal(classes[0], 'outer');
+  assert.equal(classes[1], 'inner');
+  for (const other of ['tiny', 'x', 'sibling', 'self']) assert.ok(!classes.includes(other), other);
+});
+
+test('camelCase SVG attributes and negative numbers are converted', () => {
+  const dir = makeFiles({
+    'src/G.tsx': 'export const G = () => <svg viewBox="0 0 4 4"><stop stopColor="red" stopOpacity={0.5} /><path strokeDashoffset={-2} textAnchor="middle" /></svg>;',
+  });
+  try {
+    const [icon] = extractStaticInlineSvgs(dir, ['src/G.tsx']).extracted;
+    assert.match(icon.svg, /stop-color="red" stop-opacity="0\.5"/);
+    assert.match(icon.svg, /stroke-dashoffset="-2" text-anchor="middle"/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('package icons are rendered with the target repo\'s React and icon package', async () => {
+  const dir = makeFiles({
+    'package.json': { name: 'case' },
+    'node_modules/react/index.js': 'exports.createElement = (component, props) => component(props);',
+    'node_modules/react-dom/server.js': 'exports.renderToStaticMarkup = (markup) => markup;',
+    'node_modules/fake-icons/package.json': { name: 'fake-icons', version: '9.9.9', main: 'index.js' },
+    'node_modules/fake-icons/index.js': 'exports.Foo = (p) => `<svg data-from="target" width="${p.size}"></svg>`;',
+  });
+  try {
+    const result = await renderPackageIcons(dir, { packageName: 'fake-icons', defaultSize: 14 }, [{ name: 'Foo', sizes: [], weights: [], files: [] }]);
+    assert.equal(result.version, 'v9.9.9');
+    assert.equal(result.icons[0].svg, '<svg data-from="target" width="14"></svg>');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('an icon target scenario includes the scenarios it continues from', async () => {
+  const scenarios = [{ id: 'a' }, { id: 'b' }, { id: 'c', continueFrom: 'b' }, { id: 'd', continueFrom: 'c' }];
+  assert.deepEqual(scenarioChain(scenarios, 'd').map((s) => s.id), ['b', 'c', 'd']);
+  assert.throws(() => scenarioChain(scenarios, 'typo'), /Unknown scenario "typo"/);
+  const dir = makeFiles({ 'dist/index.html': '' });
+  try {
+    await assert.rejects(
+      () => measureIconSizes(dir, { measure: { scenarios, iconSizes: [{ scenario: 'typo', selector: 'svg' }] } }),
+      /Unknown scenario "typo"/,
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('measurement in the browser runs scenario chains and records dark differences', async (t) => {
+  const browserInfo = await findBrowser();
+  if (!browserInfo) return t.skip('no Playwright browser available');
+  const dir = makeFiles({
+    'package.json': { name: 'case' },
+    ...usePlaywright(browserInfo.entry),
+    'dist/index.html': `<!doctype html><style>p { font-size: 12px; color: #000 } .dark p { font-size: 15px; color: #fff } svg { width: 22px }</style>
+<p>Text</p><button onclick="document.body.insertAdjacentHTML('beforeend', '<svg id=late></svg>')">Add</button>`,
+  });
+  const config = {
+    measure: {
+      measureDark: true,
+      scenarios: [
+        { id: 'open', route: '/', steps: [{ click: 'button' }], targets: [{ id: 'p', selector: 'p' }] },
+        { id: 'after', continueFrom: 'open', targets: [] },
+      ],
+      iconSizes: [{ scenario: 'after', selector: '#late', icons: ['Late'] }],
+    },
+  };
+  try {
+    assert.deepEqual(await measureIconSizes(dir, config), { Late: [22] });
+    const measured = await measureTypography(dir, config);
+    assert.equal(measured.p.fontSize, '12px');
+    assert.equal(measured.p.dark.fontSize, '15px');
+    const built = renderSpecimenHtml({
+      config: {},
+      content: { typography: { sections: [{ title: 'T', rows: [{ role: 'Body', measureId: 'p', sampleHtml: '' }] }] } },
+      data: {
+        tokens: [], undefinedVars: [], hardcoded: { cssLiterals: [], tsHexes: [] }, weightsUsed: [], loadedFonts: [],
+        contrastResults: [], packageIcons: [], svgFileGroups: [], inlineIcons: [], measurements: measured,
+      },
+    });
+    assert.match(built, /<span>dark size 15px<\/span>/);
+    assert.match(built, /<span>dark text rgb\(255, 255, 255\)<\/span>/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

@@ -72,20 +72,76 @@ export function splitCssDeclarations(block) {
 }
 
 /**
- * Recursively inline local `@import` rules from CSS files (skips remote/data URLs and cycles).
+ * Recursively inline local `@import` rules (skips remote, data and package imports, and cycles).
+ * `options.rootDir` resolves root-absolute targets, `options.onFile(absPath)` is called for
+ * each inlined file (imports before their importer) and `options.onMissing(target)` for
+ * relative imports that do not exist.
  */
-export function expandCssImports(cssText, baseDir, seen = new Set()) {
+export function expandCssImports(cssText, baseDir, seen = new Set(), options = {}) {
   if (!baseDir) return cssText;
-  return cssText.replace(/@import\s+(?:url\(\s*(['"]?)([^'")]+)\1\s*\)|(['"])([^'"]+)\3)\s*([^;]*);/gi, (full, _q1, u1, _q2, u2, rest) => {
+  const importRe = /@import\s+(?:url\(\s*(['"]?)([^'")]+)\1\s*\)|(['"])([^'"]+)\3)\s*([^;]*);/gi;
+  return stripCssComments(cssText).replace(importRe, (full, _q1, u1, _q2, u2, rest) => {
     const target = (u1 || u2 || '').trim();
-    if (!target || /^(?:https?:|data:|\/\/)/i.test(target)) return full;
-    if (!target.startsWith('.') && !target.startsWith('/')) return full;
-    const abs = path.resolve(baseDir, target);
-    if (!fs.existsSync(abs) || seen.has(abs)) return '';
+    if (!target || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target)) return full;
+    const rooted = target.startsWith('/');
+    const abs = rooted && options.rootDir
+      ? path.join(options.rootDir, target)
+      : path.resolve(baseDir, target);
+    const isFile = fs.existsSync(abs) && fs.statSync(abs).isFile();
+    if (!isFile) {
+      // A bare specifier that is not a sibling file is a package import; leave it alone.
+      if (!rooted && !target.startsWith('.')) return full;
+      options.onMissing?.(target);
+      return '';
+    }
+    if (seen.has(abs)) return '';
     seen.add(abs);
-    const inlined = expandCssImports(fs.readFileSync(abs, 'utf8'), path.dirname(abs), seen);
-    return rest && rest.trim() ? `@media ${rest.trim()} {\n${inlined}\n}` : inlined;
+    const inlined = expandCssImports(fs.readFileSync(abs, 'utf8'), path.dirname(abs), seen, options);
+    options.onFile?.(abs);
+    return wrapImport(inlined, rest);
   });
+}
+
+function wrapImport(css, conditions = '') {
+  let rest = conditions.trim();
+  if (!rest) return css;
+  const layer = /^layer(?:\(\s*([^)]*?)\s*\))?(?=\s|$)/i.exec(rest);
+  if (layer) rest = rest.slice(layer[0].length).trim();
+  const supports = /^supports\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/i.exec(rest);
+  if (supports) rest = rest.slice(supports[0].length).trim();
+  let out = css;
+  if (rest) out = `@media ${rest} {\n${out}\n}`;
+  if (supports) out = `@supports (${supports[1]}) {\n${out}\n}`;
+  if (layer) out = `@layer ${layer[1] || ''} {\n${out}\n}`;
+  return out;
+}
+
+/**
+ * Expand a list of CSS files and everything they import. Returns the cascade-ordered
+ * expanded `texts`, the `files` to analyse (imported files included, each once) and
+ * the relative imports that were `missing`.
+ */
+export function loadCssWithImports(repoRoot, cssFiles) {
+  const seen = new Set();
+  const files = new Map();
+  const missing = [];
+  const toRel = (abs) => path.relative(repoRoot, abs).replace(/\\/g, '/');
+  const texts = [];
+  for (const file of cssFiles) {
+    const abs = path.resolve(file.absPath);
+    if (seen.has(abs)) {
+      files.set(abs, file);
+      continue;
+    }
+    seen.add(abs);
+    texts.push(expandCssImports(fs.readFileSync(abs, 'utf8'), path.dirname(abs), seen, {
+      rootDir: repoRoot,
+      onFile: (imported) => files.set(imported, { absPath: imported, relPath: toRel(imported) }),
+      onMissing: (target) => missing.push(`${target} (imported from ${file.relPath})`),
+    }));
+    files.set(abs, file);
+  }
+  return { texts, files: Array.from(files.values()), missing };
 }
 
 function extractMatchingBlocks(css, headerRe) {
@@ -114,15 +170,64 @@ function extractMatchingBlocks(css, headerRe) {
   return { blocks, rest };
 }
 
-function unwrapLayerBlocks(css) {
-  let out = css;
-  let safety = 0;
-  while (/@layer\b[^{;]*\{/i.test(out) && safety < 20) {
-    safety += 1;
-    const { blocks, rest } = extractMatchingBlocks(out, /@layer\b[^{;]*\{/gi);
-    out = `${rest}\n${blocks.join('\n')}`;
+function findBlockEnd(css, openIndex) {
+  let depth = 1;
+  let quote = null;
+  for (let i = openIndex + 1; i < css.length; i += 1) {
+    const ch = css[i];
+    if (quote) {
+      if (ch === '\\') i += 1;
+      else if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '{') {
+      depth += 1;
+    } else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
   }
-  return out;
+  return css.length;
+}
+
+/**
+ * Unwrap `@layer` blocks and reorder them by cascade priority, lowest first: layers in
+ * first-declared order, each layer's sublayers before its own rules, unlayered rules last.
+ * The result can then be read as "the last declaration wins".
+ */
+export function applyLayerOrder(css) {
+  const makeNode = () => ({ layers: new Map(), own: '' });
+  const root = makeNode();
+  let anonymous = 0;
+  const child = (node, name) => name.split('.').map((part) => part.trim()).reduce((cur, part) => {
+    if (!cur.layers.has(part)) cur.layers.set(part, makeNode());
+    return cur.layers.get(part);
+  }, node);
+
+  const read = (text, node) => {
+    const re = /@layer\b([^{};]*)([{;])/gi;
+    let last = 0;
+    let m;
+    while ((m = re.exec(text))) {
+      node.own += text.slice(last, m.index);
+      const names = m[1].trim();
+      if (m[2] === ';') {
+        for (const name of names.split(',')) if (name.trim()) child(node, name.trim());
+        last = re.lastIndex;
+      } else {
+        const end = findBlockEnd(text, re.lastIndex - 1);
+        anonymous += 1;
+        read(text.slice(re.lastIndex, end), child(node, names || `(anonymous ${anonymous})`));
+        last = end + 1;
+        re.lastIndex = last;
+      }
+    }
+    node.own += text.slice(last);
+  };
+  const emit = (node) => [...Array.from(node.layers.values(), emit), node.own].join('\n');
+
+  read(css, root);
+  return emit(root);
 }
 
 /**
@@ -131,12 +236,16 @@ function unwrapLayerBlocks(css) {
  * Defaults to `:root` (light) and `.dark` (dark).
  */
 export function extractTokens(cssText, tokenPrefix = '--', options = {}) {
-  const expanded = options.baseDir ? expandCssImports(cssText, options.baseDir) : cssText;
-  const cleanedRaw = unwrapLayerBlocks(removeMediaPrint(stripCssComments(expanded)));
-  const { blocks: prefersDarkBlocks, rest: cleaned } = extractMatchingBlocks(
-    cleanedRaw,
-    /@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)\s*\{/gi,
+  const expanded = options.baseDir
+    ? expandCssImports(cssText, options.baseDir, new Set(), { rootDir: options.rootDir })
+    : cssText;
+  // Pull dark-scheme queries out before reordering layers, so a layered query stays dark.
+  const { blocks, rest } = extractMatchingBlocks(
+    removeMediaPrint(stripCssComments(expanded)),
+    /@media(?![^{};]*\bnot\b)[^{};]*\(\s*prefers-color-scheme\s*:\s*dark\s*\)[^{};]*\{/gi,
   );
+  const cleaned = applyLayerOrder(rest);
+  const prefersDarkBlocks = blocks.map(applyLayerOrder);
   const light = new Map();
   const dark = new Map();
 
@@ -145,9 +254,9 @@ export function extractTokens(cssText, tokenPrefix = '--', options = {}) {
   const darkSels = toList(options.darkSelector, ['.dark']);
   const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-  const applySelectorMap = (sourceCss, selectors, target) => {
+  const applySelectorMap = (sourceCss, selectors, target, suffix = '') => {
     for (const sel of selectors) {
-      const re = new RegExp(`(?:^|[}\\s,])${escapeRe(sel)}\\s*\\{([^}]+)\\}`, 'g');
+      const re = new RegExp(`(?:^|[{}\\s,;])${escapeRe(sel)}${suffix}\\s*\\{([^}]+)\\}`, 'g');
       for (const m of sourceCss.matchAll(re)) {
         for (const part of splitCssDeclarations(m[1])) {
           const colon = part.indexOf(':');
@@ -163,10 +272,16 @@ export function extractTokens(cssText, tokenPrefix = '--', options = {}) {
   };
 
   applySelectorMap(cleaned, lightSels, light);
-  applySelectorMap(cleaned, darkSels, dark);
+  // Explicit dark selectors are applied after the queries: they win on specificity.
   for (const block of prefersDarkBlocks) {
-    applySelectorMap(block, Array.from(new Set([':root', ...lightSels, ...darkSels])), dark);
+    applySelectorMap(
+      block,
+      Array.from(new Set([':root', 'html', ...lightSels, ...darkSels])),
+      dark,
+      '(?::(?:not|where|is)\\([^)]*\\))*',
+    );
   }
+  applySelectorMap(cleaned, darkSels, dark);
 
   const keys = Array.from(new Set([...light.keys(), ...dark.keys()])).sort();
   return keys.map((name) => ({
@@ -353,21 +468,39 @@ const GENERIC_FONTS = new Set([
 ]);
 
 /**
+ * Return the hrefs of stylesheet `<link>` tags, whatever order their attributes are in.
+ */
+export function extractStylesheetHrefs(htmlText = '') {
+  const hrefs = [];
+  const html = htmlText.replace(/<!--[\s\S]*?-->/g, '');
+  for (const tag of html.matchAll(/<link\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/gi)) {
+    const attrs = new Map();
+    for (const a of tag[1].matchAll(/([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+)))?/g)) {
+      attrs.set(a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? '');
+    }
+    const rel = (attrs.get('rel') || '').toLowerCase().split(/\s+/);
+    if (rel.includes('stylesheet') && attrs.get('href')) {
+      hrefs.push(attrs.get('href').replace(/&amp;/g, '&'));
+    }
+  }
+  return hrefs;
+}
+
+/**
  * Extract font family names loaded via stylesheet `<link>` tags in HTML
  * (Google Fonts, Bunny Fonts, Fontshare, or any external stylesheet with `family=`).
- * Also flags opaque external font stylesheet links (e.g. Typekit) where family names
- * cannot be determined statically.
  */
 export function extractLinkedFonts(htmlText = '') {
   const loaded = new Set();
-  for (const m of htmlText.matchAll(/<link\b[^>]*rel=["'][^"']*stylesheet[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>/gi)) {
-    const href = m[1].replace(/&amp;/g, '&');
+  for (const href of extractStylesheetHrefs(htmlText)) {
     if (!/fonts\.googleapis\.com|fonts\.bunny\.net|api\.fontshare\.com|[?&]family=/i.test(href)) continue;
     try {
       const url = new URL(href);
       for (const rawFamily of url.searchParams.getAll('family')) {
-        const name = rawFamily.split(':')[0].replace(/\+/g, ' ').trim();
-        if (name) loaded.add(name);
+        for (const family of rawFamily.split('|')) {
+          const name = family.split(':')[0].replace(/\+/g, ' ').trim();
+          if (name) loaded.add(name);
+        }
       }
       for (const rawF of url.searchParams.getAll('f[]')) {
         const name = rawF.split('@')[0].replace(/[-+]/g, ' ').trim();
@@ -383,8 +516,10 @@ export function extractLinkedFonts(htmlText = '') {
   return Array.from(loaded).sort();
 }
 
+/** External font stylesheets (e.g. Typekit) whose family names cannot be read statically. */
 export function hasOpaqueFontLinks(htmlText = '') {
-  return /<link\b[^>]*rel=["'][^"']*stylesheet[^"']*["'][^>]*href=["'][^"']*(?:use\.typekit\.net|fonts\.adobe\.com|fast\.fonts\.net|cloud\.typography\.com)[^"']*["'][^>]*>/i.test(htmlText);
+  return extractStylesheetHrefs(htmlText).some((href) =>
+    /use\.typekit\.net|fonts\.adobe\.com|fast\.fonts\.net|cloud\.typography\.com/i.test(href));
 }
 
 /**
@@ -528,8 +663,10 @@ export function removeMediaBlocks(css) {
  */
 export function parseCssRules(cssTexts) {
   const rules = [];
-  for (const css of cssTexts) {
-    const cleaned = unwrapLayerBlocks(removeMediaBlocks(stripCssComments(css)));
+  // Layer priority spans files, so order the whole stylesheet at once.
+  const joined = cssTexts.map((css) => removeMediaBlocks(stripCssComments(css))).join('\n');
+  const atStatementRe = /@(?:import|charset|namespace|custom-variant|source|plugin|config|reference)\b(?:"[^"]*"|'[^']*'|\((?:"[^"]*"|'[^']*'|[^()"']|\([^()]*\))*\)|[^;{}"'()])*;/gi;
+  for (const cleaned of [applyLayerOrder(joined).replace(atStatementRe, '')]) {
     for (const m of cleaned.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
       const rawSel = m[1].trim();
       if (!rawSel) continue;

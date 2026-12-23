@@ -616,6 +616,7 @@
       .specimen-colour-card { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--spec-border); border-radius: 12px; background: var(--spec-surface); font-size: 12px; line-height: 1.5; color: var(--spec-muted); }
       .specimen-colour-card h4 { margin: 0; font-size: 13px; font-weight: 700; color: var(--spec-heading); }
       .specimen-colour-card h5 { margin: 6px 0 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--spec-muted); }
+      .specimen-contrast-badge.is-unknown { background: var(--spec-warning-bg); color: var(--spec-warning-text); }
       .specimen-contrast-summary { margin: 0; font-size: 12px; font-weight: 600; color: var(--spec-heading); }
       .specimen-contrast-summary[hidden] { display: none; }
       .specimen-colour-card strong { color: var(--spec-text); }
@@ -1107,7 +1108,7 @@
         <div class="specimen-section" aria-labelledby="sec-colours-tokens">
           <div class="specimen-section-head">
             <h3 id="sec-colours-tokens">App Tokens (<code>--pp-*</code>)</h3>
-            <span>18 tokens in <code>src/index.css</code> · rendered live from computed CSS variables</span>
+            <span>18 tokens in <code>src/index.css</code> · values read from source</span>
           </div>
           <div class="specimen-colour-table-wrap">
             <table class="specimen-colour-table" id="colour-tokens-table">
@@ -1120,24 +1121,24 @@
                 </tr>
               </thead>
               <tbody>
-                <tr data-token="--pp-blue" data-light="#276a91" data-dark="#80badb"><td><code>--pp-blue</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Primary buttons, links, active tab underline, accent strokes</td></tr>
-                <tr data-token="--pp-border" data-light="#d3e0e8" data-dark="#344854"><td><code>--pp-border</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Dividers, card outlines, input/button borders</td></tr>
-                <tr data-token="--pp-canvas" data-light="#eff4f7" data-dark="#111a20"><td><code>--pp-canvas</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Page background (<code>body</code>), Cutlist link text in dark mode</td></tr>
-                <tr data-token="--pp-danger" data-light="#8b332b" data-dark="#f0a39a"><td><code>--pp-danger</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Field errors, delete/remove actions, delete confirm background</td></tr>
-                <tr data-token="--pp-danger-bg" data-light="#fff8f7" data-dark="#3b2829"><td><code>--pp-danger-bg</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Destructive button background in dark mode and hover fills</td></tr>
-                <tr data-token="--pp-danger-border" data-light="#d9aaa5" data-dark="#754a49"><td><code>--pp-danger-border</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Destructive button border</td></tr>
-                <tr data-token="--pp-focus" data-light="#173b56" data-dark="#91c8e7"><td><code>--pp-focus</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Keyboard focus rings, drop markers, active segmented outline</td></tr>
-                <tr data-token="--pp-grid" data-light="rgb(39 106 145 / 8%)" data-dark="rgb(128 186 219 / 11%)"><td><code>--pp-grid</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Dark-mode viewport background grid lines</td></tr>
-                <tr data-token="--pp-hover" data-light="#eaf3f8" data-dark="#2b414e"><td><code>--pp-hover</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Button hover and theme-picker hover backgrounds</td></tr>
-                <tr data-token="--pp-input-bg" data-light="#fff" data-dark="#192830"><td><code>--pp-input-bg</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Number stepper, select triggers, dark-mode text inputs and textareas</td></tr>
-                <tr data-token="--pp-muted" data-light="#536b7a" data-dark="#a2b5c1"><td><code>--pp-muted</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Supporting copy, field labels, table headers, status text, inactive icons</td></tr>
-                <tr data-token="--pp-navy" data-light="#173b56" data-dark="#c1d8e5"><td><code>--pp-navy</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Headings, brand text, secondary button text, active nav tabs</td></tr>
-                <tr data-token="--pp-raised" data-light="#f2f7fa" data-dark="#22343e"><td><code>--pp-raised</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Nested panels, stock editors, settings rows, active segmented options, hover rows</td></tr>
-                <tr data-token="--pp-soft-blue" data-light="#e5f0f6" data-dark="#243a47"><td><code>--pp-soft-blue</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Active tab, cost total card, dark cut-diagram stock fill</td></tr>
-                <tr data-token="--pp-surface" data-light="#fbfdfe" data-dark="#1a2831"><td><code>--pp-surface</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Cards, panels, dialogs, popovers, tool rail, menus, secondary buttons</td></tr>
-                <tr data-token="--pp-text" data-light="#1e3342" data-dark="#e4edf2"><td><code>--pp-text</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Primary body copy, input values, active tab text</td></tr>
-                <tr data-token="--pp-warning-bg" data-light="#fff3d9" data-dark="#49391f"><td><code>--pp-warning-bg</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Warning banners, projection field badges</td></tr>
-                <tr data-token="--pp-warning-text" data-light="#694814" data-dark="#f1d294"><td><code>--pp-warning-text</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>Text inside warning banners and projection badges</td></tr>
+                <tr data-token="--pp-blue" data-light="#276a91" data-dark="#80badb"><td><code>--pp-blue</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #276a91"></i></span><code>#276a91</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #80badb"></i></span><code>#80badb</code></span></td><td>Primary buttons, links, active tab underline, accent strokes</td></tr>
+                <tr data-token="--pp-border" data-light="#d3e0e8" data-dark="#344854"><td><code>--pp-border</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #d3e0e8"></i></span><code>#d3e0e8</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #344854"></i></span><code>#344854</code></span></td><td>Dividers, card outlines, input/button borders</td></tr>
+                <tr data-token="--pp-canvas" data-light="#eff4f7" data-dark="#111a20"><td><code>--pp-canvas</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #eff4f7"></i></span><code>#eff4f7</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #111a20"></i></span><code>#111a20</code></span></td><td>Page background (<code>body</code>), Cutlist link text in dark mode</td></tr>
+                <tr data-token="--pp-danger" data-light="#8b332b" data-dark="#f0a39a"><td><code>--pp-danger</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #8b332b"></i></span><code>#8b332b</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #f0a39a"></i></span><code>#f0a39a</code></span></td><td>Field errors, delete/remove actions, delete confirm background</td></tr>
+                <tr data-token="--pp-danger-bg" data-light="#fff8f7" data-dark="#3b2829"><td><code>--pp-danger-bg</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #fff8f7"></i></span><code>#fff8f7</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #3b2829"></i></span><code>#3b2829</code></span></td><td>Destructive button background in dark mode and hover fills</td></tr>
+                <tr data-token="--pp-danger-border" data-light="#d9aaa5" data-dark="#754a49"><td><code>--pp-danger-border</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #d9aaa5"></i></span><code>#d9aaa5</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #754a49"></i></span><code>#754a49</code></span></td><td>Destructive button border</td></tr>
+                <tr data-token="--pp-focus" data-light="#173b56" data-dark="#91c8e7"><td><code>--pp-focus</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #173b56"></i></span><code>#173b56</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #91c8e7"></i></span><code>#91c8e7</code></span></td><td>Keyboard focus rings, drop markers, active segmented outline</td></tr>
+                <tr data-token="--pp-grid" data-light="rgb(39 106 145 / 8%)" data-dark="rgb(128 186 219 / 11%)"><td><code>--pp-grid</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: rgb(39 106 145 / 8%)"></i></span><code>rgb(39 106 145 / 8%)</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: rgb(128 186 219 / 11%)"></i></span><code>rgb(128 186 219 / 11%)</code></span></td><td>Dark-mode viewport background grid lines</td></tr>
+                <tr data-token="--pp-hover" data-light="#eaf3f8" data-dark="#2b414e"><td><code>--pp-hover</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #eaf3f8"></i></span><code>#eaf3f8</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #2b414e"></i></span><code>#2b414e</code></span></td><td>Button hover and theme-picker hover backgrounds</td></tr>
+                <tr data-token="--pp-input-bg" data-light="#fff" data-dark="#192830"><td><code>--pp-input-bg</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #fff"></i></span><code>#fff</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #192830"></i></span><code>#192830</code></span></td><td>Number stepper, select triggers, dark-mode text inputs and textareas</td></tr>
+                <tr data-token="--pp-muted" data-light="#536b7a" data-dark="#a2b5c1"><td><code>--pp-muted</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #536b7a"></i></span><code>#536b7a</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #a2b5c1"></i></span><code>#a2b5c1</code></span></td><td>Supporting copy, field labels, table headers, status text, inactive icons</td></tr>
+                <tr data-token="--pp-navy" data-light="#173b56" data-dark="#c1d8e5"><td><code>--pp-navy</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #173b56"></i></span><code>#173b56</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #c1d8e5"></i></span><code>#c1d8e5</code></span></td><td>Headings, brand text, secondary button text, active nav tabs</td></tr>
+                <tr data-token="--pp-raised" data-light="#f2f7fa" data-dark="#22343e"><td><code>--pp-raised</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #f2f7fa"></i></span><code>#f2f7fa</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #22343e"></i></span><code>#22343e</code></span></td><td>Nested panels, stock editors, settings rows, active segmented options, hover rows</td></tr>
+                <tr data-token="--pp-soft-blue" data-light="#e5f0f6" data-dark="#243a47"><td><code>--pp-soft-blue</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #e5f0f6"></i></span><code>#e5f0f6</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #243a47"></i></span><code>#243a47</code></span></td><td>Active tab, cost total card, dark cut-diagram stock fill</td></tr>
+                <tr data-token="--pp-surface" data-light="#fbfdfe" data-dark="#1a2831"><td><code>--pp-surface</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #fbfdfe"></i></span><code>#fbfdfe</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #1a2831"></i></span><code>#1a2831</code></span></td><td>Cards, panels, dialogs, popovers, tool rail, menus, secondary buttons</td></tr>
+                <tr data-token="--pp-text" data-light="#1e3342" data-dark="#e4edf2"><td><code>--pp-text</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #1e3342"></i></span><code>#1e3342</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #e4edf2"></i></span><code>#e4edf2</code></span></td><td>Primary body copy, input values, active tab text</td></tr>
+                <tr data-token="--pp-warning-bg" data-light="#fff3d9" data-dark="#49391f"><td><code>--pp-warning-bg</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #fff3d9"></i></span><code>#fff3d9</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #49391f"></i></span><code>#49391f</code></span></td><td>Warning banners, projection field badges</td></tr>
+                <tr data-token="--pp-warning-text" data-light="#694814" data-dark="#f1d294"><td><code>--pp-warning-text</code></td><td data-cell="light"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #694814"></i></span><code>#694814</code></span></td><td data-cell="dark"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: #f1d294"></i></span><code>#f1d294</code></span></td><td>Text inside warning banners and projection badges</td></tr>
               </tbody>
             </table>
           </div>
@@ -1146,10 +1147,10 @@
 
         <div class="specimen-section" aria-labelledby="sec-colours-contrast">
           <div class="specimen-section-head">
-            <h3 id="sec-colours-contrast">Contrast Ratios (WCAG 2.1 AA, Computed Live)</h3>
-            <span>Normal text ≥ 4.5:1 · Large text &amp; UI parts ≥ 3.0:1 · Computed in JS, not hard-coded</span>
+            <h3 id="sec-colours-contrast">Contrast Ratios (WCAG 2.1 AA)</h3>
+            <span>Normal text ≥ 4.5:1 · Large text &amp; UI parts ≥ 3.0:1 · Computed from source when this page is built</span>
           </div>
-          <p id="contrast-summary" class="specimen-contrast-summary"></p>
+          <p id="contrast-summary" class="specimen-contrast-summary" hidden></p>
           <div class="specimen-colour-table-wrap">
             <table class="specimen-colour-table" id="contrast-table">
               <thead>
@@ -1160,7 +1161,41 @@
                   <th>Dark</th>
                 </tr>
               </thead>
-              <tbody></tbody>
+              <tbody>
+                <tr class="passes"><td>Body text on canvas</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #1e3342; background: #eff4f7">Aa</span><span style="margin-left: 8px">11.79:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #e4edf2; background: #111a20">Aa</span><span style="margin-left: 8px">14.84:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Body text on surface</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #1e3342; background: #fbfdfe">Aa</span><span style="margin-left: 8px">12.81:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #e4edf2; background: #1a2831">Aa</span><span style="margin-left: 8px">12.71:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Body text on raised</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #1e3342; background: #f2f7fa">Aa</span><span style="margin-left: 8px">12.11:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #e4edf2; background: #22343e">Aa</span><span style="margin-left: 8px">10.86:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Navy heading on surface</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #173b56; background: #fbfdfe">Aa</span><span style="margin-left: 8px">11.46:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #c1d8e5; background: #1a2831">Aa</span><span style="margin-left: 8px">10.22:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Muted text on canvas</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #536b7a; background: #eff4f7">Aa</span><span style="margin-left: 8px">5.05:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #a2b5c1; background: #111a20">Aa</span><span style="margin-left: 8px">8.32:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Muted text on surface</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #536b7a; background: #fbfdfe">Aa</span><span style="margin-left: 8px">5.49:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #a2b5c1; background: #1a2831">Aa</span><span style="margin-left: 8px">7.12:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Muted text on raised</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #536b7a; background: #f2f7fa">Aa</span><span style="margin-left: 8px">5.19:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #a2b5c1; background: #22343e">Aa</span><span style="margin-left: 8px">6.09:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Muted text on soft blue</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #536b7a; background: #e5f0f6">Aa</span><span style="margin-left: 8px">4.83:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #a2b5c1; background: #243a47">Aa</span><span style="margin-left: 8px">5.60:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Blue link on canvas</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #276a91; background: #eff4f7">Aa</span><span style="margin-left: 8px">5.33:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #80badb; background: #111a20">Aa</span><span style="margin-left: 8px">8.36:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Blue link on surface</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #276a91; background: #fbfdfe">Aa</span><span style="margin-left: 8px">5.79:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #80badb; background: #1a2831">Aa</span><span style="margin-left: 8px">7.16:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Blue link on raised</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #276a91; background: #f2f7fa">Aa</span><span style="margin-left: 8px">5.47:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #80badb; background: #22343e">Aa</span><span style="margin-left: 8px">6.12:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Primary button text</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #ffffff; background: #276a91">Aa</span><span style="margin-left: 8px">5.90:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #132b3a; background: #80badb">Aa</span><span style="margin-left: 8px">6.95:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Primary button hover</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #ffffff; background: #174a6b">Aa</span><span style="margin-left: 8px">9.42:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #132b3a; background: #6ca7ca">Aa</span><span style="margin-left: 8px">5.59:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Project cutlist link</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #ffffff; background: #276a91">Aa</span><span style="margin-left: 8px">5.90:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #111a20; background: #80badb">Aa</span><span style="margin-left: 8px">8.36:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Warning text on warning bg</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #694814; background: #fff3d9">Aa</span><span style="margin-left: 8px">7.52:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #f1d294; background: #49391f">Aa</span><span style="margin-left: 8px">7.62:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Danger text on surface</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #8b332b; background: #fbfdfe">Aa</span><span style="margin-left: 8px">7.90:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #f0a39a; background: #1a2831">Aa</span><span style="margin-left: 8px">7.48:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Danger text on danger bg</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #8b332b; background: #fff8f7">Aa</span><span style="margin-left: 8px">7.68:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #f0a39a; background: #3b2829">Aa</span><span style="margin-left: 8px">6.84:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Delete confirm button (.primary)</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #ffffff; background: #8b332b">Aa</span><span style="margin-left: 8px">8.06:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #132b3a; background: #f0a39a">Aa</span><span style="margin-left: 8px">7.26:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr><td>Rotation X active button</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #fff; background: #ee6666">Aa</span><span style="margin-left: 8px">3.12:1</span><span class="specimen-contrast-badge is-fail">FAIL</span></td><td><span class="specimen-pair-sample" style="color: #fff; background: #ee6666">Aa</span><span style="margin-left: 8px">3.12:1</span><span class="specimen-contrast-badge is-fail">FAIL</span></td></tr>
+                <tr><td>Rotation Y active button</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #fff; background: #3f9f60">Aa</span><span style="margin-left: 8px">3.31:1</span><span class="specimen-contrast-badge is-fail">FAIL</span></td><td><span class="specimen-pair-sample" style="color: #fff; background: #3f9f60">Aa</span><span style="margin-left: 8px">3.31:1</span><span class="specimen-contrast-badge is-fail">FAIL</span></td></tr>
+                <tr class="passes"><td>Rotation Z active button</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #fff; background: #367cad">Aa</span><span style="margin-left: 8px">4.52:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #fff; background: #367cad">Aa</span><span style="margin-left: 8px">4.52:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr><td>Planning scope error (.planning-scope-error)</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #9c302b; background: #fbfdfe">Aa</span><span style="margin-left: 8px">7.17:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #9c302b; background: #1a2831">Aa</span><span style="margin-left: 8px">2.06:1</span><span class="specimen-contrast-badge is-fail">FAIL</span></td></tr>
+                <tr><td>Measurement box error (.design-measurement-box label small)</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #a52f2f; background: #fbfdfe">Aa</span><span style="margin-left: 8px">6.75:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #a52f2f; background: #1a2831">Aa</span><span style="margin-left: 8px">2.19:1</span><span class="specimen-contrast-badge is-fail">FAIL</span></td></tr>
+                <tr class="passes"><td>Home intro subtitle</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #cfdee7; background: #173b56">Aa</span><span style="margin-left: 8px">8.49:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #cfdee7; background: #173b56">Aa</span><span style="margin-left: 8px">8.49:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Home intro accent span</td><td>Large (3.0:1)</td><td><span class="specimen-pair-sample" style="color: #8ac3df; background: #173b56">Aa</span><span style="margin-left: 8px">6.10:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #8ac3df; background: #173b56">Aa</span><span style="margin-left: 8px">6.10:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>3D Dado label (app #edf3f5 canvas)</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #16384a; background: #edf3f5">Aa</span><span style="margin-left: 8px">11.03:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #16384a; background: #edf3f5">Aa</span><span style="margin-left: 8px">11.03:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Dark axis badge (.design-axis-label)</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #405967; background: #f8fbfcdd">Aa</span><span style="margin-left: 8px">7.16:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #d6e2e8; background: #213540dd">Aa</span><span style="margin-left: 8px">10.61:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Dark canvas alert (.design-canvas-alert)</td><td>Normal (4.5:1)</td><td><span class="specimen-pair-sample" style="color: #543c18; background: #fff8e9">Aa</span><span style="margin-left: 8px">9.75:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #f1d9a8; background: #3b3020">Aa</span><span style="margin-left: 8px">9.35:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Focus ring (--pp-focus) on surface</td><td>UI (3.0:1)</td><td><span class="specimen-pair-sample" style="color: #173b56; background: #fbfdfe">Aa</span><span style="margin-left: 8px">11.46:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #91c8e7; background: #1a2831">Aa</span><span style="margin-left: 8px">8.35:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr class="passes"><td>Focus ring (--pp-focus) on canvas</td><td>UI (3.0:1)</td><td><span class="specimen-pair-sample" style="color: #173b56; background: #eff4f7">Aa</span><span style="margin-left: 8px">10.55:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #91c8e7; background: #111a20">Aa</span><span style="margin-left: 8px">9.74:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td></tr>
+                <tr><td>Global :focus-visible on surface</td><td>UI (3.0:1)</td><td><span class="specimen-pair-sample" style="color: #276a91; background: #fbfdfe">Aa</span><span style="margin-left: 8px">5.79:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #276a91; background: #1a2831">Aa</span><span style="margin-left: 8px">2.56:1</span><span class="specimen-contrast-badge is-fail">FAIL</span></td></tr>
+                <tr><td>Global :focus-visible on canvas</td><td>UI (3.0:1)</td><td><span class="specimen-pair-sample" style="color: #276a91; background: #eff4f7">Aa</span><span style="margin-left: 8px">5.33:1</span><span class="specimen-contrast-badge is-pass">PASS</span></td><td><span class="specimen-pair-sample" style="color: #276a91; background: #111a20">Aa</span><span style="margin-left: 8px">2.98:1</span><span class="specimen-contrast-badge is-fail">FAIL</span></td></tr>
+                <tr class="passes"><td>Border on surface (decorative divider)</td><td>Decorative (n/a; 3:1 only if sole control boundary)</td><td><span class="specimen-pair-sample" style="color: #d3e0e8; background: #fbfdfe">Aa</span><span style="margin-left: 8px">1.32:1</span><span class="specimen-contrast-badge is-pass">INFO</span></td><td><span class="specimen-pair-sample" style="color: #344854; background: #1a2831">Aa</span><span style="margin-left: 8px">1.58:1</span><span class="specimen-contrast-badge is-pass">INFO</span></td></tr>
+              </tbody>
             </table>
           </div>
         </div>
@@ -2114,124 +2149,6 @@
 
     <script>
       (() => {
-        const parseColor = (value) => {
-          const s = value.trim().toLowerCase();
-          if (s.startsWith('#')) {
-            let h = s.slice(1);
-            if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-            if (h.length === 4) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
-            return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1 };
-          }
-          const m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[/,]\s*([\d.]+%?))?\s*\)$/.exec(s);
-          if (m) {
-            const rawA = m[4];
-            const a = rawA === undefined ? 1 : (rawA.endsWith('%') ? parseFloat(rawA) / 100 : parseFloat(rawA));
-            return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a };
-          }
-          return null;
-        };
-        const composite = (fg, bg) => {
-          const a = fg.a;
-          return { r: Math.round(fg.r * a + bg.r * (1 - a)), g: Math.round(fg.g * a + bg.g * (1 - a)), b: Math.round(fg.b * a + bg.b * (1 - a)), a: 1 };
-        };
-        const luminance = ({ r, g, b }) => {
-          const c = [r, g, b].map((v) => { const n = v / 255; return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4); });
-          return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-        };
-        const contrastRatio = (fgStr, bgStr) => {
-          const bg = parseColor(bgStr);
-          const fgRaw = parseColor(fgStr);
-          if (!bg || !fgRaw) return null;
-          const fg = fgRaw.a < 1 ? composite(fgRaw, bg) : fgRaw;
-          const l1 = luminance(fg);
-          const l2 = luminance(bg);
-          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-        };
-        const readThemeTokens = (isDark) => {
-          const prevDark = document.documentElement.classList.contains("dark");
-          document.documentElement.classList.toggle("dark", isDark);
-          const styles = getComputedStyle(document.documentElement);
-          const map = {};
-          document.querySelectorAll('#colour-tokens-table tbody tr[data-token]').forEach((row) => {
-            const token = row.dataset.token;
-            map[token] = styles.getPropertyValue(token).trim();
-          });
-          { const isDark = prevDark; document.documentElement.classList.toggle("dark", isDark); }
-          return map;
-        };
-        const resolve = (expr, map) => {
-          const m = /^var\(\s*(--[a-zA-Z0-9_-]+)\s*\)$/.exec((expr || '').trim());
-          return m ? (map[m[1]] || '') : expr;
-        };
-        const light = readThemeTokens(false);
-        const dark = readThemeTokens(true);
-        const renderSwatchCell = (cell, value) => {
-          cell.innerHTML = '';
-          const wrap = document.createElement('span');
-          wrap.className = 'specimen-swatch-cell';
-          const box = document.createElement('span');
-          box.className = 'specimen-swatch';
-          const fill = document.createElement('i');
-          fill.style.background = value;
-          box.appendChild(fill);
-          const code = document.createElement('code');
-          code.textContent = value;
-          wrap.append(box, code);
-          cell.appendChild(wrap);
-        };
-        document.querySelectorAll('#colour-tokens-table tbody tr[data-token]').forEach((row) => {
-          const token = row.dataset.token;
-          renderSwatchCell(row.querySelector('[data-cell="light"]'), light[token] || row.dataset.light);
-          renderSwatchCell(row.querySelector('[data-cell="dark"]'), dark[token] || row.dataset.dark);
-        });
-        const pairs = [{"label":"Body text on canvas","lightFg":"var(--pp-text)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-text)","darkBg":"var(--pp-canvas)","kind":"normal"},{"label":"Body text on surface","lightFg":"var(--pp-text)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-text)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Body text on raised","lightFg":"var(--pp-text)","lightBg":"var(--pp-raised)","darkFg":"var(--pp-text)","darkBg":"var(--pp-raised)","kind":"normal"},{"label":"Navy heading on surface","lightFg":"var(--pp-navy)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-navy)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Muted text on canvas","lightFg":"var(--pp-muted)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-canvas)","kind":"normal"},{"label":"Muted text on surface","lightFg":"var(--pp-muted)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Muted text on raised","lightFg":"var(--pp-muted)","lightBg":"var(--pp-raised)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-raised)","kind":"normal"},{"label":"Muted text on soft blue","lightFg":"var(--pp-muted)","lightBg":"var(--pp-soft-blue)","darkFg":"var(--pp-muted)","darkBg":"var(--pp-soft-blue)","kind":"normal"},{"label":"Blue link on canvas","lightFg":"var(--pp-blue)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-blue)","darkBg":"var(--pp-canvas)","kind":"normal"},{"label":"Blue link on surface","lightFg":"var(--pp-blue)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-blue)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Blue link on raised","lightFg":"var(--pp-blue)","lightBg":"var(--pp-raised)","darkFg":"var(--pp-blue)","darkBg":"var(--pp-raised)","kind":"normal"},{"label":"Primary button text","lightFg":"#ffffff","lightBg":"var(--pp-blue)","darkFg":"#132b3a","darkBg":"var(--pp-blue)","kind":"normal"},{"label":"Primary button hover","lightFg":"#ffffff","lightBg":"#174a6b","darkFg":"#132b3a","darkBg":"#6ca7ca","kind":"normal"},{"label":"Project cutlist link","lightFg":"#ffffff","lightBg":"var(--pp-blue)","darkFg":"var(--pp-canvas)","darkBg":"var(--pp-blue)","kind":"normal"},{"label":"Warning text on warning bg","lightFg":"var(--pp-warning-text)","lightBg":"var(--pp-warning-bg)","darkFg":"var(--pp-warning-text)","darkBg":"var(--pp-warning-bg)","kind":"normal"},{"label":"Danger text on surface","lightFg":"var(--pp-danger)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-danger)","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Danger text on danger bg","lightFg":"var(--pp-danger)","lightBg":"var(--pp-danger-bg)","darkFg":"var(--pp-danger)","darkBg":"var(--pp-danger-bg)","kind":"normal"},{"label":"Delete confirm button (.primary)","lightFg":"#ffffff","lightBg":"var(--pp-danger)","darkFg":"#132b3a","darkBg":"var(--pp-danger)","kind":"normal"},{"id":"rotX","label":"Rotation X active button","lightFg":"#fff","lightBg":"#ee6666","darkFg":"#fff","darkBg":"#ee6666","kind":"normal"},{"id":"rotY","label":"Rotation Y active button","lightFg":"#fff","lightBg":"#3f9f60","darkFg":"#fff","darkBg":"#3f9f60","kind":"normal"},{"id":"rotZ","label":"Rotation Z active button","lightFg":"#fff","lightBg":"#367cad","darkFg":"#fff","darkBg":"#367cad","kind":"normal"},{"id":"scopeErr","findingGroup":"dark-hardcoded","label":"Planning scope error (.planning-scope-error)","lightFg":"#9c302b","lightBg":"var(--pp-surface)","darkFg":"#9c302b","darkBg":"var(--pp-surface)","kind":"normal"},{"id":"measErr","findingGroup":"dark-hardcoded","label":"Measurement box error (.design-measurement-box label small)","lightFg":"#a52f2f","lightBg":"var(--pp-surface)","darkFg":"#a52f2f","darkBg":"var(--pp-surface)","kind":"normal"},{"label":"Home intro subtitle","lightFg":"#cfdee7","lightBg":"#173b56","darkFg":"#cfdee7","darkBg":"#173b56","kind":"normal"},{"label":"Home intro accent span","lightFg":"#8ac3df","lightBg":"#173b56","darkFg":"#8ac3df","darkBg":"#173b56","kind":"large"},{"id":"dado","label":"3D Dado label (app #edf3f5 canvas)","lightFg":"#16384a","lightBg":"#edf3f5","darkFg":"#16384a","darkBg":"#edf3f5","kind":"normal"},{"label":"Dark axis badge (.design-axis-label)","lightFg":"#405967","lightBg":"#f8fbfcdd","darkFg":"#d6e2e8","darkBg":"#213540dd","kind":"normal"},{"label":"Dark canvas alert (.design-canvas-alert)","lightFg":"#543c18","lightBg":"#fff8e9","darkFg":"#f1d9a8","darkBg":"#3b3020","kind":"normal"},{"label":"Focus ring (--pp-focus) on surface","lightFg":"var(--pp-focus)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-focus)","darkBg":"var(--pp-surface)","kind":"ui"},{"label":"Focus ring (--pp-focus) on canvas","lightFg":"var(--pp-focus)","lightBg":"var(--pp-canvas)","darkFg":"var(--pp-focus)","darkBg":"var(--pp-canvas)","kind":"ui"},{"id":"focusVisible","findingGroup":"dark-hardcoded","label":"Global :focus-visible on surface","lightFg":"#276a91","lightBg":"var(--pp-surface)","darkFg":"#276a91","darkBg":"var(--pp-surface)","kind":"ui"},{"id":"focusVisibleCanvas","findingGroup":"dark-hardcoded","label":"Global :focus-visible on canvas","lightFg":"#276a91","lightBg":"var(--pp-canvas)","darkFg":"#276a91","darkBg":"var(--pp-canvas)","kind":"ui"},{"label":"Border on surface (decorative divider)","lightFg":"var(--pp-border)","lightBg":"var(--pp-surface)","darkFg":"var(--pp-border)","darkBg":"var(--pp-surface)","kind":"info"}];
-        const makeContrastCell = (fg, bg, kind) => {
-          const td = document.createElement('td');
-          const r = contrastRatio(fg, bg);
-          const sample = document.createElement('span');
-          sample.className = 'specimen-pair-sample';
-          sample.style.color = fg;
-          sample.style.background = bg;
-          sample.textContent = 'Aa';
-          const ratioText = document.createElement('span');
-          ratioText.style.marginLeft = '8px';
-          ratioText.textContent = r === null ? 'n/a' : r.toFixed(2) + ':1';
-          td.append(sample, ratioText);
-          if (kind !== 'info') {
-            const min = kind === 'normal' ? 4.5 : 3.0;
-            const badge = document.createElement('span');
-            if (r === null) {
-              badge.className = 'specimen-contrast-badge is-pass';
-              badge.textContent = 'N/A';
-              td.appendChild(badge);
-            } else {
-              const pass = r >= min;
-              badge.className = 'specimen-contrast-badge ' + (pass ? 'is-pass' : 'is-fail');
-              badge.textContent = pass ? 'PASS' : 'FAIL';
-              td.appendChild(badge);
-            }
-          } else {
-            const note = document.createElement('span');
-            note.className = 'specimen-contrast-badge is-pass';
-            note.textContent = 'INFO';
-            td.appendChild(note);
-          }
-          return td;
-        };
-        const tbody = document.querySelector('#contrast-table tbody');
-        pairs.forEach((p) => {
-          const tr = document.createElement('tr');
-          const nameTd = document.createElement('td');
-          nameTd.textContent = p.label;
-          const ruleTd = document.createElement('td');
-          ruleTd.textContent = p.kind === 'normal' ? 'Normal (4.5:1)' : (p.kind === 'large' ? 'Large (3.0:1)' : (p.kind === 'ui' ? 'UI (3.0:1)' : 'Decorative (n/a; 3:1 only if sole control boundary)'));
-          tr.append(nameTd, ruleTd, makeContrastCell(resolve(p.lightFg, light), resolve(p.lightBg, light), p.kind), makeContrastCell(resolve(p.darkFg, dark), resolve(p.darkBg, dark), p.kind));
-          tbody.appendChild(tr);
-        });
-      })();
-    </script>
-    <script>
-      (() => {
         const storageKey = "plankplan-studio-design-specimen-theme";
         const diagTokens = ["--pp-canvas","--pp-surface","--pp-text"];
         const diagExtra = [{"label":"Move-axis badge computed font-family","selector":".design-move-axis-label"}];
@@ -2352,22 +2269,24 @@
           return Array.from(card ? card.querySelectorAll('.specimen-icon-actual svg') : []);
         };
         const target = svgFor("CaretDown")[0];
-        const rows = [["Material toggle","CaretDown"],["Board cuts","ChevronDown"],["Material form","Material form chevron"],["Part details","Part expand chevron"],["Select","Select chevron"],["Tool rail scroll","Rail scroll chevrons"]];
+        const rows = [{"label":"Material toggle","name":"CaretDown","rotate":0},{"label":"Board cuts","name":"ChevronDown","rotate":0},{"label":"Material form","name":"Material form chevron","rotate":0},{"label":"Part details","name":"Part expand chevron","rotate":0},{"label":"Select","name":"Select chevron","rotate":0},{"label":"Tool rail scroll","name":"Rail scroll chevrons","rotate":[180,0]}];
+        function swapIcon(original, target, rotate, index) {
+          if (!target) return original.cloneNode(true);
+          const icon = target.cloneNode(true);
+          icon.setAttribute('width', original.getAttribute('width'));
+          icon.setAttribute('height', original.getAttribute('height'));
+          const degrees = Array.isArray(rotate) ? rotate[index] : rotate;
+          if (degrees) icon.style.transform = 'rotate(' + degrees + 'deg)';
+          return icon;
+        }
         document.querySelectorAll('[data-icon-swap]').forEach((h) => {
-          rows.forEach(([label, name]) => {
+          const proposed = h.dataset.iconSwap === 'proposed' ? target : null;
+          rows.forEach(({ label, name, rotate }) => {
             const item = document.createElement('span');
             item.textContent = label;
             const icons = document.createElement('i');
-            svgFor(name).forEach((original) => {
-              const iconRow = rows.find((r) => r[0] === label && r[1] === name);
-              let icon = original.cloneNode(true);
-              if (h.dataset.iconSwap === 'proposed' && target) {
-                icon = target.cloneNode(true);
-                icon.setAttribute('width', original.getAttribute('width'));
-                icon.setAttribute('height', original.getAttribute('height'));
-                if (iconRow && iconRow.rotate) icon.style.transform = 'rotate(' + iconRow.rotate + 'deg)';
-              }
-              icons.appendChild(icon);
+            svgFor(name).forEach((original, index) => {
+              icons.appendChild(swapIcon(original, proposed, rotate, index));
             });
             item.appendChild(icons);
             h.appendChild(item);
@@ -2426,19 +2345,8 @@
 
         const table = document.getElementById('contrast-table');
         const rows = Array.from(table.querySelectorAll('tbody tr'));
-        rows.forEach((row) => row.classList.toggle('passes', !row.textContent.includes('FAIL')));
         const passing = rows.filter((row) => row.classList.contains('passes')).length;
         const failing = rows.length - passing;
-        const summaryEl = document.getElementById('contrast-summary');
-        if (summaryEl) {
-          if (rows.length > 0 && failing === 0) {
-            summaryEl.textContent = 'All ' + rows.length + ' contrast pair' + (rows.length === 1 ? '' : 's') + ' pass WCAG AA in light and dark themes.';
-            summaryEl.hidden = false;
-          } else {
-            summaryEl.textContent = '';
-            summaryEl.hidden = true;
-          }
-        }
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'secondary compact specimen-pass-toggle';

@@ -162,7 +162,7 @@
         ["Material form", "Material form chevron"],
         ["Part details", "Part expand chevron"],
         ["Select", "Select chevron"],
-        ["Tool rail scroll", "Rail scroll chevrons"]
+        ["Tool rail scroll", "Rail scroll chevrons", [180, 0]]
       ]
     }
   },

@@ -104,6 +104,85 @@ function buildMeasuredChipList(m, labelPrefix = '') {
   return chips;
 }
 
+/** Chips for what the dark theme renders differently (only when `measure.measureDark` is set). */
+function buildDarkChipList(m) {
+  if (!m.dark) return [];
+  const labels = {
+    fontFamily: 'font', fontSize: 'size', fontWeight: 'weight', lineHeight: 'line height',
+    letterSpacing: 'tracking', color: 'text', backgroundColor: 'background',
+  };
+  return Object.entries(labels)
+    .filter(([key]) => m.dark[key] && m.dark[key] !== m[key])
+    .map(([key, label]) => `dark ${label} ${m.dark[key]}`);
+}
+
+/** Substitute `var()` references the way the browser computes a custom property. */
+function substituteVars(value, tokenMap) {
+  let out = String(value ?? '');
+  for (let i = 0; i < 8 && out.includes('var('); i += 1) {
+    const next = out.replace(/var\(\s*(--[a-zA-Z0-9_-]+)\s*(?:,\s*((?:[^()]|\([^()]*\))*))?\)/g,
+      (full, name, fallback) => tokenMap[name] || fallback || full);
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
+function renderSwatchCell(theme, value) {
+  return `<td data-cell="${theme}"><span class="specimen-swatch-cell"><span class="specimen-swatch"><i style="background: ${esc(value)}"></i></span><code>${esc(value)}</code></span></td>`;
+}
+
+const CONTRAST_RULES = {
+  normal: 'Normal (4.5:1)',
+  large: 'Large (3.0:1)',
+  ui: 'UI (3.0:1)',
+  info: 'Decorative (n/a; 3:1 only if sole control boundary)',
+};
+
+function renderContrastCell(fg, bg, ratio, kind, failed) {
+  let badge = ['is-pass', 'INFO'];
+  if (kind !== 'info') {
+    if (ratio === null) badge = ['is-unknown', 'N/A'];
+    else badge = failed ? ['is-fail', 'FAIL'] : ['is-pass', 'PASS'];
+  }
+  return `<td><span class="specimen-pair-sample" style="color: ${esc(fg)}; background: ${esc(bg)}">Aa</span><span style="margin-left: 8px">${formatRatio(ratio)}</span><span class="specimen-contrast-badge ${badge[0]}">${badge[1]}</span></td>`;
+}
+
+/** Rows use the ratios computed at build time, so the page and the findings cannot disagree. */
+function renderContrastRows(results) {
+  return results.map((r) => {
+    const passes = r.kind === 'info' || (!r.unknown && !r.lightFail && !r.darkFail);
+    const { lightFg, lightBg, darkFg, darkBg } = r.resolved;
+    return `                <tr${passes ? ' class="passes"' : ''}><td>${esc(r.label)}</td><td>${CONTRAST_RULES[r.kind] || CONTRAST_RULES.ui}</td>${renderContrastCell(lightFg, lightBg, r.lightRatio, r.kind, r.lightFail)}${renderContrastCell(darkFg, darkBg, r.darkRatio, r.kind, r.darkFail)}</tr>`;
+  }).join('\n');
+}
+
+function renderContrastSummary(results) {
+  const count = (n) => `${n} contrast pair${n === 1 ? '' : 's'}`;
+  const unknown = results.filter((r) => r.unknown).length;
+  if (unknown > 0) return `${count(unknown)} could not be computed and ${unknown === 1 ? 'is' : 'are'} not counted as passing.`;
+  if (results.length === 0 || results.some((r) => r.lightFail || r.darkFail)) return '';
+  return `All ${count(results.length)} pass WCAG AA in light and dark themes.`;
+}
+
+/** Rows are `[label, iconName, rotate?]`; `rotate` is degrees, or one value per svg of the icon. */
+function normalizeSwapRows(rows) {
+  return rows.map((row) => (Array.isArray(row)
+    ? { label: row[0], name: row[1], rotate: row[2] ?? 0 }
+    : row));
+}
+
+/** Copy one svg for the chevron preview. Also embedded in the page, so it must stay standalone. */
+export function swapIcon(original, target, rotate, index) {
+  if (!target) return original.cloneNode(true);
+  const icon = target.cloneNode(true);
+  icon.setAttribute('width', original.getAttribute('width'));
+  icon.setAttribute('height', original.getAttribute('height'));
+  const degrees = Array.isArray(rotate) ? rotate[index] : rotate;
+  if (degrees) icon.style.transform = 'rotate(' + degrees + 'deg)';
+  return icon;
+}
+
 function renderTypographyRows(rows, measurements, fontSizeMismatches = [], unloadedFontsByTarget = {}) {
   const mismatchById = new Map(fontSizeMismatches.map((m) => [m.id, m]));
   return rows.map((row) => {
@@ -136,12 +215,13 @@ function renderTypographyRows(rows, measurements, fontSizeMismatches = [], unloa
         const label = typeof entry === 'string' ? '' : (entry.label || '');
         const m = measurements[id];
         if (m && m.found) {
-          const list = buildMeasuredChipList(m, label);
+          const list = [...buildMeasuredChipList(m, label), ...buildDarkChipList(m)];
           chipLines.push(`<div class="specimen-chips">${list.map((c) => `<span>${esc(c)}</span>`).join('')}</div>`);
         }
       }
     } else if (row.measureId && measurements[row.measureId]?.found) {
-      const list = buildMeasuredChipList(measurements[row.measureId]);
+      const m = measurements[row.measureId];
+      const list = [...buildMeasuredChipList(m), ...buildDarkChipList(m)];
       chipLines.push(`<div class="specimen-chips">${list.map((c) => `<span>${esc(c)}</span>`).join('')}</div>`);
     } else if ((row.specChips || []).length > 0) {
       chipLines.push(`<div class="specimen-chips">${row.specChips.map((c) => `<span>${c}</span>`).join('')}</div>`);
@@ -246,7 +326,6 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
     unconfirmedFonts = [],
     unreferencedAssets = [],
     contrastResults,
-    resolvedPairs,
     packageIcons,
     svgFileGroups,
     inlineIcons,
@@ -271,8 +350,8 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
     if (r.id) {
       contrastById[`${r.id}Light`] = formatRatio(r.lightRatio);
       contrastById[`${r.id}Dark`] = formatRatio(r.darkRatio);
-      contrastById[`${r.id}LightFail`] = !r.lightPass;
-      contrastById[`${r.id}DarkFail`] = !r.darkPass;
+      contrastById[`${r.id}LightFail`] = r.lightFail;
+      contrastById[`${r.id}DarkFail`] = r.darkFail;
     }
   }
 
@@ -296,13 +375,13 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
     lowWeightHeadingEntries.map(([id]) => roleByMeasureId.get(id) || id),
   ));
 
-  const darkHardcodedFailing = contrastResults.filter((r) => !r.darkPass && r.findingGroup === 'dark-hardcoded');
+  const darkHardcodedFailing = contrastResults.filter((r) => r.darkFail && r.findingGroup === 'dark-hardcoded');
   const darkHardcodedFailures = darkHardcodedFailing.length;
   const darkHardcodedFailureDetails = darkHardcodedFailing
     .map((r) => `${r.label} (${formatRatio(r.darkRatio)})`)
     .join(', ');
-  const totalDarkFailures = contrastResults.filter((r) => !r.darkPass).length;
-  const totalLightFailures = contrastResults.filter((r) => !r.lightPass).length;
+  const totalDarkFailures = contrastResults.filter((r) => r.darkFail).length;
+  const totalLightFailures = contrastResults.filter((r) => r.lightFail).length;
 
   const vars = {
     counts: {
@@ -317,6 +396,7 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
       unreferencedAssets: unreferencedAssets.length,
       contrastFailuresLight: totalLightFailures,
       contrastFailuresDark: totalDarkFailures,
+      contrastUnknown: contrastResults.filter((r) => r.unknown).length,
       darkHardcodedFailures,
       lowWeightHeadings: lowWeightHeadings.length,
       fontSizeMismatches: fontSizeMismatches.length,
@@ -341,6 +421,7 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
 
   const cssLinksHtml = (config.css?.specimenLinks || [])
     .map((href) => `    <link rel="stylesheet" href="${esc(href)}" />`)
+    .concat((config.css?.specimenStyles || []).map((css) => `    <style data-built-css>\n${css}\n    </style>`))
     .join('\n');
 
   const navHtml = (content.nav || [])
@@ -422,9 +503,15 @@ ${items}
             </div>`).join('\n');
 
   const tokenUsage = content.colours?.tokenUsage || {};
-  const tokenRowsHtml = tokens.map((t) =>
-    `                <tr data-token="${esc(t.name)}" data-light="${esc(t.light)}" data-dark="${esc(t.dark)}"><td><code>${esc(t.name)}</code></td><td data-cell="light"></td><td data-cell="dark"></td><td>${tokenUsage[t.name] || ''}</td></tr>`
-  ).join('\n');
+  const tokenMaps = data.tokenMaps || {
+    light: Object.fromEntries(tokens.map((t) => [t.name, t.light])),
+    dark: Object.fromEntries(tokens.map((t) => [t.name, t.dark || t.light])),
+  };
+  const tokenRowsHtml = tokens.map((t) => {
+    const light = substituteVars(t.light, tokenMaps.light);
+    const dark = substituteVars(t.dark || t.light, tokenMaps.dark);
+    return `                <tr data-token="${esc(t.name)}" data-light="${esc(t.light)}" data-dark="${esc(t.dark)}"><td><code>${esc(t.name)}</code></td>${renderSwatchCell('light', light)}${renderSwatchCell('dark', dark)}<td>${tokenUsage[t.name] || ''}</td></tr>`;
+  }).join('\n');
 
   const undefNoFallback = undefinedVars.filter((v) => !v.hasFallback);
   const undefWithFallback = undefinedVars.filter((v) => v.hasFallback);
@@ -576,10 +663,10 @@ ${imgs}
             </div>`;
   }).join('\n\n');
 
+  const contrastSummary = renderContrastSummary(contrastResults);
   const compareGroupsJson = JSON.stringify(content.icons?.compareSection?.groups || []);
   const proposalIconTargetJson = JSON.stringify(content.decisions?.proposalIconSwap?.targetIcon || '');
-  const proposalIconRowsJson = JSON.stringify(content.decisions?.proposalIconSwap?.rows || []);
-  const contrastPairsJson = JSON.stringify(resolvedPairs || []);
+  const proposalIconRowsJson = JSON.stringify(normalizeSwapRows(content.decisions?.proposalIconSwap?.rows || []));
   const diagTokensJson = JSON.stringify(config.diagnostics?.tokens || []);
   const diagExtraSelectorsJson = JSON.stringify(config.diagnostics?.extraSelectors || []);
   const themeStorageKey = `${config.storagePrefix || 'design-specimen'}-theme`;
@@ -830,6 +917,7 @@ ${decisionProposedCss}
       .specimen-colour-card { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--spec-border); border-radius: 12px; background: var(--spec-surface); font-size: 12px; line-height: 1.5; color: var(--spec-muted); }
       .specimen-colour-card h4 { margin: 0; font-size: 13px; font-weight: 700; color: var(--spec-heading); }
       .specimen-colour-card h5 { margin: 6px 0 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--spec-muted); }
+      .specimen-contrast-badge.is-unknown { background: var(--spec-warning-bg); color: var(--spec-warning-text); }
       .specimen-contrast-summary { margin: 0; font-size: 12px; font-weight: 600; color: var(--spec-heading); }
       .specimen-contrast-summary[hidden] { display: none; }
       .specimen-colour-card strong { color: var(--spec-text); }
@@ -955,7 +1043,7 @@ ${weightCardsHtml}
         <div class="specimen-section" aria-labelledby="sec-colours-tokens">
           <div class="specimen-section-head">
             <h3 id="sec-colours-tokens">App Tokens (<code>${esc(config.css?.tokenPrefix || '--')}*</code>)</h3>
-            <span>${tokens.length} tokens in <code>${esc(config.css?.tokenFile || 'index.css')}</code> · rendered live from computed CSS variables</span>
+            <span>${tokens.length} tokens in <code>${esc(config.css?.tokenFile || 'index.css')}</code> · values read from source</span>
           </div>
           <div class="specimen-colour-table-wrap">
             <table class="specimen-colour-table" id="${esc(config.colours?.tokenTableId || 'colour-tokens-table')}">
@@ -977,10 +1065,10 @@ ${tokenRowsHtml}
 
         <div class="specimen-section" aria-labelledby="sec-colours-contrast">
           <div class="specimen-section-head">
-            <h3 id="sec-colours-contrast">Contrast Ratios (WCAG 2.1 AA, Computed Live)</h3>
-            <span>Normal text ≥ 4.5:1 · Large text &amp; UI parts ≥ 3.0:1 · Computed in JS, not hard-coded</span>
+            <h3 id="sec-colours-contrast">Contrast Ratios (WCAG 2.1 AA)</h3>
+            <span>Normal text ≥ 4.5:1 · Large text &amp; UI parts ≥ 3.0:1 · Computed from source when this page is built</span>
           </div>
-          <p id="contrast-summary" class="specimen-contrast-summary">${contrastResults.length > 0 && totalLightFailures === 0 && totalDarkFailures === 0 ? `All ${contrastResults.length} contrast pair${contrastResults.length === 1 ? '' : 's'} pass WCAG AA in light and dark themes.` : ''}</p>
+          <p id="contrast-summary" class="specimen-contrast-summary"${contrastSummary ? '' : ' hidden'}>${contrastSummary}</p>
           <div class="specimen-colour-table-wrap">
             <table class="specimen-colour-table" id="${esc(config.colours?.contrastTableId || 'contrast-table')}">
               <thead>
@@ -991,7 +1079,9 @@ ${tokenRowsHtml}
                   <th>Dark</th>
                 </tr>
               </thead>
-              <tbody></tbody>
+              <tbody>
+${renderContrastRows(contrastResults)}
+              </tbody>
             </table>
           </div>
         </div>
@@ -1084,124 +1174,6 @@ ${brandCardsHtml}
       </section>
     </main>
 
-    <script>
-      (() => {
-        const parseColor = (value) => {
-          const s = value.trim().toLowerCase();
-          if (s.startsWith('#')) {
-            let h = s.slice(1);
-            if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-            if (h.length === 4) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
-            return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1 };
-          }
-          const m = /^rgba?\\(\\s*([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:\\s*[/,]\\s*([\\d.]+%?))?\\s*\\)$/.exec(s);
-          if (m) {
-            const rawA = m[4];
-            const a = rawA === undefined ? 1 : (rawA.endsWith('%') ? parseFloat(rawA) / 100 : parseFloat(rawA));
-            return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a };
-          }
-          return null;
-        };
-        const composite = (fg, bg) => {
-          const a = fg.a;
-          return { r: Math.round(fg.r * a + bg.r * (1 - a)), g: Math.round(fg.g * a + bg.g * (1 - a)), b: Math.round(fg.b * a + bg.b * (1 - a)), a: 1 };
-        };
-        const luminance = ({ r, g, b }) => {
-          const c = [r, g, b].map((v) => { const n = v / 255; return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4); });
-          return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-        };
-        const contrastRatio = (fgStr, bgStr) => {
-          const bg = parseColor(bgStr);
-          const fgRaw = parseColor(fgStr);
-          if (!bg || !fgRaw) return null;
-          const fg = fgRaw.a < 1 ? composite(fgRaw, bg) : fgRaw;
-          const l1 = luminance(fg);
-          const l2 = luminance(bg);
-          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-        };
-        const readThemeTokens = (isDark) => {
-          const prevDark = ${themeIsDarkJs};
-          ${themeSetJs}
-          const styles = getComputedStyle(document.documentElement);
-          const map = {};
-          document.querySelectorAll('#${esc(config.colours?.tokenTableId || 'colour-tokens-table')} tbody tr[data-token]').forEach((row) => {
-            const token = row.dataset.token;
-            map[token] = styles.getPropertyValue(token).trim();
-          });
-          { const isDark = prevDark; ${themeSetJs} }
-          return map;
-        };
-        const resolve = (expr, map) => {
-          const m = /^var\\(\\s*(--[a-zA-Z0-9_-]+)\\s*\\)$/.exec((expr || '').trim());
-          return m ? (map[m[1]] || '') : expr;
-        };
-        const light = readThemeTokens(false);
-        const dark = readThemeTokens(true);
-        const renderSwatchCell = (cell, value) => {
-          cell.innerHTML = '';
-          const wrap = document.createElement('span');
-          wrap.className = 'specimen-swatch-cell';
-          const box = document.createElement('span');
-          box.className = 'specimen-swatch';
-          const fill = document.createElement('i');
-          fill.style.background = value;
-          box.appendChild(fill);
-          const code = document.createElement('code');
-          code.textContent = value;
-          wrap.append(box, code);
-          cell.appendChild(wrap);
-        };
-        document.querySelectorAll('#${esc(config.colours?.tokenTableId || 'colour-tokens-table')} tbody tr[data-token]').forEach((row) => {
-          const token = row.dataset.token;
-          renderSwatchCell(row.querySelector('[data-cell="light"]'), light[token] || row.dataset.light);
-          renderSwatchCell(row.querySelector('[data-cell="dark"]'), dark[token] || row.dataset.dark);
-        });
-        const pairs = ${contrastPairsJson};
-        const makeContrastCell = (fg, bg, kind) => {
-          const td = document.createElement('td');
-          const r = contrastRatio(fg, bg);
-          const sample = document.createElement('span');
-          sample.className = 'specimen-pair-sample';
-          sample.style.color = fg;
-          sample.style.background = bg;
-          sample.textContent = 'Aa';
-          const ratioText = document.createElement('span');
-          ratioText.style.marginLeft = '8px';
-          ratioText.textContent = r === null ? 'n/a' : r.toFixed(2) + ':1';
-          td.append(sample, ratioText);
-          if (kind !== 'info') {
-            const min = kind === 'normal' ? 4.5 : 3.0;
-            const badge = document.createElement('span');
-            if (r === null) {
-              badge.className = 'specimen-contrast-badge is-pass';
-              badge.textContent = 'N/A';
-              td.appendChild(badge);
-            } else {
-              const pass = r >= min;
-              badge.className = 'specimen-contrast-badge ' + (pass ? 'is-pass' : 'is-fail');
-              badge.textContent = pass ? 'PASS' : 'FAIL';
-              td.appendChild(badge);
-            }
-          } else {
-            const note = document.createElement('span');
-            note.className = 'specimen-contrast-badge is-pass';
-            note.textContent = 'INFO';
-            td.appendChild(note);
-          }
-          return td;
-        };
-        const tbody = document.querySelector('#${esc(config.colours?.contrastTableId || 'contrast-table')} tbody');
-        pairs.forEach((p) => {
-          const tr = document.createElement('tr');
-          const nameTd = document.createElement('td');
-          nameTd.textContent = p.label;
-          const ruleTd = document.createElement('td');
-          ruleTd.textContent = p.kind === 'normal' ? 'Normal (4.5:1)' : (p.kind === 'large' ? 'Large (3.0:1)' : (p.kind === 'ui' ? 'UI (3.0:1)' : 'Decorative (n/a; 3:1 only if sole control boundary)'));
-          tr.append(nameTd, ruleTd, makeContrastCell(resolve(p.lightFg, light), resolve(p.lightBg, light), p.kind), makeContrastCell(resolve(p.darkFg, dark), resolve(p.darkBg, dark), p.kind));
-          tbody.appendChild(tr);
-        });
-      })();
-    </script>
     <script>
       (() => {
         const storageKey = ${JSON.stringify(themeStorageKey)};
@@ -1325,21 +1297,15 @@ ${brandCardsHtml}
         };
         const target = svgFor(${proposalIconTargetJson})[0];
         const rows = ${proposalIconRowsJson};
+        ${swapIcon.toString().replace(/\r\n/g, '\n').replace(/\n/g, '\n        ')}
         document.querySelectorAll('[data-icon-swap]').forEach((h) => {
-          rows.forEach(([label, name]) => {
+          const proposed = h.dataset.iconSwap === 'proposed' ? target : null;
+          rows.forEach(({ label, name, rotate }) => {
             const item = document.createElement('span');
             item.textContent = label;
             const icons = document.createElement('i');
-            svgFor(name).forEach((original) => {
-              const iconRow = rows.find((r) => r[0] === label && r[1] === name);
-              let icon = original.cloneNode(true);
-              if (h.dataset.iconSwap === 'proposed' && target) {
-                icon = target.cloneNode(true);
-                icon.setAttribute('width', original.getAttribute('width'));
-                icon.setAttribute('height', original.getAttribute('height'));
-                if (iconRow && iconRow.rotate) icon.style.transform = 'rotate(' + iconRow.rotate + 'deg)';
-              }
-              icons.appendChild(icon);
+            svgFor(name).forEach((original, index) => {
+              icons.appendChild(swapIcon(original, proposed, rotate, index));
             });
             item.appendChild(icons);
             h.appendChild(item);
@@ -1398,19 +1364,8 @@ ${brandCardsHtml}
 
         const table = document.getElementById('${esc(config.colours?.contrastTableId || 'contrast-table')}');
         const rows = Array.from(table.querySelectorAll('tbody tr'));
-        rows.forEach((row) => row.classList.toggle('passes', !row.textContent.includes('FAIL')));
         const passing = rows.filter((row) => row.classList.contains('passes')).length;
         const failing = rows.length - passing;
-        const summaryEl = document.getElementById('contrast-summary');
-        if (summaryEl) {
-          if (rows.length > 0 && failing === 0) {
-            summaryEl.textContent = 'All ' + rows.length + ' contrast pair' + (rows.length === 1 ? '' : 's') + ' pass WCAG AA in light and dark themes.';
-            summaryEl.hidden = false;
-          } else {
-            summaryEl.textContent = '';
-            summaryEl.hidden = true;
-          }
-        }
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'secondary compact specimen-pass-toggle';
