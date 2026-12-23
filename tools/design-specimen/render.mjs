@@ -19,10 +19,10 @@ function interpolate(str, vars) {
   });
 }
 
-function evaluateCondition(expr, vars) {
-  if (!expr) return true;
-  const trimmed = String(expr).trim();
-  const cmp = /^([a-zA-Z0-9_.]+)\s*(>|>=|<|<=|===|!==)\s*(\d+)$/.exec(trimmed);
+function evaluateSingleCondition(expr, vars) {
+  const trimmed = expr.trim();
+  if (!trimmed) throw new Error('Empty condition in "when" expression.');
+  const cmp = /^([a-zA-Z0-9_.]+)\s*(>|>=|<|<=|===|!==)\s*(-?\d+(?:\.\d+)?)$/.exec(trimmed);
   if (cmp) {
     const val = Number(interpolate(`{{${cmp[1]}}}`, vars));
     const rhs = Number(cmp[3]);
@@ -33,11 +33,30 @@ function evaluateCondition(expr, vars) {
       case '<=': return val <= rhs;
       case '===': return val === rhs;
       case '!==': return val !== rhs;
-      default: return true;
+      default: throw new Error(`Unsupported operator "${cmp[2]}" in "when" expression: ${expr}`);
     }
   }
-  const resolved = interpolate(`{{${trimmed}}}`, vars);
-  return Boolean(resolved && resolved !== '0' && resolved !== 'false');
+  if (/^[a-zA-Z0-9_.]+$/.test(trimmed)) {
+    const resolved = interpolate(`{{${trimmed}}}`, vars);
+    return Boolean(resolved && resolved !== '0' && resolved !== 'false');
+  }
+  throw new Error(`Unsupported "when" expression syntax: ${expr}`);
+}
+
+function evaluateCondition(expr, vars) {
+  if (!expr) return true;
+  const trimmed = String(expr).trim();
+  if (!trimmed) return true;
+  if (trimmed.includes('||')) {
+    return trimmed.split('||').some((part) => evaluateCondition(part, vars));
+  }
+  if (trimmed.includes('&&')) {
+    return trimmed.split('&&').every((part) => evaluateCondition(part, vars));
+  }
+  if (trimmed.startsWith('!')) {
+    return !evaluateCondition(trimmed.slice(1), vars);
+  }
+  return evaluateSingleCondition(trimmed, vars);
 }
 
 function formatPxChip(val) {
@@ -224,6 +243,7 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
     weightsUsed,
     loadedFonts,
     unloadedFonts = [],
+    unconfirmedFonts = [],
     unreferencedAssets = [],
     contrastResults,
     resolvedPairs,
@@ -347,6 +367,16 @@ export function renderSpecimenHtml({ config, content, data, preflightCss = '' })
     if (brokenGroup) brokenGroup.items.unshift(autoItem);
     else effectiveFindings.unshift({ group: 'Broken', items: [autoItem] });
   }
+  if (unconfirmedFonts.length > 0) {
+    const noteItem = {
+      href: '#typography',
+      title: `Cannot confirm ${unconfirmedFonts.length} webfont${unconfirmedFonts.length === 1 ? '' : 's'}`,
+      detail: `${unconfirmedFonts.map((f) => f.family).join(', ')} — external font stylesheet link does not list family names statically.`,
+    };
+    const incGroup = effectiveFindings.find((g) => String(g.group || '').toLowerCase() === 'inconsistent');
+    if (incGroup) incGroup.items.push(noteItem);
+    else effectiveFindings.push({ group: 'Inconsistent', items: [noteItem] });
+  }
 
   const findingsHtml = effectiveFindings
     .map((group) => {
@@ -417,7 +447,8 @@ ${items}
   }
 
   const iconMetaByLib = content.icons?.libraryIconMeta || {};
-  const packageIconSectionsHtml = packageIcons.filter((group) => group.icons.length > 0).map((group) => {
+  const packageIconSectionsHtml = packageIcons.filter((group) => group.icons.length > 0).map((group, idx) => {
+    const secId = group.sectionId || `sec-icons-pkg-${group.id || idx + 1}`;
     const libMeta = iconMetaByLib[group.id] || {};
     const cards = group.icons.map((icon) => {
       const extra = libMeta[icon.name] || {};
@@ -443,9 +474,9 @@ ${items}
     }).join('\n\n');
     const verLabel = group.version ? ` ${group.version}` : '';
     const licLabel = group.license ? ` · ${group.license} licence` : '';
-    return `        <div class="specimen-section" aria-labelledby="${esc(group.sectionId)}">
+    return `        <div class="specimen-section" aria-labelledby="${esc(secId)}">
           <div class="specimen-section-head">
-            <h3 id="${esc(group.sectionId)}">${esc(group.title || group.label || group.packageName || group.id || '')}</h3>
+            <h3 id="${esc(secId)}">${esc(group.title || group.label || group.packageName || group.id || '')}</h3>
             <span><code>${esc(group.packageName)}</code>${esc(verLabel)}${esc(licLabel)} · ${group.icons.length} imported icon${group.icons.length === 1 ? '' : 's'}</span>
           </div>
 
@@ -455,7 +486,8 @@ ${cards}
         </div>`;
   }).join('\n\n');
 
-  const svgFileSectionsHtml = svgFileGroups.filter((group) => group.icons.length > 0).map((group) => {
+  const svgFileSectionsHtml = svgFileGroups.filter((group) => group.icons.length > 0).map((group, idx) => {
+    const secId = group.sectionId || `sec-icons-svg-${group.id || idx + 1}`;
     const metaMap = content.icons?.svgDirectoryMeta?.[group.id] || {};
     const cards = group.icons.map((icon) => {
       const meta = metaMap[icon.key] || {};
@@ -473,9 +505,9 @@ ${cards}
     }).join('\n\n');
     const licLabel = group.license ? ` · ${group.license}` : '';
     const sizeLabel = group.displaySize ? ` · rendered at ${group.displaySize}px` : '';
-    return `        <div class="specimen-section" aria-labelledby="${esc(group.sectionId)}">
+    return `        <div class="specimen-section" aria-labelledby="${esc(secId)}">
           <div class="specimen-section-head">
-            <h3 id="${esc(group.sectionId)}">${esc(group.title || group.label || group.dir || group.id || '')}</h3>
+            <h3 id="${esc(secId)}">${esc(group.title || group.label || group.dir || group.id || '')}</h3>
             <span><code>${esc(group.dir)}/</code>${esc(licLabel)}${esc(sizeLabel)} · ${group.icons.length} SVG file${group.icons.length === 1 ? '' : 's'}</span>
           </div>
 
@@ -567,9 +599,10 @@ ${imgs}
     : `document.documentElement.classList.contains(${JSON.stringify(themeClassName)})`;
   const extraSection = content.colours?.extraSection;
 
-  const extraSectionHtml = extraSection ? `        <div class="specimen-section" aria-labelledby="${esc(extraSection.sectionId)}">
+  const extraSecId = extraSection?.sectionId || extraSection?.id || 'sec-colours-extra';
+  const extraSectionHtml = extraSection ? `        <div class="specimen-section" aria-labelledby="${esc(extraSecId)}">
           <div class="specimen-section-head">
-            <h3 id="${esc(extraSection.sectionId)}">${esc(extraSection.title)}</h3>
+            <h3 id="${esc(extraSecId)}">${esc(extraSection.title)}</h3>
             <span>${esc(extraSection.meta || '')}</span>
           </div>
           <div class="specimen-colour-grid">
@@ -584,15 +617,18 @@ ${(extraSection.cards || []).map((c) => `            <div class="specimen-colour
   const sampleResetsCss = config.sampleResetsCss || '';
   const decisionProposedCss = config.decisionProposedCss || '';
   const typoSections = content.typography?.sections || [];
-  const typoSectionsHtml = typoSections.map((sec) => `        <div class="specimen-section" aria-labelledby="${esc(sec.sectionId)}">
+  const typoSectionsHtml = typoSections.map((sec, idx) => {
+    const secId = sec.sectionId || sec.id || `sec-typo-${idx + 1}`;
+    return `        <div class="specimen-section" aria-labelledby="${esc(secId)}">
           <div class="specimen-section-head">
-            <h3 id="${esc(sec.sectionId)}">${esc(sec.title)}</h3>
+            <h3 id="${esc(secId)}">${esc(sec.title)}</h3>
             <span>${sec.meta || ''}</span>
           </div>
           <div class="specimen-list">
 ${renderTypographyRows(sec.rows || [], measurements, fontSizeMismatches, unloadedFontsByTarget)}
           </div>
-        </div>`).join('\n\n');
+        </div>`;
+  }).join('\n\n');
 
   const unrefAssetsNote = unreferencedAssets.length > 0
     ? `<br /><br /><strong>Unreferenced files on disk (${unreferencedAssets.length}):</strong> ${unreferencedAssets.map((a) => `<code>${esc(a)}</code>`).join(', ')}.`
@@ -852,7 +888,7 @@ ${navHtml}
         <h1>${esc(content.title || 'Design Specimen')}</h1>
         <p>${esc(content.lead || '')}</p>
         <dl class="specimen-stats">
-          <div><dt>Family</dt><dd>${esc(loadedFonts[0] || config.css?.primaryFontLabel || 'System')}</dd></div>
+          <div><dt>Family</dt><dd>${esc(config.css?.primaryFontLabel || loadedFonts[0] || 'System')}</dd></div>
           <div><dt>Weights in use</dt><dd>${weightMin} to ${weightMax}</dd></div>
           <div><dt>Smallest to largest</dt><dd>${esc(sizeRange)}</dd></div>
           <div><dt>Colour tokens</dt><dd>${tokens.length} ${esc(config.css?.tokenPrefix || '--')}*</dd></div>
@@ -997,7 +1033,7 @@ ${undefinedVarsContentHtml}
           <p>${esc(content.icons?.lead || '')}</p>
         </div>
 
-${(content.icons?.compareGroups || []).length > 0 ? `        <div class="specimen-section" aria-labelledby="${esc(content.icons?.compareSection?.sectionId || 'sec-icons-compare')}">
+${(content.icons?.compareSection?.groups || content.icons?.compareGroups || []).length > 0 ? `        <div class="specimen-section" aria-labelledby="${esc(content.icons?.compareSection?.sectionId || 'sec-icons-compare')}">
           <div class="specimen-section-head">
             <h3 id="${esc(content.icons?.compareSection?.sectionId || 'sec-icons-compare')}">${esc(content.icons?.compareSection?.title || 'Same job, different icons')}</h3>
             <span>${esc(content.icons?.compareSection?.meta || '')}</span>
@@ -1136,10 +1172,16 @@ ${brandCardsHtml}
           if (kind !== 'info') {
             const min = kind === 'normal' ? 4.5 : 3.0;
             const badge = document.createElement('span');
-            const pass = r !== null && r >= min;
-            badge.className = 'specimen-contrast-badge ' + (pass ? 'is-pass' : 'is-fail');
-            badge.textContent = pass ? 'PASS' : 'FAIL';
-            td.appendChild(badge);
+            if (r === null) {
+              badge.className = 'specimen-contrast-badge is-pass';
+              badge.textContent = 'N/A';
+              td.appendChild(badge);
+            } else {
+              const pass = r >= min;
+              badge.className = 'specimen-contrast-badge ' + (pass ? 'is-pass' : 'is-fail');
+              badge.textContent = pass ? 'PASS' : 'FAIL';
+              td.appendChild(badge);
+            }
           } else {
             const note = document.createElement('span');
             note.className = 'specimen-contrast-badge is-pass';
@@ -1288,13 +1330,14 @@ ${brandCardsHtml}
             const item = document.createElement('span');
             item.textContent = label;
             const icons = document.createElement('i');
-            svgFor(name).forEach((original, index, all) => {
+            svgFor(name).forEach((original) => {
+              const iconRow = rows.find((r) => r[0] === label && r[1] === name);
               let icon = original.cloneNode(true);
               if (h.dataset.iconSwap === 'proposed' && target) {
                 icon = target.cloneNode(true);
                 icon.setAttribute('width', original.getAttribute('width'));
                 icon.setAttribute('height', original.getAttribute('height'));
-                if (all.length > 1 && index === 0) icon.style.transform = 'rotate(180deg)';
+                if (iconRow && iconRow.rotate) icon.style.transform = 'rotate(' + iconRow.rotate + 'deg)';
               }
               icons.appendChild(icon);
             });

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import {
   extractTokens,
@@ -9,6 +10,8 @@ import {
   extractHardcodedColors,
   extractLoadedFontFaces,
   extractLinkedFonts,
+  hasOpaqueFontLinks,
+  extractImportedFontPackages,
   extractDeclaredFonts,
   findUnloadedFonts,
   extractWeightsUsed,
@@ -29,7 +32,7 @@ import {
   extractSvgFiles,
   extractStaticInlineSvgs,
 } from './icons-extract.mjs';
-import { measureTypography, measureIconSizes } from './measure.mjs';
+import { measureTypography, measureIconSizes, checkBuiltAppFreshness } from './measure.mjs';
 import { renderSpecimenHtml } from './render.mjs';
 import { diffLines } from './diff.mjs';
 
@@ -37,10 +40,50 @@ function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
+function resolveFromRepo(repoRoot, relPath) {
+  const direct = path.join(repoRoot, relPath);
+  if (fs.existsSync(direct)) return direct;
+  if (relPath.startsWith('node_modules/') || relPath.startsWith('node_modules\\')) {
+    const pkgSpec = relPath.replace(/^node_modules[/\\]/, '').replace(/\\/g, '/');
+    try {
+      const requireFromRepo = createRequire(path.join(repoRoot, 'package.json'));
+      return requireFromRepo.resolve(pkgSpec);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 function readOptionalFiles(repoRoot, relPaths) {
-  return (relPaths || [])
-    .map((relPath) => ({ absPath: path.join(repoRoot, relPath), relPath }))
-    .filter((f) => fs.existsSync(f.absPath));
+  const files = [];
+  const missing = [];
+  for (const relPath of relPaths || []) {
+    const absPath = resolveFromRepo(repoRoot, relPath);
+    if (absPath) files.push({ absPath, relPath });
+    else missing.push(relPath);
+  }
+  return { files, missing };
+}
+
+function findUnknownContentKeys(content = {}) {
+  const unknown = [];
+  const check = (obj, allowed, prefix = '') => {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return;
+    for (const key of Object.keys(obj)) {
+      if (!allowed.has(key)) unknown.push(prefix ? `${prefix}.${key}` : key);
+    }
+  };
+  check(content, new Set(['title', 'lead', 'checkedDate', 'checkedNote', 'copyHeader', 'nav', 'findings', 'decisions', 'typography', 'colours', 'icons']));
+  check(content.decisions, new Set(['heading', 'lead', 'items', 'proposalIconSwap']), 'decisions');
+  check(content.typography, new Set(['heading', 'lead', 'sections', 'weights', 'runtimeNote']), 'typography');
+  check(content.typography?.weights, new Set(['sectionId', 'title', 'meta', 'names', 'sampleText']), 'typography.weights');
+  for (let i = 0; i < (content.typography?.sections || []).length; i += 1) {
+    check(content.typography.sections[i], new Set(['sectionId', 'id', 'title', 'meta', 'rows']), `typography.sections[${i}]`);
+  }
+  check(content.colours, new Set(['heading', 'lead', 'tokenUsage', 'tokenNote', 'extraSection', 'driftNote']), 'colours');
+  check(content.icons, new Set(['heading', 'lead', 'compareSection', 'compareGroups', 'libraryIconMeta', 'svgDirectoryMeta', 'inlineAutoMeta', 'inlineHandListed', 'glyphs', 'brandCards', 'notes']), 'icons');
+  return unknown;
 }
 
 function resolvePairColorSpec(spec, cssRules) {
@@ -153,7 +196,7 @@ export async function buildSpecimen(repoRoot, options = {}) {
   const outputPath = path.resolve(repoRoot, options.outputPath || config.output);
 
   // 1. CSS & tokens
-  const cssFiles = readOptionalFiles(repoRoot, config.sources?.cssFiles);
+  const { files: cssFiles } = readOptionalFiles(repoRoot, config.sources?.cssFiles);
   const cssTexts = cssFiles.map((f) => fs.readFileSync(f.absPath, 'utf8'));
   const cssRules = parseCssRules(cssTexts);
   const svgCssRules = extractSvgCssRules(cssTexts);
@@ -163,20 +206,12 @@ export async function buildSpecimen(repoRoot, options = {}) {
   const tokens = extractTokens(tokenCss, config.css?.tokenPrefix || '--', {
     lightSelector: config.css?.lightSelector,
     darkSelector: config.css?.darkSelector,
+    baseDir: path.dirname(tokenFileAbs),
   });
   const tokenMaps = resolveTokenMap(tokens);
 
   const indexHtmlPath = path.join(repoRoot, 'index.html');
   const indexHtmlText = fs.existsSync(indexHtmlPath) ? fs.readFileSync(indexHtmlPath, 'utf8') : '';
-
-  const fontCssFiles = readOptionalFiles(repoRoot, config.css?.fontCssFiles);
-  const loadedFonts = Array.from(new Set([
-    ...extractLoadedFontFaces([
-      ...fontCssFiles.map((f) => fs.readFileSync(f.absPath, 'utf8')),
-      ...cssTexts,
-    ]),
-    ...extractLinkedFonts(indexHtmlText),
-  ])).sort();
 
   const srcFiles = listSourceFiles(
     repoRoot,
@@ -184,6 +219,18 @@ export async function buildSpecimen(repoRoot, options = {}) {
     config.sources?.excludePatterns || [],
   );
   const codeFiles = srcFiles.filter((f) => /\.(tsx?|jsx?)$/.test(f.relPath));
+
+  const { files: fontCssFiles, missing: missingFontCssFiles } = readOptionalFiles(repoRoot, config.css?.fontCssFiles);
+  const missingFiles = [...missingFontCssFiles];
+  const opaqueFontLink = hasOpaqueFontLinks(indexHtmlText);
+  const loadedFonts = Array.from(new Set([
+    ...extractLoadedFontFaces([
+      ...fontCssFiles.map((f) => fs.readFileSync(f.absPath, 'utf8')),
+      ...cssTexts,
+    ]),
+    ...extractLinkedFonts(indexHtmlText),
+    ...extractImportedFontPackages(codeFiles, cssTexts),
+  ])).sort();
 
   const definedVars = extractAllDefinedVars(cssTexts);
   const runtimeDefinedVars = extractRuntimeDefinedVars(codeFiles);
@@ -196,7 +243,9 @@ export async function buildSpecimen(repoRoot, options = {}) {
   const hardcoded = extractHardcodedColors(cssFiles, codeFiles);
   const weightsUsed = extractWeightsUsed(cssTexts, codeFiles);
   const declaredFonts = extractDeclaredFonts([...cssFiles, ...codeFiles]);
-  const unloadedFonts = findUnloadedFonts(declaredFonts, loadedFonts);
+  const missingFontsRaw = findUnloadedFonts(declaredFonts, loadedFonts);
+  const unloadedFonts = opaqueFontLink ? [] : missingFontsRaw;
+  const unconfirmedFonts = opaqueFontLink ? missingFontsRaw : [];
 
   const searchFiles = fs.existsSync(indexHtmlPath)
     ? [...srcFiles, { absPath: indexHtmlPath, relPath: 'index.html' }]
@@ -207,10 +256,14 @@ export async function buildSpecimen(repoRoot, options = {}) {
     searchFiles,
   );
 
-  const preflightAbs = config.css?.preflightPath
-    ? path.join(repoRoot, config.css.preflightPath)
-    : '';
+  let preflightAbs = '';
+  if (config.css?.preflightPath) {
+    const resolvedPreflight = resolveFromRepo(repoRoot, config.css.preflightPath);
+    if (resolvedPreflight) preflightAbs = resolvedPreflight;
+    else missingFiles.push(config.css.preflightPath);
+  }
   const preflightCss = extractPreflightTypography(preflightAbs);
+  const unknownContentKeys = findUnknownContentKeys(content);
 
   // 2. Contrast (resolve any CSS selector-backed colours dynamically)
   const resolvedPairs = (config.colours?.contrastPairs || []).map((pair) => ({
@@ -299,8 +352,35 @@ export async function buildSpecimen(repoRoot, options = {}) {
   );
   const inlineIcons = [...handListedInline, ...autoInline.extracted];
 
+  const resolvedSpecimenLinks = (() => {
+    const useBuilt = config.css?.useBuiltCss === true || !(config.css?.specimenLinks?.length);
+    if (useBuilt) {
+      const builtIndex = path.resolve(repoRoot, config.builtAppDir || 'dist', 'index.html');
+      if (fs.existsSync(builtIndex)) {
+        const builtHtml = fs.readFileSync(builtIndex, 'utf8');
+        const links = [];
+        for (const m of builtHtml.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi)) {
+          const href = m[1];
+          if (/^https?:\/\//i.test(href)) {
+            links.push(href);
+            continue;
+          }
+          const absCss = path.resolve(repoRoot, config.builtAppDir || 'dist', href.replace(/^\/+/, ''));
+          if (fs.existsSync(absCss)) {
+            links.push(path.relative(path.dirname(outputPath), absCss).replace(/\\/g, '/'));
+          }
+        }
+        if (links.length > 0) return links;
+      }
+    }
+    return config.css?.specimenLinks || [];
+  })();
+
   const html = renderSpecimenHtml({
-    config,
+    config: {
+      ...config,
+      css: { ...config.css, specimenLinks: resolvedSpecimenLinks },
+    },
     content,
     data: {
       tokens,
@@ -310,6 +390,7 @@ export async function buildSpecimen(repoRoot, options = {}) {
       loadedFonts,
       declaredFonts,
       unloadedFonts,
+      unconfirmedFonts,
       unreferencedAssets,
       contrastResults,
       resolvedPairs,
@@ -332,6 +413,7 @@ export async function buildSpecimen(repoRoot, options = {}) {
       cssLiterals: hardcoded.cssLiterals.length,
       tsHexes: hardcoded.tsHexes.length,
       unloadedFonts: unloadedFonts.map((f) => f.family),
+      unconfirmedFonts: unconfirmedFonts.map((f) => f.family),
       unreferencedAssets: unreferencedAssets.length,
       packageIcons: packageIcons.map((g) => ({ id: g.id, count: g.icons.length })),
       svgFileGroups: svgFileGroups.map((g) => ({ id: g.id, count: g.icons.length })),
@@ -340,6 +422,8 @@ export async function buildSpecimen(repoRoot, options = {}) {
       inlineSkippedDynamic: autoInline.skippedDynamic,
       handListedIssues,
       unlistedInlineFiles,
+      missingFiles,
+      unknownContentKeys,
       unverifiedIcons,
       fontSizeMismatches,
       measuredTargets: Object.values(measurements).filter((m) => m.found).length,
@@ -351,8 +435,18 @@ export async function buildSpecimen(repoRoot, options = {}) {
 }
 
 export async function verifySpecimen(repoRoot, options = {}) {
+  const configPath = path.resolve(repoRoot, options.configPath || 'design/specimen.config.json');
+  const config = readJson(configPath);
+  const staleIssues = [];
+  if (!options.skipMeasure && !options.measurements) {
+    const freshness = checkBuiltAppFreshness(repoRoot, config);
+    if (!freshness.fresh) staleIssues.push(freshness.reason);
+  }
+
   const result = await buildSpecimen(repoRoot, options);
   const extraIssues = [
+    ...staleIssues,
+    ...result.stats.missingFiles.map((f) => `Configured font/preflight file not found: ${f}`),
     ...result.stats.handListedIssues,
     ...result.stats.unlistedInlineFiles.map((f) => `Unlisted inline SVG component found in source: ${f}`),
   ];
@@ -413,14 +507,31 @@ async function main() {
     skipMeasure,
   };
 
+  const logDiagnostics = (stats) => {
+    if (stats.missingFiles?.length > 0) {
+      console.warn(`  Missing configured files (${stats.missingFiles.length}): ${stats.missingFiles.join(', ')}`);
+    }
+    if (stats.unknownContentKeys?.length > 0) {
+      console.warn(`  Unknown content keys (${stats.unknownContentKeys.length}): ${stats.unknownContentKeys.join(', ')}`);
+    }
+    if (stats.inlineSkippedDynamic?.length > 0) {
+      console.warn(`  Skipped dynamic inline SVGs (${stats.inlineSkippedDynamic.length}): ${stats.inlineSkippedDynamic.join(', ')}`);
+    }
+    if (stats.unverifiedIcons?.length > 0) {
+      console.log(`  Unverified icon sizes (${stats.unverifiedIcons.length}): ${stats.unverifiedIcons.join(', ')}`);
+    }
+  };
+
   if (command === 'verify') {
     const res = await verifySpecimen(repoRoot, opts);
     if (res.ok) {
       console.log(`design:verify PASSED — ${path.relative(repoRoot, res.outputPath)} is up to date (${res.stats.tokens} tokens, ${res.stats.undefinedVars} undefined vars, ${res.stats.measuredTargets}/${res.stats.measuredTotal} measured).`);
+      logDiagnostics(res.stats);
       process.exit(0);
     }
     console.error(`design:verify FAILED — ${path.relative(repoRoot, res.outputPath)} differs or has drift:\n`);
     console.error(res.diff);
+    logDiagnostics(res.stats);
     process.exit(1);
   }
 
@@ -447,9 +558,7 @@ async function main() {
   console.log(`design:build: wrote ${relOut} (${res.html.length} bytes, ${changed ? 'changed' : 'unchanged'}).`);
   console.log(`  Tokens: ${res.stats.tokens} | Undefined vars: ${res.stats.undefinedVars} | CSS literals: ${res.stats.cssLiterals} | TS hexes: ${res.stats.tsHexes}`);
   console.log(`  Inline SVGs: ${res.stats.inlineAutoExtracted} auto-extracted, ${res.stats.inlineHandListed} hand-listed | Measured: ${res.stats.measuredTargets}/${res.stats.measuredTotal} targets | Font-size mismatches: ${res.stats.fontSizeMismatches.length}`);
-  if (res.stats.unverifiedIcons.length > 0) {
-    console.log(`  Unverified icon sizes: ${res.stats.unverifiedIcons.join(', ')}`);
-  }
+  logDiagnostics(res.stats);
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

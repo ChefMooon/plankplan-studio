@@ -1228,7 +1228,13 @@
           <p>Every icon rendered in the app today: package icons, SVG files, inline component SVGs, text glyphs, and brand assets.</p>
         </div>
 
-
+        <div class="specimen-section" aria-labelledby="sec-icons-compare">
+          <div class="specimen-section-head">
+            <h3 id="sec-icons-compare">Same job, different icons</h3>
+            <span>Enlarged side-by-side comparison of duplicate shapes</span>
+          </div>
+          <div id="icon-compare" class="specimen-compare"></div>
+        </div>
 
         <div class="specimen-section" aria-labelledby="sec-icons-phosphor">
           <div class="specimen-section-head">
@@ -1853,7 +1859,7 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
                 <span class="specimen-icon-size-caption">22px</span>
               </div>
               <div class="specimen-icon-body">
@@ -1865,7 +1871,7 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7 5 5 5-5" /></svg>
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7 5 5 5-5"/></svg>
                 <span class="specimen-icon-size-caption">20px</span>
               </div>
               <div class="specimen-icon-body">
@@ -1877,7 +1883,7 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
                 <span class="specimen-icon-size-caption">16px</span>
               </div>
               <div class="specimen-icon-body">
@@ -1889,7 +1895,7 @@
 
             <div class="specimen-icon-card">
               <div class="specimen-icon-stage">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4 6 6-6 6M4 4l6 6-6 6" /></svg>
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4 6 6-6 6M4 4l6 6-6 6"/></svg>
                 <span class="specimen-icon-size-caption">20px</span>
               </div>
               <div class="specimen-icon-body">
@@ -2194,10 +2200,16 @@
           if (kind !== 'info') {
             const min = kind === 'normal' ? 4.5 : 3.0;
             const badge = document.createElement('span');
-            const pass = r !== null && r >= min;
-            badge.className = 'specimen-contrast-badge ' + (pass ? 'is-pass' : 'is-fail');
-            badge.textContent = pass ? 'PASS' : 'FAIL';
-            td.appendChild(badge);
+            if (r === null) {
+              badge.className = 'specimen-contrast-badge is-pass';
+              badge.textContent = 'N/A';
+              td.appendChild(badge);
+            } else {
+              const pass = r >= min;
+              badge.className = 'specimen-contrast-badge ' + (pass ? 'is-pass' : 'is-fail');
+              badge.textContent = pass ? 'PASS' : 'FAIL';
+              td.appendChild(badge);
+            }
           } else {
             const note = document.createElement('span');
             note.className = 'specimen-contrast-badge is-pass';
@@ -2346,13 +2358,14 @@
             const item = document.createElement('span');
             item.textContent = label;
             const icons = document.createElement('i');
-            svgFor(name).forEach((original, index, all) => {
+            svgFor(name).forEach((original) => {
+              const iconRow = rows.find((r) => r[0] === label && r[1] === name);
               let icon = original.cloneNode(true);
               if (h.dataset.iconSwap === 'proposed' && target) {
                 icon = target.cloneNode(true);
                 icon.setAttribute('width', original.getAttribute('width'));
                 icon.setAttribute('height', original.getAttribute('height'));
-                if (all.length > 1 && index === 0) icon.style.transform = 'rotate(180deg)';
+                if (iconRow && iconRow.rotate) icon.style.transform = 'rotate(' + iconRow.rotate + 'deg)';
               }
               icons.appendChild(icon);
             });

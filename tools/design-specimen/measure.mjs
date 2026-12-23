@@ -1,7 +1,93 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+async function loadChromium(repoRoot) {
+  const pkgPath = path.join(repoRoot, 'package.json');
+  const requireFromRepo = createRequire(pkgPath);
+  let resolved;
+  try {
+    resolved = requireFromRepo.resolve('playwright');
+  } catch {
+    throw new Error(`Could not resolve "playwright" from target repo (${repoRoot}). Install playwright in the target repo before running measurements.`);
+  }
+  try {
+    const mod = await import(pathToFileURL(resolved).href);
+    if (mod?.chromium) return mod.chromium;
+  } catch {
+    // Fall back to CommonJS require below.
+  }
+  const mod = requireFromRepo('playwright');
+  if (!mod?.chromium) {
+    throw new Error(`Resolved "playwright" from ${repoRoot} but could not find chromium export.`);
+  }
+  return mod.chromium;
+}
+
+function newestMtimeMs(absPath, ignoreRe) {
+  if (!fs.existsSync(absPath)) return 0;
+  const stat = fs.statSync(absPath);
+  if (stat.isFile()) return stat.mtimeMs;
+  let newest = 0;
+  for (const entry of fs.readdirSync(absPath, { withFileTypes: true })) {
+    const child = path.join(absPath, entry.name);
+    if (ignoreRe && ignoreRe.test(child.replace(/\\/g, '/'))) continue;
+    const m = newestMtimeMs(child, ignoreRe);
+    if (m > newest) newest = m;
+  }
+  return newest;
+}
+
+/**
+ * Check whether the built app directory (`config.builtAppDir`) is older than
+ * `index.html`, configured CSS files, or source files in `config.sources.codeDirs`.
+ */
+export function checkBuiltAppFreshness(repoRoot, config) {
+  const builtDir = path.resolve(repoRoot, config.builtAppDir || 'dist');
+  if (!fs.existsSync(builtDir)) {
+    return { fresh: false, reason: `Built app directory not found: ${builtDir}. Run the project build first.` };
+  }
+  const builtMtime = newestMtimeMs(builtDir, null);
+  const excludes = (config.sources?.excludePatterns || []).map((p) => new RegExp(p));
+  const shouldIgnore = (p) => excludes.some((re) => re.test(p));
+
+  const candidates = [
+    path.join(repoRoot, 'index.html'),
+    ...(config.sources?.cssFiles || []).map((f) => path.join(repoRoot, f)),
+    ...(config.sources?.codeDirs || ['src']).map((d) => path.join(repoRoot, d)),
+  ];
+
+  let newestSrcPath = null;
+  let newestSrcMtime = 0;
+  const scan = (absPath) => {
+    if (!fs.existsSync(absPath)) return;
+    const rel = path.relative(repoRoot, absPath).replace(/\\/g, '/');
+    if (shouldIgnore(rel)) return;
+    const st = fs.statSync(absPath);
+    if (st.isFile()) {
+      if (st.mtimeMs > newestSrcMtime) {
+        newestSrcMtime = st.mtimeMs;
+        newestSrcPath = rel;
+      }
+      return;
+    }
+    for (const entry of fs.readdirSync(absPath, { withFileTypes: true })) {
+      scan(path.join(absPath, entry.name));
+    }
+  };
+  for (const c of candidates) scan(c);
+
+  if (newestSrcPath && newestSrcMtime > builtMtime + 1000) {
+    return {
+      fresh: false,
+      newestSource: newestSrcPath,
+      reason: `Built app directory (${config.builtAppDir || 'dist'}) is older than source file ${newestSrcPath}. Run the project build first.`,
+    };
+  }
+  return { fresh: true, newestSource: newestSrcPath };
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -137,7 +223,9 @@ export async function measureTypography(repoRoot, config) {
   const missing = [];
 
   try {
-    browser = await chromium.launch({ channel: 'msedge', headless: true });
+    const chromium = await loadChromium(repoRoot);
+    const channel = config.measure?.channel === undefined ? 'msedge' : config.measure.channel;
+    browser = await chromium.launch(channel ? { channel, headless: true } : { headless: true });
     const context = await browser.newContext({
       viewport: measureCfg.viewport || { width: 1440, height: 900 },
       deviceScaleFactor: 1,
@@ -199,6 +287,63 @@ export async function measureTypography(repoRoot, config) {
     }
 
     await context.close();
+
+    if (config.measure?.measureDark) {
+      const darkCtx = await browser.newContext({
+        viewport: measureCfg.viewport || { width: 1440, height: 900 },
+        deviceScaleFactor: 1,
+        colorScheme: 'dark',
+        reducedMotion: 'reduce',
+        serviceWorkers: 'block',
+      });
+      await darkCtx.route('**/*', (route) => {
+        const url = new URL(route.request().url());
+        return url.origin === origin || ['data:', 'blob:'].includes(url.protocol)
+          ? route.continue()
+          : route.abort();
+      });
+      let darkPage = await darkCtx.newPage();
+      darkPage.setDefaultNavigationTimeout(60_000);
+      darkPage.setDefaultTimeout(15_000);
+      const themeCfg = config.theme || { mode: 'class', className: 'dark' };
+      const applyDark = async (p) => {
+        await p.evaluate((cfg) => {
+          if (cfg.mode === 'attribute' && cfg.attribute) {
+            document.documentElement.setAttribute(cfg.attribute, cfg.darkValue ?? 'dark');
+          } else {
+            document.documentElement.classList.add(cfg.className || 'dark');
+          }
+        }, themeCfg);
+      };
+      for (const scenario of scenarios) {
+        if (!scenario.continueFrom) {
+          await darkPage.close();
+          darkPage = await darkCtx.newPage();
+          darkPage.setDefaultNavigationTimeout(60_000);
+          darkPage.setDefaultTimeout(15_000);
+          if (scenario.route) {
+            await darkPage.goto(`${origin}${scenario.route}`, { waitUntil: 'domcontentloaded' });
+            await darkPage.evaluate(() => document.fonts.ready);
+          }
+        }
+        await applyDark(darkPage);
+        if (scenario.waitFor) {
+          await darkPage.locator(scenario.waitFor).first().waitFor({ timeout: 15_000 });
+        }
+        if (scenario.steps) {
+          await runSteps(darkPage, origin, scenario.steps);
+          await applyDark(darkPage);
+          await darkPage.evaluate(() => document.fonts.ready);
+        }
+        for (const target of scenario.targets || []) {
+          const darkStyle = await readComputed(darkPage, target.selector, target.probe);
+          if (darkStyle && results[target.id]) {
+            results[target.id].dark = darkStyle;
+          }
+        }
+      }
+      await darkCtx.close();
+    }
   } finally {
     try {
       await browser?.close();
@@ -230,21 +375,30 @@ export async function measureIconSizes(repoRoot, config) {
   const { server, origin } = await startStaticServer(builtDir);
   let browser;
   const rawSizes = new Map();
+  const scenariosById = new Map((config.measure?.scenarios || []).map((s) => [s.id, s]));
 
   try {
-    browser = await chromium.launch({ channel: 'msedge', headless: true });
+    const chromium = await loadChromium(repoRoot);
+    const channel = config.measure?.channel === undefined ? 'msedge' : config.measure.channel;
+    browser = await chromium.launch(channel ? { channel, headless: true } : { headless: true });
 
-    // Group icon targets by viewport so we only open one context per viewport size.
-    const byViewport = new Map();
+    // Group icon targets by viewport + route/scenario so we minimize page navigations.
+    const byGroup = new Map();
     for (const target of iconTargets) {
       const vp = target.viewport || config.measure?.viewport || { width: 1440, height: 900 };
-      const key = `${vp.width}x${vp.height}`;
-      const entry = byViewport.get(key) || { vp, targets: [] };
+      const scenarioKey = target.scenario ? `scenario:${target.scenario}` : `route:${target.route || '/'}`;
+      const key = `${vp.width}x${vp.height}|${scenarioKey}`;
+      const entry = byGroup.get(key) || {
+        vp,
+        route: target.route || '/',
+        scenario: target.scenario ? scenariosById.get(target.scenario) : null,
+        targets: [],
+      };
       entry.targets.push(target);
-      byViewport.set(key, entry);
+      byGroup.set(key, entry);
     }
 
-    for (const { vp, targets } of byViewport.values()) {
+    for (const { vp, route, scenario, targets } of byGroup.values()) {
       const context = await browser.newContext({
         viewport: vp,
         deviceScaleFactor: 1,
@@ -252,18 +406,26 @@ export async function measureIconSizes(repoRoot, config) {
         reducedMotion: 'reduce',
         serviceWorkers: 'block',
       });
-      await context.route('**/*', (route) => {
-        const url = new URL(route.request().url());
+      await context.route('**/*', (routeObj) => {
+        const url = new URL(routeObj.request().url());
         return url.origin === origin || ['data:', 'blob:'].includes(url.protocol)
-          ? route.continue()
-          : route.abort();
+          ? routeObj.continue()
+          : routeObj.abort();
       });
 
       const page = await context.newPage();
       page.setDefaultNavigationTimeout(60_000);
       page.setDefaultTimeout(15_000);
-      await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
+      const navRoute = scenario?.route || route || '/';
+      await page.goto(`${origin}${navRoute}`, { waitUntil: 'domcontentloaded' });
       await page.evaluate(() => document.fonts.ready);
+      if (scenario?.waitFor) {
+        await page.locator(scenario.waitFor).first().waitFor({ timeout: 15_000 });
+      }
+      if (scenario?.steps) {
+        await runSteps(page, origin, scenario.steps);
+        await page.evaluate(() => document.fonts.ready);
+      }
 
       for (const target of targets) {
         if (!target.probe) {

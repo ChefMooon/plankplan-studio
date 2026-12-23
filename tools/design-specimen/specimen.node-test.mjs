@@ -13,6 +13,8 @@ import {
   extractHardcodedColors,
   extractLoadedFontFaces,
   extractLinkedFonts,
+  hasOpaqueFontLinks,
+  extractImportedFontPackages,
   extractDeclaredFonts,
   extractWeightsUsed,
   extractSvgCssRules,
@@ -20,8 +22,10 @@ import {
   findUnreferencedAssets,
   parseCssRules,
   extractCssPropertyValue,
+  splitCssDeclarations,
+  expandCssImports,
 } from './css-extract.mjs';
-import { contrastRatio, evaluateContrastPairs } from './contrast.mjs';
+import { contrastRatio, evaluateContrastPairs, parseColor, resolveColorValue } from './contrast.mjs';
 import {
   extractPackageIconImports,
   extractSvgFiles,
@@ -30,6 +34,7 @@ import {
 import { diffLines } from './diff.mjs';
 import { buildSpecimen, verifySpecimen, parseCliArgs } from './index.mjs';
 import { renderSpecimenHtml } from './render.mjs';
+import { checkBuiltAppFreshness } from './measure.mjs';
 
 const toolsDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -768,6 +773,268 @@ test('contrast table wrapper hides while folded when zero contrast pairs fail', 
     const built = await buildSpecimen(dir, { skipMeasure: true });
     assert.match(built.html, /\.specimen-colour-table-wrap\[hidden\]\s*\{\s*display:\s*none;\s*\}/);
     assert.match(built.html, /table\.parentElement\.hidden\s*=\s*folded\s*&&\s*failing\s*===\s*0/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('missing fontCssFiles and preflightPath are reported and fail verifySpecimen', async () => {
+  const dir = makeSecondProjectFixture();
+  try {
+    const configPath = path.join(dir, 'design/specimen.config.json');
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    config.css.fontCssFiles = ['node_modules/missing-font-pkg/index.css'];
+    config.css.preflightPath = 'node_modules/missing-tailwind/preflight.css';
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.deepEqual(built.stats.missingFiles, [
+      'node_modules/missing-font-pkg/index.css',
+      'node_modules/missing-tailwind/preflight.css',
+    ]);
+    fs.mkdirSync(path.dirname(built.outputPath), { recursive: true });
+    fs.writeFileSync(built.outputPath, built.html, 'utf8');
+
+    const ver = await verifySpecimen(dir, { skipMeasure: true });
+    assert.equal(ver.ok, false);
+    assert.match(ver.diff, /Configured font\/preflight file not found: node_modules\/missing-font-pkg\/index\.css/);
+    assert.match(ver.diff, /Configured font\/preflight file not found: node_modules\/missing-tailwind\/preflight\.css/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('extractStaticInlineSvgs numbers multiple SVGs in one component, matches distant parent CSS, and converts child JSX attrs', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inline-multi-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'src/components'), { recursive: true });
+    const file = 'src/components/Stepper.tsx';
+    const padding = ' '.repeat(260);
+    fs.writeFileSync(
+      path.join(dir, file),
+      `export function Stepper() {
+  return (
+    <span className="stepper-controls">
+      <button type="button" aria-label="Up">${padding}
+        <svg viewBox="0 0 12 8"><path d="m2 6 4-4 4 4" fillRule="evenodd" clipRule="evenodd" strokeWidth={1.25} /></svg>
+      </button>
+      <button type="button" aria-label="Down">${padding}
+        <svg viewBox="0 0 12 8"><path d="m2 2 4 4 4-4" strokeLinecap="round" /></svg>
+      </button>
+    </span>
+  );
+}`,
+      'utf8',
+    );
+    const svgCssRules = new Map([
+      ['stepper-controls', { width: '9', height: '6', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5' }],
+    ]);
+    const res = extractStaticInlineSvgs(dir, [file], {
+      'Stepper (1)': { name: 'Stepper Up', flags: ['dup'] },
+      'Stepper (2)': { name: 'Stepper Down', flags: ['dup'] },
+    }, svgCssRules);
+
+    assert.equal(res.extracted.length, 2);
+    assert.equal(res.extracted[0].name, 'Stepper Up');
+    assert.equal(res.extracted[1].name, 'Stepper Down');
+    assert.equal(res.extracted[0].size, 9);
+    assert.equal(res.extracted[1].size, 9);
+    assert.match(res.extracted[0].svg, /fill="none"/);
+    assert.match(res.extracted[0].svg, /stroke="currentColor"/);
+    assert.match(res.extracted[0].svg, /fill-rule="evenodd"/);
+    assert.match(res.extracted[0].svg, /clip-rule="evenodd"/);
+    assert.match(res.extracted[0].svg, /stroke-width="1\.25"/);
+    assert.match(res.extracted[1].svg, /stroke-linecap="round"/);
+    assert.doesNotMatch(res.extracted[0].svg, /fillRule|clipRule|strokeWidth/);
+    assert.doesNotMatch(res.extracted[1].svg, /strokeLinecap/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('checkBuiltAppFreshness flags dist older than source', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stale-dist-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'dist'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+    const distFile = path.join(dir, 'dist/index.html');
+    const srcFile = path.join(dir, 'src/main.ts');
+    fs.writeFileSync(distFile, '<!doctype html>', 'utf8');
+    fs.writeFileSync(srcFile, 'export {};', 'utf8');
+    const older = new Date(Date.now() - 60_000);
+    const newer = new Date(Date.now());
+    fs.utimesSync(distFile, older, older);
+    fs.utimesSync(srcFile, newer, newer);
+
+    const stale = checkBuiltAppFreshness(dir, { builtAppDir: 'dist', sources: { codeDirs: ['src'], cssFiles: [] } });
+    assert.equal(stale.fresh, false);
+    assert.match(stale.reason, /older than source file src\/main\.ts/);
+
+    fs.utimesSync(distFile, newer, newer);
+    fs.utimesSync(srcFile, older, older);
+    const fresh = checkBuiltAppFreshness(dir, { builtAppDir: 'dist', sources: { codeDirs: ['src'], cssFiles: [] } });
+    assert.equal(fresh.fresh, true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('renderSpecimenHtml avoids empty id/aria-labelledby and buildSpecimen reports unknown content keys', async () => {
+  const dir = makeSecondProjectFixture();
+  try {
+    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
+    content.typography.sections = [
+      { id: 'sec-alpha', title: 'Alpha', rows: [] },
+      { title: 'Beta', rows: [] },
+    ];
+    content.colours.bogusKey = 'ignored';
+    content.unknownTopLevel = true;
+    fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
+
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.match(built.html, /aria-labelledby="sec-alpha"/);
+    assert.match(built.html, /<h3 id="sec-alpha">Alpha<\/h3>/);
+    assert.match(built.html, /aria-labelledby="sec-typo-2"/);
+    assert.match(built.html, /<h3 id="sec-typo-2">Beta<\/h3>/);
+    assert.doesNotMatch(built.html, /\bid=""/);
+    assert.doesNotMatch(built.html, /aria-labelledby=""/);
+    assert.ok(built.stats.unknownContentKeys.includes('unknownTopLevel'));
+    assert.ok(built.stats.unknownContentKeys.includes('colours.bogusKey'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('point 1: samples use built app CSS when useBuiltCss is true', async () => {
+  const dir = makeSecondProjectFixture();
+  try {
+    fs.mkdirSync(path.join(dir, 'dist/assets'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'dist/assets/index-abc123.css'), '.built { color: #000; }', 'utf8');
+    fs.writeFileSync(
+      path.join(dir, 'dist/index.html'),
+      '<!doctype html><html><head><link rel="stylesheet" href="/assets/index-abc123.css" /></head><body></body></html>',
+      'utf8',
+    );
+    const configPath = path.join(dir, 'design/specimen.config.json');
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    config.css.useBuiltCss = true;
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.match(built.html, /href="\.\.\/dist\/assets\/index-abc123\.css"/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('point 2: CSS reading follows local @import, unwraps @layer, keeps data: URI semicolons, and separates prefers-color-scheme dark tokens', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'css-parse-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'imported.css'), ':root { --imp-bg: #112233; }', 'utf8');
+    const css = `
+      @import "./imported.css";
+      @layer tokens {
+        :root { --bg: #fafafa; --grain: url("data:image/svg+xml;utf8,<svg/>"); }
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #101010; }
+      }
+    `;
+    const expanded = expandCssImports(css, dir);
+    assert.match(expanded, /--imp-bg:\s*#112233/);
+    const decls = splitCssDeclarations('--bg: #fafafa; --grain: url("data:image/svg+xml;utf8,<svg/>"); --fg: #111');
+    assert.equal(decls.length, 3);
+    assert.match(decls[1], /data:image\/svg\+xml;utf8/);
+
+    const tokens = extractTokens(css, '--', { baseDir: dir });
+    const bg = tokens.find((t) => t.name === '--bg');
+    assert.deepEqual(bg, { name: '--bg', light: '#fafafa', dark: '#101010' });
+    const imp = tokens.find((t) => t.name === '--imp-bg');
+    assert.deepEqual(imp, { name: '--imp-bg', light: '#112233', dark: '' });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('point 3: font detection handles @fontsource imports, Bunny/Fontshare links, and opaque links as unconfirmed', async () => {
+  const dir = makeSecondProjectFixture();
+  try {
+    const jsPath = path.join(dir, 'src/main.ts');
+    fs.writeFileSync(jsPath, "import '@fontsource-variable/inter';\nimport '@fontsource/jetbrains-mono';", 'utf8');
+    const imported = extractImportedFontPackages([{ absPath: jsPath, relPath: 'src/main.ts' }], []);
+    assert.ok(!imported.includes('Inter'));
+    assert.ok(imported.includes('Inter Variable'));
+    assert.ok(imported.includes('Jetbrains Mono'));
+
+    const bunny = extractLinkedFonts('<link rel="stylesheet" href="https://fonts.bunny.net/css?family=Nunito:400,700" />');
+    assert.deepEqual(bunny, ['Nunito']);
+    assert.equal(hasOpaqueFontLinks('<link rel="stylesheet" href="https://use.typekit.net/abc123.css" />'), true);
+
+    fs.appendFileSync(path.join(dir, 'src/theme.css'), "\n.tk { font-family: 'Kit Display', serif; }\n", 'utf8');
+    fs.writeFileSync(
+      path.join(dir, 'index.html'),
+      '<!doctype html><html><head><link rel="stylesheet" href="https://use.typekit.net/abc123.css" /></head><body></body></html>',
+      'utf8',
+    );
+    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
+    content.findings = [];
+    fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
+
+    const built = await buildSpecimen(dir, { skipMeasure: true });
+    assert.deepEqual(built.stats.unloadedFonts, []);
+    assert.ok(built.stats.unconfirmedFonts.includes('Kit Display'));
+    assert.match(built.html, /Cannot confirm 1 webfont/);
+    assert.doesNotMatch(built.html, /<h2>Broken/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('point 4: contrast resolves chained vars, named colors, hsl, oklch, semi-transparent bg, and marks uncomputable non-FAIL', () => {
+  const tokenMap = { '--a': 'var(--b)', '--b': 'var(--c)', '--c': '#111111' };
+  assert.equal(resolveColorValue('var(--a)', tokenMap), '#111111');
+  assert.deepEqual(parseColor('white'), { r: 255, g: 255, b: 255, a: 1 });
+  assert.ok(parseColor('hsl(210 50% 40%)'));
+  assert.ok(parseColor('oklch(0.62 0.15 240 / 0.8)'));
+
+  const semiBgRatio = contrastRatio('#000000', 'rgba(0, 0, 0, 0.2)', '#ffffff');
+  assert.ok(semiBgRatio !== null && semiBgRatio > 10);
+
+  const evald = evaluateContrastPairs([
+    { id: 'bad', label: 'Uncomputable', lightFg: 'color-mix(in srgb, red 50%, blue)', lightBg: '#fff', darkFg: '#fff', darkBg: '#000', kind: 'normal' },
+  ], { light: {}, dark: {} });
+  assert.equal(evald[0].lightComputable, false);
+  assert.equal(evald[0].lightPass, true);
+});
+
+test('point 5: measure config supports configurable browser channel defaulting to msedge', () => {
+  const measureSrc = fs.readFileSync(path.join(toolsDir, 'measure.mjs'), 'utf8');
+  assert.match(measureSrc, /config\.measure\?\.channel\s*===\s*undefined\s*\?\s*'msedge'\s*:\s*config\.measure\.channel/);
+  assert.match(measureSrc, /config\.measure\?\.measureDark/);
+});
+
+test('point 6: primaryFontLabel takes precedence, no hardcoded 180deg icon rotation, and compound/invalid when expressions behave strictly', async () => {
+  const renderSrc = fs.readFileSync(path.join(toolsDir, 'render.mjs'), 'utf8');
+  assert.doesNotMatch(renderSrc, /rotate\(180deg\)/);
+  assert.match(renderSrc, /config\.css\?\.primaryFontLabel\s*\|\|\s*loadedFonts\[0\]/);
+
+  const dir = makeSecondProjectFixture();
+  try {
+    const contentPath = path.join(dir, 'design/specimen-content.json');
+    const content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
+    content.findings = [{
+      group: 'Broken',
+      items: [{ when: 'counts.undefinedVars > 0 && !counts.unloadedFontRefs', href: '#sec-colours-hardcoded', title: 'Compound OK', detail: 'ok' }],
+    }];
+    fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
+    const okBuilt = await buildSpecimen(dir, { skipMeasure: true });
+    assert.match(okBuilt.html, /Compound OK/);
+
+    content.findings[0].items[0].when = 'counts.undefinedVars === ???';
+    fs.writeFileSync(contentPath, JSON.stringify(content, null, 2), 'utf8');
+    await assert.rejects(() => buildSpecimen(dir, { skipMeasure: true }), /Unsupported "when" expression syntax/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

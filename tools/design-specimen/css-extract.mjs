@@ -36,11 +36,107 @@ export function removeMediaPrint(css) {
 }
 
 /**
- * Extract theme tokens matching `tokenPrefix` from configured light and dark selector blocks.
+ * Split CSS declarations on `;` while ignoring semicolons inside quotes or parentheses
+ * (e.g. `url("data:image/svg+xml;utf8,...")`).
+ */
+export function splitCssDeclarations(block) {
+  const parts = [];
+  let cur = '';
+  let quote = null;
+  let parenDepth = 0;
+  for (let i = 0; i < block.length; i += 1) {
+    const ch = block[i];
+    if (quote) {
+      cur += ch;
+      if (ch === quote && block[i - 1] !== '\\') quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      cur += ch;
+    } else if (ch === '(') {
+      parenDepth += 1;
+      cur += ch;
+    } else if (ch === ')') {
+      parenDepth = Math.max(0, parenDepth - 1);
+      cur += ch;
+    } else if (ch === ';' && parenDepth === 0) {
+      if (cur.trim()) parts.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) parts.push(cur.trim());
+  return parts;
+}
+
+/**
+ * Recursively inline local `@import` rules from CSS files (skips remote/data URLs and cycles).
+ */
+export function expandCssImports(cssText, baseDir, seen = new Set()) {
+  if (!baseDir) return cssText;
+  return cssText.replace(/@import\s+(?:url\(\s*(['"]?)([^'")]+)\1\s*\)|(['"])([^'"]+)\3)\s*([^;]*);/gi, (full, _q1, u1, _q2, u2, rest) => {
+    const target = (u1 || u2 || '').trim();
+    if (!target || /^(?:https?:|data:|\/\/)/i.test(target)) return full;
+    if (!target.startsWith('.') && !target.startsWith('/')) return full;
+    const abs = path.resolve(baseDir, target);
+    if (!fs.existsSync(abs) || seen.has(abs)) return '';
+    seen.add(abs);
+    const inlined = expandCssImports(fs.readFileSync(abs, 'utf8'), path.dirname(abs), seen);
+    return rest && rest.trim() ? `@media ${rest.trim()} {\n${inlined}\n}` : inlined;
+  });
+}
+
+function extractMatchingBlocks(css, headerRe) {
+  const blocks = [];
+  let rest = '';
+  let i = 0;
+  const re = new RegExp(headerRe.source, headerRe.flags.includes('g') ? headerRe.flags : `${headerRe.flags}g`);
+  while (i < css.length) {
+    re.lastIndex = i;
+    const m = re.exec(css);
+    if (!m) {
+      rest += css.slice(i);
+      break;
+    }
+    rest += css.slice(i, m.index);
+    let depth = 1;
+    let j = m.index + m[0].length;
+    while (j < css.length && depth > 0) {
+      if (css[j] === '{') depth += 1;
+      else if (css[j] === '}') depth -= 1;
+      j += 1;
+    }
+    blocks.push(css.slice(m.index + m[0].length, j - 1));
+    i = j;
+  }
+  return { blocks, rest };
+}
+
+function unwrapLayerBlocks(css) {
+  let out = css;
+  let safety = 0;
+  while (/@layer\b[^{;]*\{/i.test(out) && safety < 20) {
+    safety += 1;
+    const { blocks, rest } = extractMatchingBlocks(out, /@layer\b[^{;]*\{/gi);
+    out = `${rest}\n${blocks.join('\n')}`;
+  }
+  return out;
+}
+
+/**
+ * Extract theme tokens matching `tokenPrefix` from configured light and dark selector blocks,
+ * plus `:root` inside `@media (prefers-color-scheme: dark)`.
  * Defaults to `:root` (light) and `.dark` (dark).
  */
 export function extractTokens(cssText, tokenPrefix = '--', options = {}) {
-  const cleaned = removeMediaPrint(stripCssComments(cssText));
+  const expanded = options.baseDir ? expandCssImports(cssText, options.baseDir) : cssText;
+  const cleanedRaw = unwrapLayerBlocks(removeMediaPrint(stripCssComments(expanded)));
+  const { blocks: prefersDarkBlocks, rest: cleaned } = extractMatchingBlocks(
+    cleanedRaw,
+    /@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)\s*\{/gi,
+  );
   const light = new Map();
   const dark = new Map();
 
@@ -49,11 +145,11 @@ export function extractTokens(cssText, tokenPrefix = '--', options = {}) {
   const darkSels = toList(options.darkSelector, ['.dark']);
   const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-  const applySelectorMap = (selectors, target) => {
+  const applySelectorMap = (sourceCss, selectors, target) => {
     for (const sel of selectors) {
       const re = new RegExp(`(?:^|[}\\s,])${escapeRe(sel)}\\s*\\{([^}]+)\\}`, 'g');
-      for (const m of cleaned.matchAll(re)) {
-        for (const part of m[1].split(';')) {
+      for (const m of sourceCss.matchAll(re)) {
+        for (const part of splitCssDeclarations(m[1])) {
           const colon = part.indexOf(':');
           if (colon === -1) continue;
           const key = part.slice(0, colon).trim();
@@ -66,8 +162,11 @@ export function extractTokens(cssText, tokenPrefix = '--', options = {}) {
     }
   };
 
-  applySelectorMap(lightSels, light);
-  applySelectorMap(darkSels, dark);
+  applySelectorMap(cleaned, lightSels, light);
+  applySelectorMap(cleaned, darkSels, dark);
+  for (const block of prefersDarkBlocks) {
+    applySelectorMap(block, Array.from(new Set([':root', ...lightSels, ...darkSels])), dark);
+  }
 
   const keys = Array.from(new Set([...light.keys(), ...dark.keys()])).sort();
   return keys.map((name) => ({
@@ -255,16 +354,23 @@ const GENERIC_FONTS = new Set([
 
 /**
  * Extract font family names loaded via stylesheet `<link>` tags in HTML
- * (e.g. Google Fonts CSS URLs with `family=Foo+Bar:...`).
+ * (Google Fonts, Bunny Fonts, Fontshare, or any external stylesheet with `family=`).
+ * Also flags opaque external font stylesheet links (e.g. Typekit) where family names
+ * cannot be determined statically.
  */
 export function extractLinkedFonts(htmlText = '') {
   const loaded = new Set();
-  for (const m of htmlText.matchAll(/<link\b[^>]*href=["']([^"']*fonts\.googleapis\.com\/css[^"']*)["'][^>]*>/gi)) {
+  for (const m of htmlText.matchAll(/<link\b[^>]*rel=["'][^"']*stylesheet[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>/gi)) {
     const href = m[1].replace(/&amp;/g, '&');
+    if (!/fonts\.googleapis\.com|fonts\.bunny\.net|api\.fontshare\.com|[?&]family=/i.test(href)) continue;
     try {
       const url = new URL(href);
       for (const rawFamily of url.searchParams.getAll('family')) {
         const name = rawFamily.split(':')[0].replace(/\+/g, ' ').trim();
+        if (name) loaded.add(name);
+      }
+      for (const rawF of url.searchParams.getAll('f[]')) {
+        const name = rawF.split('@')[0].replace(/[-+]/g, ' ').trim();
         if (name) loaded.add(name);
       }
     } catch {
@@ -272,6 +378,41 @@ export function extractLinkedFonts(htmlText = '') {
         const name = decodeURIComponent(fm[1].replace(/\+/g, ' ')).trim();
         if (name) loaded.add(name);
       }
+    }
+  }
+  return Array.from(loaded).sort();
+}
+
+export function hasOpaqueFontLinks(htmlText = '') {
+  return /<link\b[^>]*rel=["'][^"']*stylesheet[^"']*["'][^>]*href=["'][^"']*(?:use\.typekit\.net|fonts\.adobe\.com|fast\.fonts\.net|cloud\.typography\.com)[^"']*["'][^>]*>/i.test(htmlText);
+}
+
+/**
+ * Extract font families imported via `@fontsource/*` or `@fontsource-variable/*`
+ * in JS/TS/CSS source files.
+ */
+export function extractImportedFontPackages(codeFiles = [], cssTexts = []) {
+  const loaded = new Set();
+  const recordPkg = (pkg) => {
+    const m = /^@fontsource(-variable)?\/([a-z0-9-]+)(?:\/|$)/i.exec(pkg.trim());
+    if (!m) return;
+    const isVar = Boolean(m[1]);
+    const words = m[2].split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+    if (words) {
+      loaded.add(isVar ? `${words} Variable` : words);
+    }
+  };
+  for (const file of codeFiles) {
+    if (!/\.(tsx?|jsx?|mjs|cjs)$/.test(file.relPath)) continue;
+    const text = stripComments(fs.readFileSync(file.absPath, 'utf8'));
+    for (const m of text.matchAll(/\bimport\s+(?:[^'"]+\s+from\s+)?['"](@fontsource(?:-variable)?\/[^'"]+)['"]/g)) {
+      recordPkg(m[1]);
+    }
+  }
+  for (const css of cssTexts) {
+    const cleaned = stripCssComments(css);
+    for (const m of cleaned.matchAll(/@import\s+(?:url\(\s*)?['"](@fontsource(?:-variable)?\/[^'"]+)['"]/g)) {
+      recordPkg(m[1]);
     }
   }
   return Array.from(loaded).sort();
@@ -388,13 +529,13 @@ export function removeMediaBlocks(css) {
 export function parseCssRules(cssTexts) {
   const rules = [];
   for (const css of cssTexts) {
-    const cleaned = removeMediaBlocks(stripCssComments(css));
+    const cleaned = unwrapLayerBlocks(removeMediaBlocks(stripCssComments(css)));
     for (const m of cleaned.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
       const rawSel = m[1].trim();
       if (!rawSel) continue;
       const selectorList = rawSel.split(',').map((s) => s.trim()).filter(Boolean);
       const decls = {};
-      for (const part of m[2].split(';')) {
+      for (const part of splitCssDeclarations(m[2])) {
         const colon = part.indexOf(':');
         if (colon === -1) continue;
         const prop = part.slice(0, colon).trim().toLowerCase();

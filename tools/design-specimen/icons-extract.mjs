@@ -1,7 +1,45 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 import { stripComments } from './css-extract.mjs';
+
+async function loadFromRepo(requireFromRepo, pkgName, repoRoot) {
+  let pkgJsonPath = null;
+  try {
+    pkgJsonPath = requireFromRepo.resolve(`${pkgName}/package.json`);
+  } catch {
+    pkgJsonPath = null;
+  }
+  if (pkgJsonPath) {
+    try {
+      const pkgDir = path.dirname(pkgJsonPath);
+      const pkg = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8'));
+      const exp = pkg.exports?.['.'];
+      const esmRel = exp && typeof exp === 'object'
+        ? (typeof exp.import === 'string' ? exp.import : exp.import?.default)
+        : null;
+      const candidate = esmRel || pkg.module;
+      if (candidate) {
+        const esmAbs = path.resolve(pkgDir, candidate);
+        if (fs.existsSync(esmAbs)) return await import(pathToFileURL(esmAbs).href);
+      }
+    } catch {
+      // Fall through to resolve/require below.
+    }
+  }
+  let resolved;
+  try {
+    resolved = requireFromRepo.resolve(pkgName);
+  } catch {
+    throw new Error(`Could not resolve "${pkgName}" from target repo (${repoRoot}).`);
+  }
+  try {
+    return await import(pathToFileURL(resolved).href);
+  } catch {
+    return requireFromRepo(pkgName);
+  }
+}
 
 function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -76,15 +114,15 @@ export function extractPackageIconImports(srcFiles, packageName) {
 export async function renderPackageIcons(repoRoot, libraryConfig, imports, measuredIconSizes = {}) {
   const pkgPath = path.join(repoRoot, 'package.json');
   const requireFromRepo = createRequire(pkgPath);
-  const React = await import('react');
-  const { renderToStaticMarkup } = await import('react-dom/server');
-
-  let mod;
-  try {
-    mod = await import(libraryConfig.packageName);
-  } catch {
-    mod = requireFromRepo(libraryConfig.packageName);
+  const ReactMod = await loadFromRepo(requireFromRepo, 'react', repoRoot);
+  const React = ReactMod?.default?.createElement ? ReactMod.default : ReactMod;
+  const ReactDomServer = await loadFromRepo(requireFromRepo, 'react-dom/server', repoRoot);
+  const renderToStaticMarkup = ReactDomServer.renderToStaticMarkup || ReactDomServer.default?.renderToStaticMarkup;
+  if (!renderToStaticMarkup) {
+    throw new Error(`Resolved "react-dom/server" from ${repoRoot} but could not find renderToStaticMarkup.`);
   }
+
+  const mod = await loadFromRepo(requireFromRepo, libraryConfig.packageName, repoRoot);
 
   let version = '';
   try {
@@ -102,7 +140,7 @@ export async function renderPackageIcons(repoRoot, libraryConfig, imports, measu
     const sizeUnverified = !hasMeasured && !hasJsxSizes;
     const sizes = hasMeasured
       ? measured
-      : (hasJsxSizes ? item.sizes : [libraryConfig.previewSize ?? 16]);
+      : (hasJsxSizes ? item.sizes : [libraryConfig.previewSize ?? libraryConfig.defaultSize ?? 16]);
     const effectiveWeights = item.weights && item.weights.length > 0
       ? item.weights
       : (libraryConfig.defaultWeight ? [libraryConfig.defaultWeight] : []);
@@ -245,7 +283,14 @@ function normalizeJsxSvg(rawSvg, cssAttrs = {}, defaultSize = 20) {
   const m = /^<svg\b([^>]*)>([\s\S]*)<\/svg>$/.exec(rawSvg.trim());
   if (!m) return rawSvg.trim();
   const baseAttrs = normalizeJsxAttrs(m[1]);
-  const inner = m[2].replace(/\s+/g, ' ').replace(/>\s+</g, '><').trim();
+  const inner = m[2]
+    .replace(/<([a-zA-Z0-9:-]+)\b([^>]*?)(\/?)>/g, (_, tag, attrs, slash) => {
+      const normalized = normalizeJsxAttrs(attrs);
+      return `<${tag}${normalized ? ` ${normalized}` : ''}${slash}>`;
+    })
+    .replace(/\s+/g, ' ')
+    .replace(/>\s+</g, '><')
+    .trim();
   const merged = mergeSvgAttrs(baseAttrs, cssAttrs, defaultSize);
   return `<svg ${merged}>${inner}</svg>`;
 }
@@ -310,26 +355,37 @@ export function extractStaticInlineSvgs(repoRoot, relFiles, metaByName = {}, svg
     if (svgs.length === 0) continue;
 
     const declMatches = [...text.matchAll(/(?:function|const)\s+([A-Z][A-Za-z0-9_]*)\s*[=(]/g)];
+    const rawNames = svgs.map((m, index) => {
+      const pos = m.index ?? 0;
+      if (svgs.length === 1) return baseName;
+      const before = declMatches.filter((fn) => (fn.index ?? 0) < pos);
+      return before.length > 0 ? before[before.length - 1][1] : `${baseName} (${index + 1})`;
+    });
+    const nameTotals = new Map();
+    for (const n of rawNames) nameTotals.set(n, (nameTotals.get(n) || 0) + 1);
+    const nameSeen = new Map();
 
     svgs.forEach((m, index) => {
       const raw = m[0];
       const inner = m[2];
       const pos = m.index ?? 0;
 
-      if (/\{/.test(inner)) {
+      const normalizedInnerCheck = inner.replace(/=\{\s*(?:[\d.]+|['"][^'"]*['"])\s*\}/g, '=""');
+      if (/\{/.test(normalizedInnerCheck)) {
         skippedDynamic.push(rel);
         return;
       }
 
-      let name = baseName;
-      if (svgs.length > 1) {
-        const before = declMatches.filter((fn) => (fn.index ?? 0) < pos);
-        if (before.length > 0) name = before[before.length - 1][1];
-        else name = `${baseName} (${index + 1})`;
+      const rawName = rawNames[index];
+      let name = rawName;
+      if ((nameTotals.get(rawName) || 0) > 1) {
+        const nextIdx = (nameSeen.get(rawName) || 0) + 1;
+        nameSeen.set(rawName, nextIdx);
+        name = `${rawName} (${nextIdx})`;
       }
 
-      // Find nearest parent element className immediately preceding `<svg`
-      const beforeSlice = text.slice(Math.max(0, pos - 240), pos);
+      // Find nearest parent element className preceding `<svg` (wide enough for sibling controls).
+      const beforeSlice = text.slice(Math.max(0, pos - 800), pos);
       const classMatches = [...beforeSlice.matchAll(/className\s*=\s*(?:"([^"]+)"|'([^']+)'|\{`([^`]+)`\})/g)];
       const parentClasses = classMatches.length
         ? (classMatches[classMatches.length - 1][1] || classMatches[classMatches.length - 1][2] || classMatches[classMatches.length - 1][3] || '')
