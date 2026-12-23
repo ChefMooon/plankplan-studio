@@ -617,6 +617,6 @@
         ]
       }
     ],
-    "notes": "<strong>Inline SVG copies on this page:</strong> Library icons (<code>@phosphor-icons/react</code>, <code>lucide-react</code>) are rendered directly from the installed packages during generation with their actual weights and sizes. SVG files are read from disk preserving all attributes. Static inline component SVGs are auto-extracted from source (including local wrapper components and CSS-defined stroke/fill rules); branching/dynamic SVGs and Unicode text glyphs are listed in <code>design/specimen-content.json</code>. Brand assets load via relative paths so the page opens straight from disk via <code>file://</code>."
+    "notes": "<strong>Inline SVG copies on this page:</strong> Library icons (<code>@phosphor-icons/react</code>, <code>lucide-react</code>) are rendered directly from the installed packages during generation with their actual weights and sizes. SVG files are read from disk preserving all attributes. Static inline component SVGs are auto-extracted from source (including local wrapper components and CSS-defined stroke/fill rules); branching/dynamic SVGs and Unicode text glyphs are listed in <code>docs/design/specimen-content.json</code>. Brand assets load via relative paths so the page opens straight from disk via <code>file://</code>."
   }
 }
