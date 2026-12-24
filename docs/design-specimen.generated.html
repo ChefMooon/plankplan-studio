@@ -686,13 +686,10 @@
         </dl>
         <div class="specimen-findings">
           <div class="specimen-findings-group">
-            <h2>Broken <span>5</span></h2>
+            <h2>Broken <span>2</span></h2>
             <ul>
               <li><a href="#sec-colours-contrast">Dark-mode hard-coded failures</a><span>Planning scope error (.planning-scope-error) (2.06:1), Measurement box error (.design-measurement-box label small) (2.19:1), Global :focus-visible on surface (2.56:1), Global :focus-visible on canvas (2.98:1)</span></li>
               <li><a href="#sec-colours-contrast">Rotation X &amp; Y active buttons fail AA</a><span>#fff on #ee6666 (3.12:1) and #3f9f60 (3.31:1)</span></li>
-              <li><a href="#sec-diagrams">Font family fallback detected</a><span>Asks for Inter, which is not loaded</span></li>
-              <li><a href="#sec-colours-hardcoded">6 undefined CSS variables</a><span>--color-surface, --color-surface-raised, --color-text, --color-text-muted, --pp-font, --pp-surface-raised</span></li>
-              <li><a href="#sec-diagrams">1 invalid font-size declaration</a><span>.design-annotation-label (declared 12px, rendered 16px)</span></li>
             </ul>
           </div>
           <div class="specimen-findings-group">
@@ -1013,11 +1010,11 @@
             <div class="specimen-row">
               <div class="specimen-meta">
                 <div class="specimen-role">Cost total &amp; aligned numbers</div>
-                <div class="specimen-classes"><code>.cost-total strong</code> <code>.units-row .number-stepper &gt; input</code></div>
-                <div class="specimen-spec"><div class="specimen-chips"><span>total: 28px</span><span>700</span><span>1.5</span><span>tabular-nums</span><span>css probe</span></div><div class="specimen-chips"><span>input: 16px</span><span>400</span><span>1.5</span><span>tabular-nums</span></div></div>
+                <div class="specimen-classes"><code>.cost-total strong</code> <code>.cost-total span</code> <code>.units-row .number-stepper &gt; input</code> <code>.shopping-row</code></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>total: 28px</span><span>700</span><span>1.5</span><span>tabular-nums</span><span>css probe</span></div><div class="specimen-chips"><span>cost label: 12px</span><span>400</span><span>1.5</span><span>css probe</span></div><div class="specimen-chips"><span>row name: 11px</span><span>700</span><span>1.5</span><span>css probe</span></div><div class="specimen-chips"><span>row detail: 11px</span><span>400</span><span>1.5</span><span>css probe</span></div><div class="specimen-chips"><span>row cost: 11px</span><span>700</span><span>1.5</span><span>css probe</span></div><div class="specimen-chips"><span>input: 16px</span><span>400</span><span>1.5</span><span>tabular-nums</span></div></div>
               </div>
               <div class="specimen-sample">
-                <div class="specimen-numeric-grid"><div class="specimen-stack"><div class="cost-total"><span>Estimated buy cost (USD)</span><strong>$148.50</strong></div><div class="number-stepper"><input type="text" aria-label="Sample quantity" value="24.125" readonly></div></div><table class="specimen-tabular-table" aria-label="Sample cutlist measurements"><thead><tr><th>Part</th><th class="num">Length</th><th class="num">Qty</th><th class="num">Subtotal</th></tr></thead><tbody><tr><td>Front apron</td><td class="num">60.000 in</td><td class="num">2</td><td class="num">$18.40</td></tr><tr><td>End stretcher</td><td class="num">24.125 in</td><td class="num">4</td><td class="num">$14.90</td></tr><tr><td>Birch ply top</td><td class="num">96.000 in</td><td class="num">1</td><td class="num">$115.20</td></tr></tbody></table></div>
+                <div class="specimen-numeric-grid"><div class="specimen-stack"><div class="cost-total"><span>Estimated buy cost (USD)</span><strong>$148.50</strong></div><div class="number-stepper"><input type="text" aria-label="Sample quantity" value="24.125" readonly></div></div><div><div class="shopping-row"><b>1×4 maple</b><span>2 boards · 0 owned · 2 to buy</span><strong>$18.40</strong></div><div class="shopping-row"><b>2×4 pine</b><span>4 boards · 1 owned · 3 to buy</span><strong>$14.90</strong></div><div class="shopping-row"><b>Birch ply</b><span>1 sheets · 0 owned · 1 to buy</span><strong>$115.20</strong></div></div></div>
               </div>
             </div>
           </div>
@@ -1042,9 +1039,9 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">3D annotations <em class="specimen-flag">check</em></div>
+                <div class="specimen-role">3D annotations</div>
                 <div class="specimen-classes"><code>.design-annotation-label</code></div>
-                <div class="specimen-spec"><div class="specimen-chips"><span>16px</span><span>400</span><span>1.5</span><span>css probe</span></div><div class="specimen-chips"><span>declared font: 12px/1.3 var(--pp-font, inherit) — invalid, renders 16px</span></div></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>12px</span><span>400</span><span>1.3</span><span>css probe</span></div></div>
               </div>
               <div class="specimen-sample">
                 <div class="design-viewport" style="background: #edf3f5;"><span class="design-annotation-label design-annotation-dimension-label">36 1/2"</span><span class="design-annotation-label">Dado 3/4" × 3/8"</span></div>
@@ -1053,12 +1050,12 @@
 
             <div class="specimen-row">
               <div class="specimen-meta">
-                <div class="specimen-role">3D move-axis gizmo <em class="specimen-flag">check</em></div>
+                <div class="specimen-role">3D move-axis gizmo</div>
                 <div class="specimen-classes"><code>.design-move-axis-label</code></div>
-                <div class="specimen-spec"><div class="specimen-chips"><span>11px</span><span>700</span><span>1</span><span>css probe</span></div><div class="specimen-chips"><span>asks for Inter, sans-serif</span></div></div>
+                <div class="specimen-spec"><div class="specimen-chips"><span>11px</span><span>700</span><span>1</span><span>css probe</span></div></div>
               </div>
               <div class="specimen-sample">
-                <div class="specimen-overlay-row"><span class="design-move-axis-label">X</span><span class="design-move-axis-label">Y</span><span class="design-move-axis-label is-active">Z</span></div><p class="specimen-fallback-note"><strong>Silent fallback in app CSS:</strong> <code>.design-move-axis-label</code> requests <code>Inter, sans-serif</code>, whereas <code>@fontsource-variable/inter</code> only registers <code>Inter Variable</code>. Unless Inter is installed locally on the OS, this badge falls back to system <code>sans-serif</code>.</p>
+                <div class="specimen-overlay-row"><span class="design-move-axis-label">X</span><span class="design-move-axis-label">Y</span><span class="design-move-axis-label is-active">Z</span></div>
               </div>
             </div>
           </div>
@@ -1235,19 +1232,10 @@
           </div>
           <div class="specimen-colour-grid">
             <div class="specimen-colour-card">
-              <h4>Undefined CSS variables (6)</h4>
-              <p>6 <code>var(--*)</code> references have no matching definition in configured CSS or runtime code:</p>
-              <h5>No fallback (5)</h5>
+              <h4>Undefined CSS variables (0)</h4>
+              <p>0 <code>var(--*)</code> references have no matching definition in configured CSS or runtime code:</p>
               <ul>
-                <li><code>--color-surface</code> (<code>src/components/cutlist/cutlist-manager.css:7, src/components/cutlist/cutlist-manager.css:32</code>)</li>
-                <li><code>--color-surface-raised</code> (<code>src/components/cutlist/cutlist-manager.css:51</code>)</li>
-                <li><code>--color-text</code> (<code>src/components/cutlist/cutlist-manager.css:31</code>)</li>
-                <li><code>--color-text-muted</code> (<code>src/components/cutlist/cutlist-manager.css:44, src/components/cutlist/cutlist-manager.css:50</code>)</li>
-                <li><code>--pp-surface-raised</code> (<code>src/index.css:837</code>)</li>
-              </ul>
-              <h5>With fallback (1)</h5>
-              <ul>
-                <li><code>--pp-font</code> (<code>src/index.css:620</code>)</li>
+                <li>None found.</li>
               </ul>
             </div>
             <div class="specimen-colour-card">
